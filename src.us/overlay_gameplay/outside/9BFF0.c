@@ -1681,7 +1681,6 @@ void func_8008F6C0_9E670(u8 arg0)
 	alienInstances[arg0].unk16 = buildingTypes[buildingInstances[temp_a1].buildingType].unk14 + alienInstances[arg0].unk16 + 0x64;
 }
 
-// AI - Movement update with follow-target refresh
 // Scout (flying mosquito bug type 0x03, also 0x0D and 0x22 in Siberia) behavior specs.unk4C
 void func_8008F818_9E7C8(u8 arg0)
 {
@@ -1731,10 +1730,9 @@ void func_8008F8D4_9E884(u8 arg0, s16 arg1)
 	}
 }
 
+// Scout (flying mosquito bug type 0x03, also 0x0D and 0x22 in Siberia) behavior specs.unk48
 // Current(817)
 #ifdef NON_MATCHING
-// AI - Harvester/drone AI update
-// Scout (flying mosquito bug type 0x03, also 0x0D and 0x22 in Siberia) behavior specs.unk48
 void func_8008F9E4_9E994(u8 arg0)
 {
 	s32 moved = 0;
@@ -2137,7 +2135,8 @@ void func_8009012C_9F0DC(u32 arg0)
 #else
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/9BFF0/func_8009012C_9F0DC.s")
 #endif
-// AI - Decrement parent death timer or run standard AI
+
+// Harvester/"Drone King" behavior.updates specs.unkC levels 1-4
 void func_800908C4_9F874(u8 arg0)
 {
 	AlienInstance *inst = &alienInstances[alienInstances[arg0].unk25];
@@ -2357,9 +2356,9 @@ void func_80090D0C_9FCBC(u8 arg0)
 #else
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/9BFF0/func_80090D0C_9FCBC.s")
 #endif
+
 // CURRENT(413)
-// AI - Hybrid boss/companion AI update
-// Harvester/"Drone King" behavior func - alienspecs unk48
+// Harvester/"Drone King" behavior/updates specs.unk48 levels 1-4
 #ifdef NON_MATCHING
 void func_80091220_A01D0(u8 arg0)
 {
@@ -2790,7 +2789,6 @@ void func_80091E70_A0E20(u8 arg0)
 }
 
 // CURRENT(10706)
-// AI - Drone/Boss attack AI with melee patterns
 // Goliath/"Spyder" behavior specs.unk48
 #ifdef NON_MATCHING
 void func_800920C0_A1070(u8 arg0)
@@ -3042,7 +3040,7 @@ s32 func_80092A50_A1A00(s16 arg0, s16 arg1, s32 arg2)
 }
 
 // https://decomp.me/scratch/Eb0Us
-// spawn 5 Doodlebugs to attack bridge during Greece ambulance mission
+// spawn 5 Doodlebugs - called during Greece ambulance mission
 void func_80092ADC_A1A8C(void)
 {
 	s32 i;
@@ -3078,7 +3076,7 @@ void func_80092BBC_A1B6C(u8 arg0)
 	alienInstances[arg0].unk26++;
 }
 
-// AI - Patrol distance check and state transitions
+// distance check / state transition helper used by Doodlebugs and Torabugs
 void func_80092C40_A1BF0(u8 arg0)
 {
 	s32 dz;
@@ -3138,7 +3136,7 @@ void func_80092C40_A1BF0(u8 arg0)
 	}
 }
 
-// AI - Explosion/kill handling
+// Doodlebug behavior/updates specs.unk4C for Greece, Java and Siberia types
 void func_80092DFC_A1DAC(u8 arg0)
 {
 	AlienInstance *alien = &alienInstances[arg0];
@@ -3174,7 +3172,10 @@ void func_80092DFC_A1DAC(u8 arg0)
 	}
 }
 
+// https://decomp.me/scratch/NgKhQ
+// CURRENT(136)
 // AI - Patrol alien update with rotation sync
+#ifdef NON_MATCHING
 void func_80092EF4_A1EA4(u8 arg0)
 {
 	u8 typeIndex;
@@ -3287,7 +3288,7 @@ void func_800932A8_A2258(u8 arg0)
 	}
 }
 
-// AI - Stop alien speed near player
+// "Drone" (ant) behavior/updates unk4C - reused in Greece, Java, Siberia
 void func_8009335C_A230C(u8 arg0)
 {
 	s32 dz;
@@ -3310,7 +3311,7 @@ void func_8009335C_A230C(u8 arg0)
 	}
 }
 
-// AI - Guard/aggressive alien AI
+// "Drone" (ant) behavior/updates specs.unk48 - reused for Greece, Java, Siberia
 void func_80093438_A23E8(u8 arg0)
 {
 	struct
@@ -3337,7 +3338,7 @@ void func_80093438_A23E8(u8 arg0)
 			   ? ((-dz < dz) ? dz : -dz)
 			   : ((-dx < dx) ? dx : -dx);
 
-	if (D_80052B34->unk1A == 0)
+	if (D_80052B34->unk1A == 0) // if player not in a vehicle
 	{
 		if (alienInstances[arg0].unk20 & ALIEN_FLAG_UNKF)
 		{
@@ -3541,7 +3542,7 @@ void func_80093AE4_A2A94(u8 arg0, s32 arg1)
 }
 
 // CURRENT(13145)
-// AI - Major pathfinding/movement AI
+// Mutant behavior/updates specs.unk48 for Greece, Java, America
 #ifdef NON_MATCHING
 void func_80093C7C_A2C2C(u8 arg0)
 {
@@ -3981,7 +3982,8 @@ void func_8009490C_A38BC(u8 arg0)
 	}
 }
 
-// AI - Cooldown/phase management
+// State machine/invincibility flag for Shield Generator levels 1-4
+// Shield Generator's unk26 tracks remaining turrets; unk20 contains invincibility flag
 void func_80094AA0_A3A50(u8 arg0, s32 arg1)
 {
 	s32 pad1;
@@ -4004,14 +4006,14 @@ void func_80094AA0_A3A50(u8 arg0, s32 arg1)
 	}
 }
 
-// AI - Phase transition wrapper
+// Shield Generator behavior/updates specs.unk48 for levels 1-4
 void func_80094B4C_A3AFC(u8 arg0)
 {
 	func_80137468_146418(arg0, 0x1B);
 	func_80094AA0_A3A50(arg0, 1);
 }
 
-// AI - Parent check for despawn
+// Called thru Shield Generator turret behavior - check status of parent Shield Generator?
 void func_80094B80_A3B30(u8 arg0)
 {
 	AlienInstance *inst = &alienInstances[arg0];
@@ -4022,7 +4024,7 @@ void func_80094B80_A3B30(u8 arg0)
 }
 
 // https://decomp.me/scratch/psru3
-// AI - Rotation/position sync with parent
+// "Gun Emplacement" (Shield Generator turret) behavior/updates specs.unk48 - used in levels 1-4
 void func_80094BE0_A3B90(u8 arg0)
 {
 	u8 sp37;

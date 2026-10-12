@@ -1197,6 +1197,7 @@ void func_802D5B58_2B7F88(void)
 }
 
 // CURRENT(1108)
+// vehicleinstance 30 = locomov, instance 54 = poison tank car attached
 #ifdef NON_MATCHING
 void func_802D5C24_2B8054(void) {
 	s32 rand1;

@@ -560,7 +560,7 @@ void func_80079910_888C0(s32 arg0)
 	D_8014D308[D_8014ECC8] = arg0;
 	if ((typeIndex == 0x19) || (typeIndex == 0x1B)) // if Harvester or Boss...
 	{
-		func_80079910_888C0(alien->unk25); // recursive call of this func?
+		func_80079910_888C0(alien->unk25); // recursive call of this func, pointing to alien's parent?
 	}
 	if (currentLevel == 3)
 	{
@@ -3189,10 +3189,12 @@ void func_8007FDD8_8ED88(void)
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/884C0/func_8007FDD8_8ED88.s")
 #endif
 
+// behavior/update func in specs.unk4C for a lot of enemies; seems to be null/placeholder for stationary turret-like enemies
 void func_800800DC_8F08C(u8 arg0) {
 }
 
 // https://decomp.me/scratch/bZqed
+// generic turret-type enemy behavior/updater used by enemies in multiple levels
 void func_800800E4_8F094(u8 arg0)
 {
 	s32 sp3C;
@@ -5977,12 +5979,13 @@ s32 func_800871CC_9617C(u8 arg0, s32 arg1, s32 arg2)
 	return 0;
 }
 
+// generic behavior/updater helper used by a lot of aliens in multiple levels
 void func_8008735C_9630C(u8 arg0) {
 	alienInstances[arg0].unk20 |= ALIEN_FLAG_TARGET_PT;
 	func_8008064C_8F5FC(arg0);
 }
 
-// Alien behavior/update func on specs for a lot of aliens in multiple levels
+// Alien behavior/update func for a lot of aliens in multiple levels
 void func_800873A8_96358(u8 arg0)
 {
   if (alienInstances[arg0].unk20 & ALIEN_FLAG_TARGET_PT)
@@ -6101,6 +6104,7 @@ void func_80087720_966D0(u8 arg0, s32 arg1)
 	inst->unk20 &= ~ALIEN_FLAG_UNKC;
 }
 
+// attack logic/behavior used by multiple enemies in different levels
 s32 func_800877E8_96798(u8 arg0, s16 arg1, s16 arg2) {
 	s16 typeVal = alienTypes[alienInstances[arg0].typeIndex].unk40;
 	s16 sp24 = func_80084E54_93E04((EntityInstance *)D_80052B34, (EntityInstance *)&alienInstances[arg0]);
@@ -6424,7 +6428,7 @@ s32 func_80088154_97104(EntityInstance *arg0, s16 arg1, s16 arg2) {
 		}
 
 		// outside Comet, don't allow Black Adam's health below 10
-		// on Comet, don't allow BAD (Black Adam Driving? the fight before Daisy rescue) health below 10
+		// on Comet, don't allow "BAD" (Black Adam Driving? the fight before Daisy rescue) health below 10
 		if (((sp2C == 0x12) && (currentLevel != 5)) || ((currentLevel == 5) && (sp2C == 0x26))) {
 			if (arg0->hitPoints < 0xA) {
 				arg0->hitPoints = 0xA;
@@ -6603,8 +6607,8 @@ void func_80088760_97710(AlienInstance* alien) {
 		func_800DF848_EE7F8(alien->unk0, alien->unk2, alien->unk4, alienTypes[typeIndex].unkC, 0);
 		alien->unk2C = 1;
 	} else {
+		// call alien's on-death function from enemy specs table
 		if (alienTypes[typeIndex].unk5C) {
-			// This is what calls func_80089D04_98CB4 when blackadam is killed
 			alienTypes[typeIndex].unk5C((u8)(alien - alienInstances));
 		} else {
 			func_80089EB4_98E64((u8)(alien - alienInstances), 0x28, 0, 2, 0);
@@ -6951,6 +6955,7 @@ void func_80089D04_98CB4(u8 arg0) // Black Adam on-death function
   }
 			}
 
+// generic on-death state/transition helper? called for multiple enemy types
 void func_80089EB4_98E64(u8 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4)
 {
 	u8 new_var;
@@ -6970,6 +6975,7 @@ void func_80089EB4_98E64(u8 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4)
 	}
 }
 
+// "Drone" (ant) on-death function - reused in Greece, Java, Siberia
 void func_80089FAC_98F5C(u8 arg0)
 {
 	u8 typeIndex;
@@ -7045,6 +7051,7 @@ void func_8008A32C_992DC(u8 arg0) {
 }
 
 // CURRENT(10613)
+// Harvester/"Drone King" on-death functions levels 1-4
 #ifdef NON_MATCHING
 void func_8008A3EC_9939C(u8 arg0) {
 	AlienInstance *alien;
@@ -7297,10 +7304,13 @@ void func_8008B02C_99FDC(u8 arg0)
   }
 }
 
+// on-death function called directly by Doodlebugs in Greece and Java
+// also called as a helper thru Siberia Doodlebug's on-death
 void func_8008B108_9A0B8(u8 arg0) {
 	AlienInstance *inst = &alienInstances[arg0];
 	s32 unk25 = inst->unk25;
 	if (!(inst->unk20 & ALIEN_FLAG_UNKL)) {
+		// if alien's parent is a Processor, decrement its current minion count
 		if (unk25 != 0xFF) {
 			if (alienInstances[unk25].typeIndex == ALIEN_TYPE_PROCESSOR) {
 				alienInstances[unk25].unk24--;
@@ -7519,7 +7529,7 @@ void func_8008B8E4_9A894(u8 arg0)
 }
 
 // CURRENT(1895)
-// Shield Generator on-death function - called in Greece, Java, America, and Siberia - this func does not directly lead to boss cutscene
+// Shield Generator on-death function - called in levels 1-4; this func does not directly lead to boss cutscene
 #ifdef NON_MATCHING
 void func_8008BC58_9AC08(u8 arg0)
 {
@@ -7607,6 +7617,7 @@ void func_8008BC58_9AC08(u8 arg0)
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/884C0/func_8008BC58_9AC08.s")
 #endif
 
+// "Gun Emplacement" (Shield Generator turret) on-death function used levels 1-4
 void func_8008BF8C_9AF3C(u8 arg0)
 {
   s8 typeEntry;
@@ -7759,6 +7770,7 @@ s8 func_8008C7B0_9B760(u8 arg0) {
 }
 
 // CURRENT(4620)
+// Mutant on-death function for Greece, Java, America
 #ifdef NON_MATCHING
 void func_8008C8B8_9B868(u8 arg0) {
 	AlienInstance *inst;
@@ -7857,6 +7869,7 @@ void func_8008C8B8_9B868(u8 arg0) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/884C0/func_8008C8B8_9B868.s")
 #endif
 
+// on-death function called by Piranha in Greece and Java
 void func_8008CF50_9BF00(u8 arg0) {
 	func_80089EB4_98E64(arg0, 0x1C, 1, 2, 2);
 }

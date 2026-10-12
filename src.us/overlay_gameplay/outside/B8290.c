@@ -608,6 +608,7 @@ void func_800AA340_B92F0(u8 arg0) {
 #endif
 
 // AI - Check player proximity
+// no callers anywhere?
 s32 func_800AB250_BA200(u8 arg0, s32 arg1) {
 	AlienInstance *ptr;
 	s32 dx;
@@ -658,7 +659,7 @@ void func_800AB408_BA3B8(u8 arg0) {
 		temp_v1 = vehicleInstances[13].unk0 - temp_v0->unk0;
 		temp_a0 = vehicleInstances[13].unk4 - temp_v0->unk4;
 		if (((temp_v1 * temp_v1) + (temp_a0 * temp_a0)) < 0x40000) {
-			func_800AD814_BC7C4(arg0, 0xB, 0xD, *((u8*) temp_v0 + 0x3F)); // if within 512 units of Mr Lolly, change behavior
+			func_800AD814_BC7C4(arg0, 0xB, 0xD, *((u8*) temp_v0 + 0x3F)); // if within 512 units of Mr Lolly, change to case 11
 		}
 	}
 }
@@ -1426,7 +1427,6 @@ block_12:
 	}
 }
 
-// AI - Update free-roam AI
 // Human behavior func- alienspecs unk48
 void func_800ACE40_BBDF0(u8 arg0) {
 	AlienInstance *inst;
@@ -1777,6 +1777,7 @@ void func_800AD814_BC7C4(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
 
 
 // AI - Spawn and transition state
+// no callers?
 u8 func_800ADA70_BCA20(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
 	u8 idx;
 	AlienInstance *ptr;
@@ -1791,7 +1792,7 @@ u8 func_800ADA70_BCA20(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
 	return idx;
 }
 
-// AI - Cleanup alien
+// Black Adam behavior/update specs.unk4C
 void func_800ADAF8_BCAA8(u8 arg0) {
 	func_800873A8_96358(arg0);
 	if (alienInstances[arg0].unk24 == 4) {
@@ -1816,8 +1817,8 @@ void func_800ADB4C_BCAFC(u8 arg0) {
 		alienInstances[arg0].unk12 = 0;
 	}
 
-	
-	switch (alienInstances[arg0].unk24 - 1) { // subtract 1 from actual unk24 value to determine case...
+	mode = alien->unk24;
+	switch (mode - 1) { // subtract 1 from actual unk24 value to determine case...
 		case 0:
 			dx = alienInstances[arg0].unk0 - D_80052B34->unk0;
 			dz = alienInstances[arg0].unk4 - D_80052B34->unk4;
@@ -1836,7 +1837,7 @@ void func_800ADB4C_BCAFC(u8 arg0) {
 			break;
 
 		case 1:
-			if (alienInstances[arg0].unk20 & ALIEN_FLAG_TARGET_PT) {
+			if (alien->unk20 & ALIEN_FLAG_TARGET_PT) {
 				if (func_80080840_8F7F0(arg0, 0x32) != 0) {
 					alienInstances[arg0].unk12 = 0;
 					alienInstances[arg0].unk20 &= ~ALIEN_FLAG_TARGET_PT;
@@ -1844,9 +1845,11 @@ void func_800ADB4C_BCAFC(u8 arg0) {
 			}
 			break;
 
+		// unk 24 = 3 - floating with arms raised
 		case 2:
 			break;
 
+		// unk 24 = 4 - stand and shoot at player, warp away if HP gets low - used in Java/America encounters
 		case 3:
 			if ((alienInstances[arg0].unk20 << 0xA) >= 0) {
 				func_8008554C_944FC(arg0);
@@ -1861,6 +1864,7 @@ void func_800ADB4C_BCAFC(u8 arg0) {
 			}
 			break;
 
+		// unk 24 = 8
 		case 7:
 			if ((alienInstances[arg0].unk20 << 0xA) >= 0) {
 				func_800808F0_8F8A0(arg0, &alienInstances[arg0].unkE);
@@ -1868,13 +1872,15 @@ void func_800ADB4C_BCAFC(u8 arg0) {
 			}
 			break;
 
+		 // unk 24 = 5
 		case 4:
-			if ((alienInstances[arg0].unk20 << 1) >= 0) {
-				alienInstances[arg0].unk24 = 6;
-				alienInstances[arg0].unk2C = 0x1F4;
+			if ((alien->unk20 << 1) >= 0) {
+				alien->unk24 = 6;
+				alien->unk2C = 0x1F4;
 			}
 			break;
 
+		// unk 24 = 6 - standing in place bleeding until timer runs out or otherwise killed
 		case 5:
 			if (((D_80052A8C & 3) == 0) && ((D_80031420 & 3) != 0)) {
 					func_800CA5EC_D959C(alienInstances[arg0].unk0, alienInstances[arg0].unk2 + 0x28, alienInstances[arg0].unk4, 0, -0x80, 0, 5, 6, 8, 0xFF, 0, 0xFF, 0, 0xFF);
@@ -1884,12 +1890,12 @@ void func_800ADB4C_BCAFC(u8 arg0) {
 				alienInstances[arg0].unk2C -= 1;
 			}
 
-			alienInstances[arg0].unk20 &= ~ALIEN_FLAG_UNKD;
-			if (alienInstances[arg0].unk2C == 0x1E0) {
+			alien->unk20 &= ~ALIEN_FLAG_UNKD;
+			if (alien->unk2C == 0x1E0) {
 				func_80018D7C_1997C(0xDE);
 			}
 
-			if (alienInstances[arg0].unk2C == 0x1CC) {
+			if (alien->unk2C == 0x1CC) {
 				if (D_80052B34->unk1A != 0) {
 					func_800FDEA8_10CE58(D_80052B2C, 0);
 				}
@@ -1910,14 +1916,16 @@ void func_800ADB4C_BCAFC(u8 arg0) {
 				break;
 			}
 
-			if (alienInstances[arg0].unk2C == 0) {
-				alienInstances[arg0].unk26 = 1;
+			if (alien->unk2C == 0) {
+				alien->unk26 = 1;
 			} else {
 				alienInstances[arg0].unk26 = 0;
 			}
+			// this ends up calling Black Adam's on-death func- if not level 5, no endgame stuff
 			func_80088760_97710(alien);
 			break;
 
+		// unk 24 = 7 - falls lays down on the ground
 		case 6:
 			break;
 

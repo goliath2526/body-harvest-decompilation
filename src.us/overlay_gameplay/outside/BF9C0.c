@@ -3443,6 +3443,8 @@ void func_800BA5B0_C9560(s32 arg0, s32 unused) {
 			*flag = 4;
 			heightDiff = D_80222A70 - (func_800B84D0_C7480(worldX, rowZ) >> 8);
 			waveY = 0;
+
+			// depth check- affects height of waves; this calc is unbounded and extreme heights create extreme wave visuals
 			if (heightDiff > 0) {
 				waveY = (s16)((coss((u16)(D_80052A8C * 0x2BC + ((((snappedX / 0x200) + col) & 1) * 0x58AC) + ((((snappedZ / 0x200) + row + 1) & 1) * 0x9B14))) / 32768.0f) * (heightDiff / 10));
 			}

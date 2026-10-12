@@ -66,7 +66,7 @@ u8 func_800A3DC8_B2D78(void) {
 	return 0xFF;
 }
 
-// Spawn child alien of arg0 alien instance. Returns 1 if successful, 0 if not.
+// Spawn child alien of arg0 alien instance. Returns 1 if successful, 0 if not. Only called by Processors?
 s32 func_800A3E74_B2E24(u8 parentIndex)
 {
 	AlienInstance *parent;
@@ -139,8 +139,8 @@ void func_800A4150_B3100(u8 arg0) {
 	}
 }
 
+// Processor behavior/updates with minion spawning logic - specs.unk4C levels 1-4
 #ifdef NON_MATCHING
-// Processor behavior with minion spawning - enemyspecs.unk4C
 void func_800A41B0_B3160(u8 arg0) {
 	s8 armA;
 	s8 armB;
@@ -293,7 +293,7 @@ void func_800A41B0_B3160(u8 arg0) {
 				if (func_800A3E74_B2E24(arg0) == 0) {
 					func_800A4150_B3100(arg0);
 				} else {
-					alienInstances[arg0].unk24++;
+					alienInstances[arg0].unk24++; // if successful spawn, update Processor's minion count
 				}
 			}
 		}
@@ -384,7 +384,7 @@ void func_800A41B0_B3160(u8 arg0) {
 #endif
 
 // CURRENT (17849)
-// Processor behavior - enemyspecs.unk48
+// Processor behavior/updates - specs.unk48 levels 1-4
 #ifdef NON_MATCHING
 void func_800A4C28_B3BD8(u8 arg0) {
 	AlienInstance *alien = &alienInstances[arg0];

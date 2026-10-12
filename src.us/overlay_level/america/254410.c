@@ -1016,7 +1016,7 @@ void func_802D53BC_254AFC(void) {
 	alienInstances[id].unk0 = 0x555C; // coords on hill in stage 4
 	alienInstances[id].unk4 = 0x568A;
 	alienInstances[id].unk2 = 0;
-	alienInstances[id].unk24 = 4; // behavior case 4- stand in place and shoot at player
+	alienInstances[id].unk24 = 4; // behavior case 4 - stand in place and shoot at player
 }
 
 // Doomsday device mission/event offset 0xA in level overlay table
@@ -1326,9 +1326,10 @@ void func_802D5F88_2556C8(u8 arg0) {
 	if (alien->unk25 != 0xFF) {
 		alienInstances[alien->unk25].unk24--;
 	}
-	// ^^^ if alien has a parent, decrement parent's unk24 value without checking what parent type it is. this seems to be a dev oversight and leads to two separate glitches:
+	// ^^^ "if alien has a parent, decrement parent's unk24 value without checking what parent type it is." this seems to be a dev oversight and leads to two separate glitches:
 	// 1. a Torabug with Harvester parent decrements Harvester's "humans eaten count" - this can underflow to 255, leading to early Mutant spawn
 	// 2. a Torabug with Processor parent decrements twice (here, and again in func_802D6138) - Processor's unk24 can underflow to 255, stopping new minion spawns
+	// if an orphaned Torabug adopts a human or Black Adam as its parent, this can modify their unk24 behavior states too
 }
 
 // Torabug (purple gunship) on-death function
