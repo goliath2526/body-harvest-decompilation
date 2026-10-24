@@ -23,7 +23,10 @@ C_FUNC_RE = re.compile(
     r"^(?:static\s+)?[^\s]+\s+([^\s(]+)\(([^;)]*)\)[^;]+?{", re.MULTILINE
 )
 
-C_GLOBAL_ASM_IDO_RE = re.compile(r"GLOBAL_ASM\(\"(\w+\/)*(\w+)\.s\"\)", re.MULTILINE)
+# Local change to vendored splat 0.24.7: allow '.' and '-' in GLOBAL_ASM path components, so pragmas under
+# asm.eu/ are recognised (upstream matched only \w). Without it every EU GLOBAL_ASM function is written to
+# asm.eu/matchings and make VERSION=eu fails. Re-apply after any splat update; see docs/windows-build.md.
+C_GLOBAL_ASM_IDO_RE = re.compile(r"GLOBAL_ASM\(\"([\w.-]+\/)*([\w.-]+)\.s\"\)", re.MULTILINE)
 
 
 class CommonSegC(CommonSegCodeSubsegment):
@@ -49,7 +52,7 @@ class CommonSegC(CommonSegCodeSubsegment):
 
     @staticmethod
     def get_funcs_defined_in_c(c_file: Path) -> Set[str]:
-        with open(c_file, "r") as f:
+        with open(c_file, "r", encoding="utf-8") as f:
             text = CommonSegC.strip_c_comments(f.read())
 
         return set(m.group(1) for m in C_FUNC_RE.finditer(text))
@@ -103,7 +106,7 @@ class CommonSegC(CommonSegCodeSubsegment):
 
     @staticmethod
     def get_global_asm_funcs(c_file: Path) -> Set[str]:
-        with c_file.open() as f:
+        with c_file.open(encoding="utf-8") as f:
             text = CommonSegC.strip_c_comments(f.read())
         if options.opts.compiler == IDO:
             return set(m.group(2) for m in C_GLOBAL_ASM_IDO_RE.finditer(text))
@@ -112,7 +115,7 @@ class CommonSegC(CommonSegCodeSubsegment):
 
     @staticmethod
     def get_global_asm_rodata_syms(c_file: Path) -> Set[str]:
-        with c_file.open() as f:
+        with c_file.open(encoding="utf-8") as f:
             text = CommonSegC.strip_c_comments(f.read())
         if options.opts.compiler == IDO:
             return set(m.group(2) for m in C_GLOBAL_ASM_IDO_RE.finditer(text))

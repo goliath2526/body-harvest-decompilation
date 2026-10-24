@@ -13,6 +13,9 @@
 .endm
 
 .macro jlabel label
+    .ifdef GLOBAL_JLABELS
+    .global \label
+    .endif
     \label:
 .endm
 
@@ -53,7 +56,6 @@
 
 .macro endlabel label
     .size \label, . - \label
-    .end \label
 .endm
 
 .macro nonmatching label, size=1

@@ -1,16 +1,17 @@
 #include <ultra64.h>
 #include "common.h"
+#include "version_shift.h"
 
 /* ====================== .data ====================== */
 
 s32 D_802E4E80_328FD0 = 0;
 
 void (*D_802E4E84_328FD4[21])(void) = {
-	(void (*)(void))0x802D4F4C, (void (*)(void))0x80076820, (void (*)(void))0x802D5F24, (void (*)(void))0x802D60B8,
-	(void (*)(void))0x802D624C, (void (*)(void))0x802D63E0, (void (*)(void))0x802D6428, (void (*)(void))0x802D6458,
-	(void (*)(void))0x802D6558, (void (*)(void))0x80076820, (void (*)(void))0x802D5C40, (void (*)(void))0x802D5C98,
-	(void (*)(void))0x802D5CF0, (void (*)(void))0x802D5D48, (void (*)(void))0x802D5DA0, (void (*)(void))0x802D657C,
-	(void (*)(void))0x802D6770, (void (*)(void))0x802D58BC, (void (*)(void))0x802D59BC, (void (*)(void))0x802D659C,
+	(void (*)(void))LEVEL_PTR(0x802D4F4C), (void (*)(void))OVERLAY_PTR(0x80076820), (void (*)(void))LEVEL_PTR(0x802D5F24), (void (*)(void))LEVEL_PTR(0x802D60B8),
+	(void (*)(void))LEVEL_PTR(0x802D624C), (void (*)(void))LEVEL_PTR(0x802D63E0), (void (*)(void))LEVEL_PTR(0x802D6428), (void (*)(void))LEVEL_PTR(0x802D6458),
+	(void (*)(void))LEVEL_PTR(0x802D6558), (void (*)(void))OVERLAY_PTR(0x80076820), (void (*)(void))LEVEL_PTR(0x802D5C40), (void (*)(void))LEVEL_PTR(0x802D5C98),
+	(void (*)(void))LEVEL_PTR(0x802D5CF0), (void (*)(void))LEVEL_PTR(0x802D5D48), (void (*)(void))LEVEL_PTR(0x802D5DA0), (void (*)(void))LEVEL_PTR(0x802D657C),
+	(void (*)(void))LEVEL_PTR(0x802D6770), (void (*)(void))LEVEL_PTR(0x802D58BC), (void (*)(void))LEVEL_PTR(0x802D59BC), (void (*)(void))LEVEL_PTR(0x802D659C),
 	(void (*)(void))0x00000000
 };
 
@@ -30,14 +31,14 @@ s32 D_802E4F44_329094[9] = {
 	0, 1, 2, 3, 4, 5, 6, 7, 8
 };
 
-s32 D_802E4F68_3290B8 = 0x6464FF00;
-s32 D_802E4F6C_3290BC = 0x1000C43C;
-volatile s32 D_802E4F70_3290C0 = 0x6464FF00;
-volatile s32 D_802E4F74_3290C4 = 0x10003840;
-s32 D_802E4F78_3290C8 = 0x6464FF00;
-s32 D_802E4F7C_3290CC = 0xC40A3840;
-s32 D_802E4F80_3290D0 = 0x6464FF00;
-s32 D_802E4F84_3290D4 = 0xC40AC43C;
+EffectRgb D_802E4F68_3290B8 = { 100, 100, 255 };
+SignedWord D_802E4F6C_3290BC = { 0x1000C43C };
+EffectRgb D_802E4F70_3290C0 = { 100, 100, 255 };
+SignedWord D_802E4F74_3290C4 = { 0x10003840 };
+EffectRgb D_802E4F78_3290C8 = { 100, 100, 255 };
+SignedWord D_802E4F7C_3290CC = { 0xC40A3840 };
+EffectRgb D_802E4F80_3290D0 = { 100, 100, 255 };
+SignedWord D_802E4F84_3290D4 = { 0xC40AC43C };
 
 s32 D_802E4F88_3290D8[11] = {
 	-136, 0x78789696, 0x963C3C3C, 81, 0x00080000, 0,
@@ -45,7 +46,7 @@ s32 D_802E4F88_3290D8[11] = {
 };
 
 s16 D_802E4FB4_329104[82] = {
-	0x802E, 0x4F94, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0xFC72,
+	LEVEL_PTR_HI(0x802E4F94), LEVEL_PTR_LO(0x802E4F94), 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0xFC72,
 	0x0001, 0x0005, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0012,
 	0x0001, 0x0005, 0x0000, 0x0000, 0x0000, 0x05F9, 0x0000, 0x03B2,
 	0x0001, 0x0005, 0x0000, 0x0000, 0x0000, 0x0012, 0x0000, 0x00A3,
@@ -59,8 +60,8 @@ s16 D_802E4FB4_329104[82] = {
 };
 
 s16 D_802E5058_3291A8[90] = {
-	0x802E, 0x4FB8, 0x802E, 0x4FD8, 0x802E, 0x4FF8, 0x802E, 0x5018,
-	0x802E, 0x5038, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0xFC72,
+	LEVEL_PTR_HI(0x802E4FB8), LEVEL_PTR_LO(0x802E4FB8), LEVEL_PTR_HI(0x802E4FD8), LEVEL_PTR_LO(0x802E4FD8), LEVEL_PTR_HI(0x802E4FF8), LEVEL_PTR_LO(0x802E4FF8), LEVEL_PTR_HI(0x802E5018), LEVEL_PTR_LO(0x802E5018),
+	LEVEL_PTR_HI(0x802E5038), LEVEL_PTR_LO(0x802E5038), 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0xFC72,
 	0x0001, 0x0003, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0012,
 	0x0001, 0x0003, 0x0000, 0x0000, 0x0000, 0x05F9, 0x0000, 0x03B2,
 	0x0001, 0x0003, 0x0000, 0x0000, 0x0000, 0x0012, 0x0000, 0x00A3,
@@ -74,13 +75,13 @@ s16 D_802E5058_3291A8[90] = {
 };
 
 s16 D_802E510C_32925C[26] = {
-	0x802E, 0x506C, 0x802E, 0x508C, 0x802E, 0x50AC, 0x802E, 0x50CC,
-	0x802E, 0x50EC, 0xFFF1, 0x0041, 0x000C, 0x0000, 0x0000, 0x0000,
+	LEVEL_PTR_HI(0x802E506C), LEVEL_PTR_LO(0x802E506C), LEVEL_PTR_HI(0x802E508C), LEVEL_PTR_LO(0x802E508C), LEVEL_PTR_HI(0x802E50AC), LEVEL_PTR_LO(0x802E50AC), LEVEL_PTR_HI(0x802E50CC), LEVEL_PTR_LO(0x802E50CC),
+	LEVEL_PTR_HI(0x802E50EC), LEVEL_PTR_LO(0x802E50EC), 0xFFF1, 0x0041, 0x000C, 0x0000, 0x0000, 0x0000,
 	0x0100, 0x0001, 0xFFF1, 0x0041, 0x0034, 0x0000, 0x0000, 0x0000,
 	0x0100, 0x0008
 };
 
-Unk8014DD50 *D_802E5140_329290 = (Unk8014DD50 *)0x802E5120;
+Unk8014DD50 *D_802E5140_329290 = (Unk8014DD50 *)LEVEL_PTR(0x802E5120);
 
 Unk8014DD50 D_802E5144_329294[15] = {
 	{ 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x00, 0x00, 0x0014 },
@@ -101,7 +102,7 @@ Unk8014DD50 D_802E5144_329294[15] = {
 };
 
 Unk8014DD50 *D_802E5234_329384[5] = {
-	(Unk8014DD50 *)0x802E5174, (Unk8014DD50 *)0x802E51A4, (Unk8014DD50 *)0x802E51D4, (Unk8014DD50 *)0x802E5144, (Unk8014DD50 *)0x802E5204
+	(Unk8014DD50 *)LEVEL_PTR(0x802E5174), (Unk8014DD50 *)LEVEL_PTR(0x802E51A4), (Unk8014DD50 *)LEVEL_PTR(0x802E51D4), (Unk8014DD50 *)LEVEL_PTR(0x802E5144), (Unk8014DD50 *)LEVEL_PTR(0x802E5204)
 };
 
 Unk8014DD50 D_802E5248_329398[8] = {
@@ -116,11 +117,11 @@ Unk8014DD50 D_802E5248_329398[8] = {
 };
 
 Unk8014DD50 *D_802E52C8_329418[2] = {
-	(Unk8014DD50 *)0x802E5248, (Unk8014DD50 *)0x802E5268
+	(Unk8014DD50 *)LEVEL_PTR(0x802E5248), (Unk8014DD50 *)LEVEL_PTR(0x802E5268)
 };
 
 Unk8014DD50 *D_802E52D0_329420[2] = {
-	(Unk8014DD50 *)0x802E5288, (Unk8014DD50 *)0x802E52A8
+	(Unk8014DD50 *)LEVEL_PTR(0x802E5288), (Unk8014DD50 *)LEVEL_PTR(0x802E52A8)
 };
 
 Unk8014DD50 D_802E52D8_329428[30] = {
@@ -157,7 +158,7 @@ Unk8014DD50 D_802E52D8_329428[30] = {
 };
 
 Unk8014DD50 *D_802E54B8_329608[5] = {
-	(Unk8014DD50 *)0x802E52D8, (Unk8014DD50 *)0x802E5338, (Unk8014DD50 *)0x802E5398, (Unk8014DD50 *)0x802E53F8, (Unk8014DD50 *)0x802E5458
+	(Unk8014DD50 *)LEVEL_PTR(0x802E52D8), (Unk8014DD50 *)LEVEL_PTR(0x802E5338), (Unk8014DD50 *)LEVEL_PTR(0x802E5398), (Unk8014DD50 *)LEVEL_PTR(0x802E53F8), (Unk8014DD50 *)LEVEL_PTR(0x802E5458)
 };
 
 Unk8014DD50 D_802E54CC_32961C[26] = {
@@ -190,7 +191,7 @@ Unk8014DD50 D_802E54CC_32961C[26] = {
 };
 
 Unk8014DD50 *D_802E566C_3297BC[7] = {
-	(Unk8014DD50 *)0x802E559C, (Unk8014DD50 *)0x802E54CC, NULL, NULL, NULL, NULL, NULL
+	(Unk8014DD50 *)LEVEL_PTR(0x802E559C), (Unk8014DD50 *)LEVEL_PTR(0x802E54CC), NULL, NULL, NULL, NULL, NULL
 };
 
 Unk8014DD50 D_802E5688_3297D8[115] = {
@@ -235,10 +236,10 @@ Unk8014DD50 D_802E5688_3297D8[115] = {
 	{ 0xFFDD, 0xFED8, 0x0001, 0x0005, 0x0000, 0x0000, 0x00, 0x00, 0x0000 },
 	{ 0x0000, 0xF51F, 0x0001, 0x000A, 0x0000, 0x0000, 0x00, 0x00, 0x0000 },
 	{ 0x0000, 0xFC84, 0x0001, 0x0005, 0x0000, 0x0000, 0x00, 0x00, 0xFEDD },
-	{ 0x007F, 0x00FE, 0x0001, 0x0005, 0x802E, 0x5680, 0x80, 0x2E, 0x56B0 },
-	{ 0x802E, 0x56E0, 0x802E, 0x5710, 0x802E, 0x5740, 0x80, 0x2E, 0x5800 },
-	{ 0x802E, 0x5830, 0x802E, 0x5860, 0x802E, 0x5770, 0x80, 0x2E, 0x57A0 },
-	{ 0x802E, 0x57D0, 0x802E, 0x5890, 0x802E, 0x58C0, 0x80, 0x2E, 0x58F0 },
+	{ 0x007F, 0x00FE, 0x0001, 0x0005, LEVEL_PTR_HI(0x802E5680), LEVEL_PTR_LO(0x802E5680), LEVEL_PTR_B3(0x802E56B0), LEVEL_PTR_B2(0x802E56B0), LEVEL_PTR_LO(0x802E56B0) },
+	{ LEVEL_PTR_HI(0x802E56E0), LEVEL_PTR_LO(0x802E56E0), LEVEL_PTR_HI(0x802E5710), LEVEL_PTR_LO(0x802E5710), LEVEL_PTR_HI(0x802E5740), LEVEL_PTR_LO(0x802E5740), LEVEL_PTR_B3(0x802E5800), LEVEL_PTR_B2(0x802E5800), LEVEL_PTR_LO(0x802E5800) },
+	{ LEVEL_PTR_HI(0x802E5830), LEVEL_PTR_LO(0x802E5830), LEVEL_PTR_HI(0x802E5860), LEVEL_PTR_LO(0x802E5860), LEVEL_PTR_HI(0x802E5770), LEVEL_PTR_LO(0x802E5770), LEVEL_PTR_B3(0x802E57A0), LEVEL_PTR_B2(0x802E57A0), LEVEL_PTR_LO(0x802E57A0) },
+	{ LEVEL_PTR_HI(0x802E57D0), LEVEL_PTR_LO(0x802E57D0), LEVEL_PTR_HI(0x802E5890), LEVEL_PTR_LO(0x802E5890), LEVEL_PTR_HI(0x802E58C0), LEVEL_PTR_LO(0x802E58C0), LEVEL_PTR_B3(0x802E58F0), LEVEL_PTR_B2(0x802E58F0), LEVEL_PTR_LO(0x802E58F0) },
 	{ 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x10C8, 0x00, 0x01, 0x000A },
 	{ 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x10C8, 0x00, 0x01, 0x000A },
 	{ 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0xE3B3, 0x00, 0x01, 0x0028 },
@@ -312,10 +313,10 @@ Unk8014DD50 D_802E5688_3297D8[115] = {
 };
 
 Unk8014DD50 *D_802E5DB8_329F08[14] = {
-	(Unk8014DD50 *)0x802E5958, (Unk8014DD50 *)0x802E59A8, (Unk8014DD50 *)0x802E59F8, (Unk8014DD50 *)0x802E5A48,
-	(Unk8014DD50 *)0x802E5A98, (Unk8014DD50 *)0x802E5AE8, (Unk8014DD50 *)0x802E5B38, (Unk8014DD50 *)0x802E5B88,
-	(Unk8014DD50 *)0x802E5BD8, (Unk8014DD50 *)0x802E5C28, (Unk8014DD50 *)0x802E5C78, (Unk8014DD50 *)0x802E5CC8,
-	(Unk8014DD50 *)0x802E5D18, (Unk8014DD50 *)0x802E5D68
+	(Unk8014DD50 *)LEVEL_PTR(0x802E5958), (Unk8014DD50 *)LEVEL_PTR(0x802E59A8), (Unk8014DD50 *)LEVEL_PTR(0x802E59F8), (Unk8014DD50 *)LEVEL_PTR(0x802E5A48),
+	(Unk8014DD50 *)LEVEL_PTR(0x802E5A98), (Unk8014DD50 *)LEVEL_PTR(0x802E5AE8), (Unk8014DD50 *)LEVEL_PTR(0x802E5B38), (Unk8014DD50 *)LEVEL_PTR(0x802E5B88),
+	(Unk8014DD50 *)LEVEL_PTR(0x802E5BD8), (Unk8014DD50 *)LEVEL_PTR(0x802E5C28), (Unk8014DD50 *)LEVEL_PTR(0x802E5C78), (Unk8014DD50 *)LEVEL_PTR(0x802E5CC8),
+	(Unk8014DD50 *)LEVEL_PTR(0x802E5D18), (Unk8014DD50 *)LEVEL_PTR(0x802E5D68)
 };
 
 Unk8014DD50 D_802E5DF0_329F40[158] = {
@@ -332,7 +333,7 @@ Unk8014DD50 D_802E5DF0_329F40[158] = {
 	{ 0x0000, 0x0000, 0x0100, 0x0001, 0x0001, 0x00EB, 0xFF, 0xA2, 0x0000 },
 	{ 0x0000, 0x0000, 0x0100, 0x0008, 0x0001, 0x00EB, 0xFF, 0x6A, 0x0000 },
 	{ 0x0000, 0x0000, 0x0100, 0x0001, 0x0001, 0x00EB, 0xFF, 0xA2, 0x0000 },
-	{ 0x0000, 0x0000, 0x0100, 0x0008, 0x802E, 0x5E08, 0x80, 0x2E, 0x5E68 },
+	{ 0x0000, 0x0000, 0x0100, 0x0008, LEVEL_PTR_HI(0x802E5E08), LEVEL_PTR_LO(0x802E5E08), LEVEL_PTR_B3(0x802E5E68), LEVEL_PTR_B2(0x802E5E68), LEVEL_PTR_LO(0x802E5E68) },
 	{ 0x0000, 0x0000, 0x0000, 0xFDCC, 0xF5C3, 0xEFDC, 0x00, 0x01, 0x000A },
 	{ 0x0000, 0x0000, 0x0000, 0xF61E, 0xFF38, 0xF50D, 0x00, 0x01, 0x000A },
 	{ 0x0000, 0x0000, 0x0000, 0x0E4B, 0x0809, 0xF50D, 0x00, 0x01, 0x000A },
@@ -480,10 +481,10 @@ Unk8014DD50 D_802E5DF0_329F40[158] = {
 };
 
 Unk8014DD50 *D_802E67D0_32A920[16] = {
-	(Unk8014DD50 *)0x802E5ED0, (Unk8014DD50 *)0x802E5F60, (Unk8014DD50 *)0x802E5FF0, (Unk8014DD50 *)0x802E6080,
-	(Unk8014DD50 *)0x802E6110, (Unk8014DD50 *)0x802E61A0, (Unk8014DD50 *)0x802E6230, (Unk8014DD50 *)0x802E62C0,
-	(Unk8014DD50 *)0x802E6350, (Unk8014DD50 *)0x802E63E0, (Unk8014DD50 *)0x802E6470, (Unk8014DD50 *)0x802E6500,
-	(Unk8014DD50 *)0x802E6590, (Unk8014DD50 *)0x802E6620, (Unk8014DD50 *)0x802E66B0, (Unk8014DD50 *)0x802E6740,
+	(Unk8014DD50 *)LEVEL_PTR(0x802E5ED0), (Unk8014DD50 *)LEVEL_PTR(0x802E5F60), (Unk8014DD50 *)LEVEL_PTR(0x802E5FF0), (Unk8014DD50 *)LEVEL_PTR(0x802E6080),
+	(Unk8014DD50 *)LEVEL_PTR(0x802E6110), (Unk8014DD50 *)LEVEL_PTR(0x802E61A0), (Unk8014DD50 *)LEVEL_PTR(0x802E6230), (Unk8014DD50 *)LEVEL_PTR(0x802E62C0),
+	(Unk8014DD50 *)LEVEL_PTR(0x802E6350), (Unk8014DD50 *)LEVEL_PTR(0x802E63E0), (Unk8014DD50 *)LEVEL_PTR(0x802E6470), (Unk8014DD50 *)LEVEL_PTR(0x802E6500),
+	(Unk8014DD50 *)LEVEL_PTR(0x802E6590), (Unk8014DD50 *)LEVEL_PTR(0x802E6620), (Unk8014DD50 *)LEVEL_PTR(0x802E66B0), (Unk8014DD50 *)LEVEL_PTR(0x802E6740),
 };
 
 s32 D_802E6810_32A960 = 0;
@@ -558,8 +559,8 @@ Unk8014DD50 D_802E6818_32A968[64] = {
 };
 
 Unk8014DD50 *D_802E6C18_32AD68[8] = {
-	(Unk8014DD50 *)0x802E6818, (Unk8014DD50 *)0x802E6898, (Unk8014DD50 *)0x802E6918, (Unk8014DD50 *)0x802E6A18,
-	(Unk8014DD50 *)0x802E6A98, (Unk8014DD50 *)0x802E6B18, (Unk8014DD50 *)0x802E6B98, (Unk8014DD50 *)0x802E6998,
+	(Unk8014DD50 *)LEVEL_PTR(0x802E6818), (Unk8014DD50 *)LEVEL_PTR(0x802E6898), (Unk8014DD50 *)LEVEL_PTR(0x802E6918), (Unk8014DD50 *)LEVEL_PTR(0x802E6A18),
+	(Unk8014DD50 *)LEVEL_PTR(0x802E6A98), (Unk8014DD50 *)LEVEL_PTR(0x802E6B18), (Unk8014DD50 *)LEVEL_PTR(0x802E6B98), (Unk8014DD50 *)LEVEL_PTR(0x802E6998),
 };
 
 Unk8014DD50 D_802E6C38_32AD88[18] = {
@@ -584,7 +585,7 @@ Unk8014DD50 D_802E6C38_32AD88[18] = {
 };
 
 Unk8014DD50 *D_802E6D58_32AEA8[2] = {
-	(Unk8014DD50 *)0x802E6C38, (Unk8014DD50 *)0x802E6CC8
+	(Unk8014DD50 *)LEVEL_PTR(0x802E6C38), (Unk8014DD50 *)LEVEL_PTR(0x802E6CC8)
 };
 
 Unk8014DD50 D_802E6D60_32AEB0[12] = {
@@ -644,11 +645,11 @@ Unk8014DD50 D_802E6E30_32AF80[32] = {
 u8 D_802E7030_32B180[0xC] = { 0xFF, 0xE3, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x0A };
 
 Unk8014DD50 *D_802E703C_32B18C[2] = {
-	(Unk8014DD50 *)0x802E6E2C, (Unk8014DD50 *)0x802E6EEC
+	(Unk8014DD50 *)LEVEL_PTR(0x802E6E2C), (Unk8014DD50 *)LEVEL_PTR(0x802E6EEC)
 };
 
 Unk8014DD50 *D_802E7044_32B194[1] = {
-	(Unk8014DD50 *)0x802E6FAC
+	(Unk8014DD50 *)LEVEL_PTR(0x802E6FAC)
 };
 
 Unk8014DD50 D_802E7048_32B198[8] = {
@@ -674,7 +675,7 @@ Unk8014DD50 D_802E70C8_32B218[8] = {
 };
 
 Unk8014DD50 *D_802E7148_32B298[2] = {
-	(Unk8014DD50 *)0x802E7048, (Unk8014DD50 *)0x802E70C8
+	(Unk8014DD50 *)LEVEL_PTR(0x802E7048), (Unk8014DD50 *)LEVEL_PTR(0x802E70C8)
 };
 
 Unk8014DD50 D_802E7150_32B2A0[3] = {
@@ -683,7 +684,7 @@ Unk8014DD50 D_802E7150_32B2A0[3] = {
 	{ 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x00, 0x01, 0x000A }
 };
 
-Unk8014DD50 *D_802E7180_32B2D0 = (Unk8014DD50 *)0x802E7150;
+Unk8014DD50 *D_802E7180_32B2D0 = (Unk8014DD50 *)LEVEL_PTR(0x802E7150);
 
 s16 D_802E7184_32B2D4 = 0;
 
@@ -774,8 +775,8 @@ Unk8014DD50 D_802E71D8_32B328[72] = {
 };
 
 Unk8014DD50 *D_802E7658_32B7A8[8] = {
-	(Unk8014DD50 *)0x802E71D8, (Unk8014DD50 *)0x802E7268, (Unk8014DD50 *)0x802E72F8, (Unk8014DD50 *)0x802E7388,
-	(Unk8014DD50 *)0x802E7418, (Unk8014DD50 *)0x802E74A8, (Unk8014DD50 *)0x802E7538, (Unk8014DD50 *)0x802E75C8,
+	(Unk8014DD50 *)LEVEL_PTR(0x802E71D8), (Unk8014DD50 *)LEVEL_PTR(0x802E7268), (Unk8014DD50 *)LEVEL_PTR(0x802E72F8), (Unk8014DD50 *)LEVEL_PTR(0x802E7388),
+	(Unk8014DD50 *)LEVEL_PTR(0x802E7418), (Unk8014DD50 *)LEVEL_PTR(0x802E74A8), (Unk8014DD50 *)LEVEL_PTR(0x802E7538), (Unk8014DD50 *)LEVEL_PTR(0x802E75C8),
 };
 
 Unk8014DD50 D_802E7678_32B7C8[56] = {
@@ -838,7 +839,7 @@ Unk8014DD50 D_802E7678_32B7C8[56] = {
 };
 
 Unk8014DD50 *D_802E79F8_32BB48[4] = {
-	(Unk8014DD50 *)0x802E7678, (Unk8014DD50 *)0x802E7758, (Unk8014DD50 *)0x802E7838, (Unk8014DD50 *)0x802E7918
+	(Unk8014DD50 *)LEVEL_PTR(0x802E7678), (Unk8014DD50 *)LEVEL_PTR(0x802E7758), (Unk8014DD50 *)LEVEL_PTR(0x802E7838), (Unk8014DD50 *)LEVEL_PTR(0x802E7918)
 };
 
 Unk802E71B8 D_802E7A08_32BB58 = { 0xFFF8FFA5, 0x005F };
@@ -869,7 +870,7 @@ const char D_802E7AE4_32BC34[0x1C] = "Create new gun %d type %d\n";
 const f64 D_802E7B00_32BC50[] = { 150.0 };
 
 const u32 jtbl_802E7B08_32BC58[7] = {
-	0x802D6A14, 0x802D6CD4, 0x802D6F88, 0x802D7038, 0x802D720C, 0x802D7358, 0x802D74E0
+	LEVEL_PTR(0x802D6A14), LEVEL_PTR(0x802D6CD4), LEVEL_PTR(0x802D6F88), LEVEL_PTR(0x802D7038), LEVEL_PTR(0x802D720C), LEVEL_PTR(0x802D7358), LEVEL_PTR(0x802D74E0)
 };
 
 const f32 D_802E7B24_32BC74[] = { 13.6999998f };
@@ -930,50 +931,48 @@ const f64 D_802E7BC8_32BD18[] = { 270.176968244 };
 
 const f64 D_802E7BD0_32BD20[] = { 270.176968244 };
 
-#ifdef NON_MATCHING
-void func_802D4CD0_318E20(s32 arg0, void *arg1) {
+void func_802D4CD0_318E20(s32 arg0, s32 arg1) {
+	arg1 = arg0;
 	if (arg0 < 0x14) {
-		((void (*)(s32))D_802E4E84_328FD4[arg0])(arg0);
+		D_802E4E84_328FD4[arg0]();
 		return;
 	}
 
-	switch (arg0) {
+	switch (arg1) {
 	case 0x16:
-		func_802DFE68_323FB8(arg1, arg0);
+		func_802DFE68_323FB8();
 		return;
 	case 0x15:
-		osSyncPrintf(D_802E7A30_32BB80);
+		osSyncPrintf(D_802E7A30_32BB80, arg0);
 		func_800EFEB4_FEE64((void *)&func_802D67A8_31A8F8, 0x24, 0);
 		return;
 	case 0x45:
-		func_802D7548_31B698(arg1, arg0);
+		func_802D7548_31B698();
 		return;
 	case 0x44:
 		func_80007690_8290();
 		return;
 	default:
-		osSyncPrintf(D_802E7A40_32BB90);
+		osSyncPrintf(D_802E7A40_32BB90, arg0);
 		return;
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802D4CD0_318E20.s")
-#endif
 
-#ifdef NON_MATCHING
+
 s16 func_802D4DA8_318EF8(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
 	s16 temp_v0;
 	s16 temp_v0_2;
 	s16 temp_v0_3;
 
-	temp_v0 = func_800D249C_E144C(arg0, arg1, arg2, (s16) (arg3 / 2), (s32) arg4, (s32) arg4, -0xB, 1);
+	temp_v0 = arg4;
+	temp_v0 = func_800D249C_E144C(arg0, arg1, arg2, (s16) (arg3 / 2), temp_v0, temp_v0, -0xB, 1);
 	if (temp_v0 != -3) {
 		func_800D25A4_E1554(temp_v0);
 		temp_v0_2 = (arg4 / 3) * 2;
-		temp_v0_3 = func_800D249C_E144C(arg0, arg1, arg2, arg3, (s32) temp_v0_2, (s32) temp_v0_2, -0xB, 2);
+		temp_v0_3 = func_800D249C_E144C(arg0, arg1, arg2, arg3, temp_v0_2, temp_v0_2, -0xB, 2);
 		if (temp_v0_3 != -3) {
-			D_80154318[temp_v0].unk14 = temp_v0_3;
-			D_80154318[temp_v0_3].unk14 = temp_v0;
+			D_80154318[temp_v0].radialRadius = temp_v0_3;
+			D_80154318[temp_v0_3].radialRadius = temp_v0;
 		} else {
 			func_800C1A4C_D09FC(temp_v0, 0xB, 1);
 			return -3;
@@ -981,9 +980,7 @@ s16 func_802D4DA8_318EF8(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
 	}
 	return temp_v0;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802D4DA8_318EF8.s")
-#endif
+
 
 // AI - Level state setup over D_802E7A60, D_802E7C30 and D_802E7C32.
 void func_802D4EE4_319034(s16 arg0) {
@@ -996,9 +993,7 @@ void func_802D4EE4_319034(s16 arg0) {
 	}
 }
 
-#ifdef NON_MATCHING
 void func_802D4F4C_31909C(void) {
-	BuildingInstance *temp_t5;
 
 	osSyncPrintf(&D_802E7A60_32BBB0);
 	if (func_8000726C_7E6C(0x2D) == 0) {
@@ -1055,14 +1050,11 @@ void func_802D4F4C_31909C(void) {
 		func_8011C080_12B030(0xAF);
 	}
 	if (D_80047F98 != 0) {
-		temp_t5 = &buildingInstances[func_80120634_12F5E4()];
-		D_80157FA4 = temp_t5;
-		temp_t5->yCoord = 0x7D00;
+		D_80157FA4 = &buildingInstances[func_80120634_12F5E4()];
+		D_80157FA4->yCoord = 0x7D00;
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802D4F4C_31909C.s")
-#endif
+
 
 #ifdef NON_MATCHING
 void func_802D522C_31937C(s16 arg0) {
@@ -1194,7 +1186,7 @@ void func_802D522C_31937C(s16 arg0) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802D522C_31937C.s")
 #endif
 
-#ifdef NON_MATCHING
+// AI - Iterates the nine D_802E4ED8_329028 entries, calling func_802D522C_31937C for active ones in range per func_800B960C_C85BC.
 void func_802D58BC_319A0C(void) {
 	s16 i;
 
@@ -1209,9 +1201,6 @@ void func_802D58BC_319A0C(void) {
 	}
 	gSPSetGeometryMode(D_8005BB2C++, G_CULL_BACK);
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802D58BC_319A0C.s")
-#endif
 
 void func_802D59BC_319B0C(void) {
 	s16 i;
@@ -1301,23 +1290,20 @@ void func_802D5DA0_319EF0(void) {
 	func_80007410_8010(func_802D5BFC_319D4C);
 }
 
-// CURRENT(2500)
-#ifdef NON_MATCHING
 s32 func_802D5DD8_319F28(void) {
-	s32 sp20;
-	s32 levelIdx;
-	s16 sp24;
+	EffectRgb sp24;
+	SignedWord sp20;
 
-	sp24 = *(s16 *)((u8 *)&D_802E4F68_3290B8 + 2);
+	sp24 = D_802E4F68_3290B8;
 	sp20 = D_802E4F6C_3290BC;
 	switch (D_80157F8C) {
 	case 0:
 		D_800313FC = 1000;
 		if (D_80157F8E++ >= 71) {
 			D_80157F8E = 0;
-			D_80157F8C = 1;
+			D_80157F8C++;
 		}
-		return 0;
+		break;
 	case 1:
 		if (D_80157F8E == 1) {
 			func_800D6ADC_E5A8C(0x1000, (s16)(func_800B84D0_C7480(0x1000, -0x3BC4) >> 8), -0x3BC4, 0xC);
@@ -1327,17 +1313,14 @@ s32 func_802D5DD8_319F28(void) {
 			D_80157F8E = 0;
 			D_80157F8C++;
 		}
-		return 0;
+		break;
 	case 2:
-		levelIdx = currentLevel - 1;
-		D_800313FC = *(s16 *)((u8 *)D_80031636 + levelIdx * 4);
+		D_800313FC = D_80031634_32234[((currentLevel - 1) << 1) + 1];
 		return 1;
 	}
 	return 0;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802D5DD8_319F28.s")
-#endif
+
 
 void func_802D5F24_31A074(void) {
 	if (func_8000726C_7E6C(0x30) == 0) {
@@ -1346,21 +1329,18 @@ void func_802D5F24_31A074(void) {
 	func_800072CC_7ECC(0x30);
 }
 
-// CURRENT(2000)
-#ifdef NON_MATCHING
 s32 func_802D5F6C_31A0BC(void) {
-	s32 sp20;
-	s32 levelIdx;
-	s16 sp24;
+	EffectRgb sp24;
+	SignedWord sp20;
 
-	sp24 = *((s16 *)&D_802E4F70_3290C0 + 1);
+	sp24 = D_802E4F70_3290C0;
 	sp20 = D_802E4F74_3290C4;
 	switch (D_80157F8C) {
 	case 0:
 		D_800313FC = 1000;
 		if (D_80157F8E++ >= 71) {
 			D_80157F8E = 0;
-			D_80157F8C = 1;
+			D_80157F8C++;
 		}
 		break;
 	case 1:
@@ -1374,15 +1354,12 @@ s32 func_802D5F6C_31A0BC(void) {
 		}
 		break;
 	case 2:
-		levelIdx = currentLevel - 1;
-		D_800313FC = *(s16 *)((u8 *)D_80031636 + levelIdx * 4);
+		D_800313FC = D_80031634_32234[((currentLevel - 1) << 1) + 1];
 		return 1;
 	}
 	return 0;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802D5F6C_31A0BC.s")
-#endif
+
 
 void func_802D60B8_31A208(void) {
 	if (func_8000726C_7E6C(0x2E) == 0) {
@@ -1391,14 +1368,11 @@ void func_802D60B8_31A208(void) {
 	func_800072CC_7ECC(0x2E);
 }
 
-// CURRENT(2000)
-#ifdef NON_MATCHING
 s32 func_802D6100_31A250(void) {
-	s32 sp20;
-	s32 levelIdx;
-	s16 sp24;
+	EffectRgb sp24;
+	SignedWord sp20;
 
-	sp24 = *(s16 *)((u8 *)&D_802E4F78_3290C8 + 2);
+	sp24 = D_802E4F78_3290C8;
 	sp20 = D_802E4F7C_3290CC;
 	switch (D_80157F8C) {
 	case 0:
@@ -1407,7 +1381,7 @@ s32 func_802D6100_31A250(void) {
 			D_80157F8E = 0;
 			D_80157F8C++;
 		}
-		return 0;
+		break;
 	case 1:
 		if (D_80157F8E == 1) {
 			func_800D6ADC_E5A8C(-0x3BF6, (s16)(func_800B84D0_C7480(-0x3BF6, 0x3840) >> 8), 0x3840, 0xC);
@@ -1417,17 +1391,14 @@ s32 func_802D6100_31A250(void) {
 			D_80157F8E = 0;
 			D_80157F8C++;
 		}
-		return 0;
+		break;
 	case 2:
-		levelIdx = currentLevel - 1;
-		D_800313FC = *(s16 *)((u8 *)D_80031636 + levelIdx * 4);
+		D_800313FC = D_80031634_32234[((currentLevel - 1) << 1) + 1];
 		return 1;
 	}
 	return 0;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802D6100_31A250.s")
-#endif
+
 
 void func_802D624C_31A39C(void) {
 	if (func_8000726C_7E6C(0x2D) == 0) {
@@ -1436,23 +1407,20 @@ void func_802D624C_31A39C(void) {
 	func_800072CC_7ECC(0x2D);
 }
 
-// CURRENT(2000)
-#ifdef NON_MATCHING
 s32 func_802D6294_31A3E4(void) {
-	s32 sp20;
-	s32 levelIdx;
-	s16 sp24;
+	EffectRgb sp24;
+	SignedWord sp20;
 
-	sp24 = *(s16 *)((u8 *)&D_802E4F80_3290D0 + 2);
+	sp24 = D_802E4F80_3290D0;
 	sp20 = D_802E4F84_3290D4;
 	switch (D_80157F8C) {
 	case 0:
 		D_800313FC = 1000;
 		if (D_80157F8E++ >= 71) {
 			D_80157F8E = 0;
-			D_80157F8C = 1;
+			D_80157F8C++;
 		}
-		return 0;
+		break;
 	case 1:
 		if (D_80157F8E == 1) {
 			func_800D6ADC_E5A8C(-0x3BF6, (s16)(func_800B84D0_C7480(-0x3BF6, -0x3BC4) >> 8), -0x3BC4, 0xC);
@@ -1462,17 +1430,14 @@ s32 func_802D6294_31A3E4(void) {
 			D_80157F8E = 0;
 			D_80157F8C++;
 		}
-		return 0;
+		break;
 	case 2:
-		levelIdx = currentLevel - 1;
-		D_800313FC = *(s16 *)((u8 *)D_80031636 + levelIdx * 4);
+		D_800313FC = D_80031634_32234[((currentLevel - 1) << 1) + 1];
 		return 1;
 	}
 	return 0;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802D6294_31A3E4.s")
-#endif
+
 
 void func_802D63E0_31A530(void) {
 	if (func_8000726C_7E6C(0x2F) == 0) {
@@ -1937,44 +1902,37 @@ void func_802D7B4C_31BC9C(u8 arg0) {
 	}
 }
 
-#ifdef NON_MATCHING
-// CURRENT(2403)
 void func_802D7C1C_31BD6C(u8 arg0) {
-	AlienInstance *inst = &alienInstances[arg0];
+	s16 entryIndex;
+	s32 pad0, pad1;
+	Unk8014DD50 *entry;
+	s32 temp_v0;
 
-	if (!(inst->unk20 & ALIEN_FLAG_UNKL)) {
-		u16 val;
-		inst->unk2C = 0x2D;
-		val = (s32)(*(s16 *)((u8 *)&D_8025668C + inst->typeIndex * 0x68) * 5) & 0xFFFF;
-		func_800D05A8_DF558(inst->unk0, (s16)(inst->unk2 + 100), inst->unk4, val, 0xFF, 0xFF, 0xFF);
+	entryIndex = D_8014DD50[alienInstances[arg0].unkC].unkC;
+
+	if (!(alienInstances[arg0].unk20 & ALIEN_FLAG_UNKL)) {
+		alienInstances[arg0].unk2C = 0x2D;
+		func_800D05A8_DF558(alienInstances[arg0].unk0, (s16)(alienInstances[arg0].unk2 + 100), alienInstances[arg0].unk4, (u16)(alienTypes[alienInstances[arg0].typeIndex].unkC * 5), 0xFF, 0xFF, 0xFF);
 		return;
 	}
 
-	{
-		s16 entryIndex = D_8014DD50[inst->unkC].unkC;
-		Unk8014DD50 *entry = &D_8014DD50[entryIndex];
-		s16 temp_v0 = entry->unk2;
-		if (temp_v0 >= -54) {
-			entry->unk2 = (s16)((temp_v0 + (inst->unk2C * 2)) - 90);
-		}
+	entry = &D_8014DD50[entryIndex];
+	temp_v0 = entry->unk2;
+	if (temp_v0 >= -54) {
+		entry->unk2 = temp_v0 - (90 - alienInstances[arg0].unk2C * 2);
+	}
 
-		if (inst->unk2C == 0x28 && (D_80031420_32020 & 3)) {
-			s32 r = func_800038E0_44E0() % 80;
-			func_800CA5EC_D959C(inst->unk0, (s16)(inst->unk2 + 70), inst->unk4,
-				0, 1, 0, 0x46, 0xA, 0xC, 0x80, 0, 0xB4 - r, 0x32, 0xFF);
-		}
+	if (alienInstances[arg0].unk2C == 0x28 && (D_80031420_32020 & 3)) {
+		func_800CA5EC_D959C(alienInstances[arg0].unk0, (s16)(alienInstances[arg0].unk2 + 70), alienInstances[arg0].unk4,
+			0, 1, 0, 0x46, 0xA, 0xC, 0x80, 0, 0xB4 - (func_800038E0_44E0() % 80), 0x32, 0xFF);
+	}
 
-		if (inst->unk2C == 1) {
-			u16 val;
-			val = (s32)(*(s16 *)((u8 *)&D_8025668C + inst->typeIndex * 0x68) * 10) & 0xFFFF;
-			func_800D05A8_DF558(inst->unk0, (s16)(inst->unk2 + 100), inst->unk4, val, 0xFF, 0xFF, 0xFF);
-			func_80088E40_97DF0(arg0, entryIndex, entry->unk0, entry->unk2, entry->unk4, 0, 0x1E, 0);
-		}
+	if (alienInstances[arg0].unk2C == 1) {
+		func_800D05A8_DF558(alienInstances[arg0].unk0, (s16)(alienInstances[arg0].unk2 + 100), alienInstances[arg0].unk4, (u16)(alienTypes[alienInstances[arg0].typeIndex].unkC * 10), 0xFF, 0xFF, 0xFF);
+		func_80088E40_97DF0(arg0, entryIndex, entry->unk0, entry->unk2, entry->unk4, 0, 0x1E, 0);
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802D7C1C_31BD6C.s")
-#endif
+
 
 void func_802D7E7C_31BFCC(u8 arg0, s16 arg1) {
 	s16 sp2C[2];
@@ -2203,17 +2161,12 @@ void func_802D897C_31CACC(u8 arg0) {
 	func_80137468_146418(arg0, 0x266);
 }
 
-#ifdef NON_MATCHING
-// CURRENT(8230)
 void func_802D89F0_31CB40(u8 arg0) {
-	AlienInstance *inst = &alienInstances[arg0];
 
-	func_800DF038_EDFE8(inst->unk0, inst->unk2, inst->unk4, (s32)((f64)*(s16 *)((u8 *)&D_8025668C + inst->typeIndex * 0x68) * 1.5) & 0xFFFF, 6, 0);
-	inst->unk2C = 0;
+	func_800DF038_EDFE8(alienInstances[arg0].unk0, alienInstances[arg0].unk2, alienInstances[arg0].unk4, (u16)((f64)alienTypes[alienInstances[arg0].typeIndex].unkC * 1.5), 6, 0);
+	alienInstances[arg0].unk2C = 0;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802D89F0_31CB40.s")
-#endif
+
 
 #ifdef NON_MATCHING
 // CURRENT(8035)
@@ -2390,15 +2343,14 @@ void func_802D9100_31D250(u8 arg0) {
 	func_8008735C_9630C(arg0);
 }
 
-#ifdef NON_MATCHING
-// CURRENT(8)
+// AI - Alien hit/death handler over type table D_8025668C: func_800DF038_EDFE8, func_80137468_146418(0xD), parent type 0x1B unk26-- and func_800CA5EC_D959C.
 void func_802D9128_31D278(u8 arg0) {
-	AlienInstance *inst;
 	s16 parentId;
+	AlienInstance *inst;
 
 	inst = &alienInstances[arg0];
 	parentId = inst->unk25;
-	func_800DF038_EDFE8(inst->unk0, inst->unk2, inst->unk4, *(u16 *)((u8 *)&D_8025668C + inst->typeIndex * 0x68), 0, 0);
+	func_800DF038_EDFE8(inst->unk0, inst->unk2, inst->unk4, alienTypes[inst->typeIndex].unkC, 0, 0);
 
 	if (!(inst->unk20 & ALIEN_FLAG_UNKL)) {
 		func_80137468_146418(arg0, 0xD);
@@ -2418,9 +2370,6 @@ void func_802D9128_31D278(u8 arg0) {
 
 	inst->unk2C = 0;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802D9128_31D278.s")
-#endif
 
 void func_802D92A8_31D3F8(u8 arg0) {
 	u8 typeIndex;
@@ -2445,20 +2394,22 @@ void func_802D92A8_31D3F8(u8 arg0) {
 	}
 }
 
-#ifdef NON_MATCHING
-// CURRENT(2223)
-void func_802D93D8_31D528(s32 arg0) {
+void func_802D93D8_31D528(u8 arg0) {
+	s32 pad0;
+	s16 pad2;
+	u8 typeIndex;
 	s32 temp;
 	s32 v0;
 	s32 v1;
-	u8 typeIndex;
+	s32 pad3;
+	s32 pad4;
+	s32 pad5;
 	AlienInstance *inst;
-	AlienType *type;
 
-	inst = &alienInstances[arg0 & 0xFF];
+	inst = &alienInstances[arg0];
 	typeIndex = inst->typeIndex;
-	func_80137468_146418(arg0 & 0xFF, 0x1FB);
-	func_802D92A8_31D3F8(arg0 & 0xFF);
+	func_80137468_146418(arg0, 0x1FB);
+	func_802D92A8_31D3F8(arg0);
 	v0 = inst->unk0 - inst->unk14;
 	v1 = inst->unk4 - inst->unk18;
 	if (!(inst->unk20 & ALIEN_FLAG_UNK5)) {
@@ -2468,19 +2419,18 @@ void func_802D93D8_31D528(s32 arg0) {
 			inst->unk26 = 0x50;
 		}
 	}
-	if (((v0 * v0 + v1 * v1) < 0x15F900) && func_80084FE8_93F98(arg0 & 0xFF, 0x800)) {
+	if (((v0 * v0 + v1 * v1) < 0x15F900) && func_80084FE8_93F98(arg0, 0x800)) {
 		if (((VehicleInstance *)D_80052B34)->unk1A == 0) {
-			func_800871CC_9617C(arg0 & 0xFF, 0, 0);
-		} else if (func_800868A4_95854(arg0 & 0xFF, 0, 0, 0x2000)) {
+			func_800871CC_9617C(arg0, 0, 0);
+		} else if (func_800868A4_95854(arg0, 0, 0, 0x2000)) {
 			inst->unk1E = 3;
 		}
 	}
-	type = &alienTypes[typeIndex];
-	temp = func_8008E524_9D4D4(arg0 & 0xFF, type->unk58, 0xF);
-	if (type->unk58 < temp) {
-		func_8008EB20_5EFD0(arg0 & 0xFF, temp, 0x640, 0, 0, 0, 0);
+	temp = func_8008E524_9D4D4(arg0, alienTypes[typeIndex].unk58, 0xF);
+	if (alienTypes[typeIndex].unk58 < temp) {
+		func_8008EB20_9DAD0(arg0, temp, 0x640);
 	} else {
-		func_8008EB20_5EFD0(arg0 & 0xFF, temp, 0x320, 0, 0, 0, 0);
+		func_8008EB20_9DAD0(arg0, temp, 0x320);
 	}
 	if (inst->unk1E != 0) {
 		inst->unk1E--;
@@ -2491,74 +2441,62 @@ void func_802D93D8_31D528(s32 arg0) {
 		inst->unk20 &= ~ALIEN_FLAG_UNK5;
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802D93D8_31D528.s")
-#endif
+
 
 // AI - Alien-type callback that calls func_8008735C_9630C; reads alienInstances and alienTypes.
+
+
 void func_802D95F8_31D748(u8 arg0) {
 	alienInstances[arg0].unk20 &= ~ALIEN_FLAG_UNK5;
 	func_80137468_146418(arg0, 0x1FB);
 	func_8008735C_9630C(arg0);
 }
 
-// CURRENT(2307)
-#ifdef NON_MATCHING
+// AI - Alien death/spin handler: unk20 0x600 sets unk2C=0x7FFF, ramps unk38/unk10 fall, emits func_800DEA08_ED9B8 dust and func_80137468_146418(0x66).
 void func_802D9658_31D7A8(u8 arg0) {
-	AlienInstance *alien;
-	s32 flags;
-
-	alien = &alienInstances[arg0];
-	flags = alien->unk20;
-	if (flags & 0x600) {
-		if (!(flags & 0x100000)) {
-			alien->unk2C = 0x7FFF;
-			alien->unk10 = 0;
-			flags |= 0x40000000;
-			alien->unk20 = flags;
-			alien->unk38 = 0;
-			alien->unk14 = arg0 & 1;
-			if (flags & 0x600) {
-				func_800DF848_EE7F8(alien->unk0, alien->unk2, alien->unk4, (u16)((f64)alienTypes[alien->typeIndex].unkC * 0.75), 0);
+	if (alienInstances[arg0].unk20 & 0x600) {
+		if (!(alienInstances[arg0].unk20 & 0x100000)) {
+			alienInstances[arg0].unk2C = 0x7FFF;
+			alienInstances[arg0].unk10 = 0;
+			alienInstances[arg0].unk20 |= 0x40000000;
+			alienInstances[arg0].unk38 = 0;
+			alienInstances[arg0].unk14 = arg0 & 1;
+			if (alienInstances[arg0].unk20 & 0x600) {
+				func_800DF848_EE7F8(alienInstances[arg0].unk0, alienInstances[arg0].unk2, alienInstances[arg0].unk4, (u16)(((f64)alienTypes[alienInstances[arg0].typeIndex].unkC) * 0.75), 0);
 			}
 			func_80137468_146418(arg0, 0xF);
 			return;
 		}
-		if (flags & 0x40000000) {
-			if (D_80222A70 < alien->unk2) {
-				if (alien->unk14 != 0) {
-					if (alien->unk38 >= -9) {
-						alien->unk38--;
-					}
-				} else {
-					if (alien->unk38 < 0xA) {
-						alien->unk38++;
+		if (alienInstances[arg0].unk20 & 0x40000000) {
+			if (D_80222A70 < alienInstances[arg0].unk2) {
+				if (alienInstances[arg0].unk14 != 0 && alienInstances[arg0].unk38 >= (-9)) {
+					alienInstances[arg0].unk38 = alienInstances[arg0].unk38 - 1;
+				} else if (alienInstances[arg0].unk14 == 0) {
+					if (alienInstances[arg0].unk38 < 0xA) {
+						alienInstances[arg0].unk38 = alienInstances[arg0].unk38 + 1;
 					}
 				}
-				alien->unkE += alien->unk38 * 0xC8;
-				alien->unk6 += alien->unk38 * 0xC8;
-				alien->unk10 += 0x60;
-				alien->unk12 += 0x10;
+				alienInstances[arg0].unkE += alienInstances[arg0].unk38 * 0xC8;
+				alienInstances[arg0].unk6 += alienInstances[arg0].unk38 * 0xC8;
+				alienInstances[arg0].unk10 = alienInstances[arg0].unk10 + 0x60;
+				alienInstances[arg0].unk12 = alienInstances[arg0].unk12 + 0x10;
 			}
-			alien->unk8 = (s16)(alien->unk38 << 8);
-			alien->unkA = (s16)((-alien->unk10) * 4);
-			if (!(alien->unk2C & 3)) {
-				func_800DEA08_ED9B8(alien->unk0, alien->unk2, alien->unk4, 0xFA, 2, 2, 0x1E, 0xC8, 0x82, 0x82, 0x82);
+			alienInstances[arg0].unk8 = (s16)(alienInstances[arg0].unk38 << 8);
+			alienInstances[arg0].unkA = (s16)((-alienInstances[arg0].unk10) * 4);
+			if (!(alienInstances[arg0].unk2C & 3)) {
+				func_800DEA08_ED9B8(alienInstances[arg0].unk0, alienInstances[arg0].unk2, alienInstances[arg0].unk4, 0xFA, 2, 2, 0x1E, 0xC8, 0x82, 0x82, 0x82);
 			}
-			if ((D_80222A70 < alien->unk30) && (alien->unk2 < D_80222A70)) {
-				alien->unk38 = 0;
-				alien->unk12 = (s16)((s16)alien->unk12 >> 1);
-				alien->unk10 = (s16)((s16)alien->unk10 >> 1);
+			if ((D_80222A70 < alienInstances[arg0].unk30) && (alienInstances[arg0].unk2 < D_80222A70)) {
+				alienInstances[arg0].unk38 = 0;
+				alienInstances[arg0].unk12 = (s16)(alienInstances[arg0].unk12 >> 1);
+				alienInstances[arg0].unk10 = (s16)(alienInstances[arg0].unk10 >> 1);
 			} else {
 				func_80137468_146418(arg0, 0x66);
 			}
 		}
-		func_8008AAFC_99AAC(arg0, alienTypes[alien->typeIndex].unkC, 3);
+		func_8008AAFC_99AAC(arg0, alienTypes[alienInstances[arg0].typeIndex].unkC, 3);
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802D9658_31D7A8.s")
-#endif
 
 // CURRENT(19000)
 #ifdef NON_MATCHING
@@ -2889,7 +2827,6 @@ void func_802DA6D4_31E824(s32 arg0) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802DA6D4_31E824.s")
 #endif
 
-#ifdef NON_MATCHING
 s32 func_802DA9C0_31EB10(u8 arg0, s16 arg1) {
 	s16 s0;
 	s16 buf[5];
@@ -2902,12 +2839,12 @@ s32 func_802DA9C0_31EB10(u8 arg0, s16 arg1) {
 		buf[0] = arg1;
 		buf[1] = D_8014DD50[arg1].unkC;
 		buf[3] = alienInstances[arg0].unkC;
-		buf[2] = D_8014DD50[D_8014DD50[arg1].unkC].unkC;
-		buf[4] = D_8014DD50[alienInstances[arg0].unkC].unkC;
+		buf[2] = D_8014DD50[buf[1]].unkC;
+		buf[4] = D_8014DD50[buf[3]].unkC;
 		temp_v0 = func_80081F18_90EC8(arg0, 5, 3, buf, &D_802E5234_329384);
 		if (temp_v0 == 2) {
-			alienInstances[arg0].unk1E = 0;
 			for (s0 = 0; s0 < 6; s0++) {
+				alienInstances[arg0].unk1E = 0;
 				func_80137468_146418(arg0, 0x134);
 				if (func_80084FE8_93F98(arg0, 0x800)) {
 					if (func_800871CC_9617C(arg0, 1, s0 * 0x28)) {
@@ -2927,9 +2864,7 @@ s32 func_802DA9C0_31EB10(u8 arg0, s16 arg1) {
 	}
 	return 0;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802DA9C0_31EB10.s")
-#endif
+
 
 void func_802DAC0C_31ED5C(u8 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s32 arg5) {
 	s16 buf[2];
@@ -3244,44 +3179,35 @@ void func_802DB9FC_31FB4C(u8 arg0) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802DB9FC_31FB4C.s")
 #endif
 
-#ifdef NON_MATCHING
+// AI - Alien attack check: func_80084E54_93E04/func_80084FE8_93F98(0x8000) gates func_800871CC_9617C and a random unk1E timer, else func_800800DC_8F08C.
 void func_802DBD18_31FE68(u8 arg0) {
 	AlienInstance *inst;
-	s16 hitpoints;
-	s32 rand;
+	s16 countdown;
 
 	inst = &alienInstances[arg0];
-	if (func_80084E54_93E04(D_80052B34, inst) < 0x1388) {
-		if (func_80084FE8_93F98(arg0, 0x8000)) {
-			if (func_800871CC_9617C(arg0, 0, 0)) {
-				rand = func_800038E0_44E0();
-				*(s16 *)&inst->unk1E = (s16)(rand % 0xF + 0xF);
-			} else {
-				hitpoints = *(s16 *)&inst->unk1E;
-				goto countdown;
-			}
-		} else {
-			func_800800DC_8F08C(arg0);
+	if ((func_80084E54_93E04((EntityInstance *)D_80052B34, (EntityInstance *)inst) < 0x1388) &&
+		(func_80084FE8_93F98(arg0, 0x8000) != 0)) {
+		if (func_800871CC_9617C(arg0, 0, 0) != 0) {
+			inst->unk1E = func_800038E0_44E0() % 0xF + 0xF;
 		}
 	} else {
-		func_800800DC_8F08C(arg0);
+		func_800800DC_8F08C((s32)arg0);
 	}
-	hitpoints = *(s16 *)&inst->unk1E;
-countdown:
-	if (hitpoints != 0) {
-		*(s16 *)&inst->unk1E = hitpoints - 1;
+	countdown = inst->unk1E;
+	if (countdown != 0) {
+		inst->unk1E = (s16)(countdown - 1);
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802DBD18_31FE68.s")
-#endif
 
+// CURRENT(270) - signed remainder matches; final argument normalization is scheduled late.
 #ifdef NON_MATCHING
 void func_802DBDD0_31FF20(u8 arg0) {
+	s32 pad0;
+	s32 pad1;
 	void *sp24;
 	s16 temp_v1;
 	AlienInstance *inst;
-	s32 t3;
+	s16 y;
 
 	inst = &alienInstances[arg0];
 	if (!(inst->unk20 & ALIEN_FLAG_UNKL)) {
@@ -3292,49 +3218,43 @@ void func_802DBDD0_31FF20(u8 arg0) {
 		return;
 	}
 	temp_v1 = inst->unk2C;
-	if (temp_v1 >= 0) {
-		t3 = 0;
-	} else {
-		t3 = temp_v1 & 1;
-		if (t3 != 0) {
-			t3 += -2;
-		}
-	}
-	if (t3 == 0) {
-		func_800DFA34_EE9E4(inst->unk0, (s16)((inst->unk2 - (s16)(temp_v1 * 0x28)) + 0x190), inst->unk4, 0x96, 0);
+	if ((u32)(temp_v1 % 2) < 1U) {
+		y = inst->unk2 - temp_v1 * 0x28 + 0x190;
+		func_800DFA34_EE9E4(inst->unk0, y, inst->unk4, 0x96, 0);
 	}
 }
+
+
+
+
+// CURRENT(8) - exact instructions; alien pointer spill is 0x24 instead of 0x28.
 #else
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802DBDD0_31FF20.s")
 #endif
 
-#ifdef NON_MATCHING
-void func_802DBEA4_31FFF4(u8 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
-	AlienInstance *inst;
-	s32 result;
-	s16 local_arg1, local_arg2;
+void func_802DBEA4_31FFF4(u8 arg0, s16 arg1, s16 arg2) {
+	s16 params[2];
+	s32 pad0;
 
-	inst = &alienInstances[arg0 & 0xFF];
-
-	if (!(inst->unk20 & ALIEN_FLAG_UNKD)) {
-		return;
-	}
-
-	local_arg1 = arg1;
-	local_arg2 = arg2;
-	result = func_80081F18_90EC8(arg0, 2, 0xD, &local_arg1, &D_802E566C_3297BC);
-	result &= 0xFF;
-
-	if (result == 4 || result == 7 || result == 0xA || result == 0xD) {
-		inst->unk1E = 0;
-		func_80087188_96138(arg0, 0, 0x20);
-	} else if (result == 0xD) {
-		inst->unk20 &= ~(ALIEN_FLAG_UNKD | ALIEN_FLAG_UNK1);
-	}
+	if (alienInstances[arg0].unk20 & ALIEN_FLAG_UNKD) {
+		params[0] = arg1;
+		params[1] = arg2;
+		switch (func_80081F18_90EC8(arg0, 2, 0xD, params, D_802E566C_3297BC) & 0xFF) {
+		case 4:
+		case 7:
+		case 0xA:
+			alienInstances[arg0].unk1E = 0;
+			func_80087188_96138(arg0, 0, 0x20);
+			break;
+		case 0xD:
+			alienInstances[arg0].unk20 &= ~ALIEN_FLAG_UNKD;
+			break;
+		}	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802DBEA4_31FFF4.s")
-#endif
+
+
+
+
 
 #ifdef NON_MATCHING
 void func_802DBF88_3200D8(u8 arg0) {
@@ -3672,7 +3592,7 @@ void func_802DC8F4_320A44(u8 arg0) {
 		}
 		if (D_80052A8C % 3 == 0) { func_800CA5EC_D959C(temp_s0->unk0, temp_s0->unk2, temp_s0->unk4, -1, 0, 0, 0x2D, 5, 8, 0x80, 0xFF, 0, 0, 0); }
 		if (temp_s0->hitPoints < 0xB) {
-			if (!(temp_s0->unk20 & ALIEN_FLAG_UNKM)) { func_80018D7C_1997C(0xDA); }
+			if (!(temp_s0->unk20 & ALIEN_FLAG_DESPAWNING)) { func_80018D7C_1997C(0xDA); }
 			func_80087AAC_96A5C(arg0);
 		}
 	}
@@ -3684,41 +3604,50 @@ void func_802DC8F4_320A44(u8 arg0) {
 #endif
 
 #ifdef NON_MATCHING
-// Score: 4950 - register allocation, scheduling, and stack frame differences remain
-void func_802DD554_3216A4(s32 arg0) {
-	AlienInstance *alien = &alienInstances[arg0];
-	Unk8014DD50 *type = &D_8014DD50[alien->unkC];
-	Unk8014DD50 *subType1 = &D_8014DD50[type->unkC];
-	s32 flags = alien->unk20;
+void func_802DD554_3216A4(u8 arg0) {
+	AlienInstance *alien;
+	Unk8014DD50 *subType1;
+	s8 child;
+	u8 typeIndex;
+	s8 joint;
+	s16 lower;
+	s32 flags;
+	s32 counter;
+
+
+	alien = &alienInstances[arg0];
+	joint = D_8014DD50[alien->unkC].unkC;
+	subType1 = &D_8014DD50[joint];
+	flags = alien->unk20;
+	typeIndex = alien->typeIndex;
+	child = subType1->unkD;
 
 	if (flags & 0x400000) {
 		func_80079910_888C0(arg0);
 		return;
 	}
 	if (flags & 0x1000) {
-		alien->unk12 -= alienTypes[alien->typeIndex].unk3E / 2;
+		alien->unk12 -= alienTypes[typeIndex].unk3E / 2;
 		if (alien->unk12 < 0) {
 			alien->unk12 = 0;
 		}
-		if (alien->unk26 >= 0x6E) {
-			Unk8014DD50 *subType2 = &D_8014DD50[subType1->unkD];
-			s32 temp;
-
-			temp = (s16)((u16)subType2->unk8 - 100);
-			if (temp < -0x1194) {
-				subType2->unk8 = -0x1194;
+		counter = alien->unk26;
+		if (counter >= 0x6E) {
+			lower = (u16)D_8014DD50[child].unk8 - 100;
+			if (lower < -0x1194) {
+				D_8014DD50[child].unk8 = -0x1194;
 			} else {
-				subType2->unk8 = temp;
+				D_8014DD50[child].unk8 = lower;
 			}
-			temp = (s16)((u16)subType1->unk8 + 100);
-			if (temp > 0x1194) {
+			if ((u16)subType1->unk8 + 100 > 0x1194) {
 				subType1->unk8 = 0x1194;
 			} else {
-				subType1->unk8 = temp;
+				subType1->unk8 = (u16)subType1->unk8 + 100;
 			}
-		} else {
-			alien->unk48 += 0x2EE0;
-			if (func_80086D70_95D20(arg0, 1, alien->unk48)) {
+		}
+		if (counter < 0x6E) {
+			counter = func_80086D70_95D20(arg0, 1, alien->unk48 += 0x2EE0);
+			if (counter) {
 				alien->unk1E = 0;
 			}
 		}
@@ -3832,38 +3761,29 @@ void func_802DD750_3218A0(u8 arg0, s32 arg1, s16 arg2, s16 arg3, s16 arg4) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802DD750_3218A0.s")
 #endif
 
-#ifdef NON_MATCHING
 void func_802DDB08_321C58(u8 arg0, u8 arg1, s16 arg2, s32 *arg3) {
-	s16 sp44;
-	s16 sp42;
-	s16 sp40;
-	s32 sp3C;
-	s32 sp38;
-	s32 sp34;
+	s16 sp40[3];
+	s32 sp34[3];
 	s16 sp32;
-	s16 temp_t0;
 	s32 temp_v1;
 
-	temp_t0 = D_8014DD50[arg2].unkC;
-	sp32 = temp_t0;
-	temp_v1 = (s32)D_8014DD50[temp_t0].unkC;
-	sp40 = ((s16 *)&D_802E5DF0_329F40)[arg1 * 3 + 0];
-	sp42 = ((s16 *)&D_802E5DF0_329F40)[arg1 * 3 + 1];
-	sp44 = ((s16 *)&D_802E5DF0_329F40)[arg1 * 3 + 2];
-	func_800A931C_B82CC((s8)temp_v1, &sp40, &sp34);
-	sp40 = (s16)sp34;
-	sp42 = (s16)sp38;
-	sp44 = (s16)sp3C;
-	func_800A931C_B82CC(sp32, &sp40, &sp34);
-	sp40 = (s16)sp34;
-	sp42 = (s16)sp38;
-	sp44 = (s16)sp3C;
-	func_800A931C_B82CC(arg2, &sp40, &sp34);
-	func_80128428_1373D8(&alienInstances[arg0], (s16)sp34, (s16)sp38, (s16)sp3C, arg3, &arg3[1], &arg3[2]);
+	sp32 = D_8014DD50[arg2].unkC;
+	temp_v1 = D_8014DD50[sp32].unkC;
+	sp40[0] = ((s16 (*)[3])D_802E5DF0_329F40)[arg1][0];
+	sp40[1] = ((s16 (*)[3])D_802E5DF0_329F40)[arg1][1];
+	sp40[2] = ((s16 (*)[3])D_802E5DF0_329F40)[arg1][2];
+	func_800A931C_B82CC(temp_v1, sp40, sp34);
+	sp40[0] = sp34[0];
+	sp40[1] = sp34[1];
+	sp40[2] = sp34[2];
+	func_800A931C_B82CC(sp32, sp40, sp34);
+	sp40[0] = sp34[0];
+	sp40[1] = sp34[1];
+	sp40[2] = sp34[2];
+	func_800A931C_B82CC(arg2, sp40, sp34);
+	func_80128428_1373D8(&alienInstances[arg0], sp34[0], sp34[1], sp34[2], arg3, &arg3[1], &arg3[2]);
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802DDB08_321C58.s")
-#endif
+
 
 #ifdef NON_MATCHING
 // Score: CURRENT(16383)
@@ -3953,21 +3873,17 @@ void func_802DDC44_321D94(u8 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 a
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802DDC44_321D94.s")
 #endif
 
-#ifdef NON_MATCHING
 void func_802DDFFC_32214C(u8 arg0, s16 arg1, s16 arg2) {
 	s16 sp2C[2];
-	u8 sp33;
 	u8 sp2B;
 
 	if (alienInstances[arg0].unk20 & ALIEN_FLAG_UNKD) {
 		sp2C[0] = arg1;
 		sp2C[1] = arg2;
-		sp33 = func_80081F18_90EC8(arg0, 2, 6, sp2C, (Unk8014DD50 **)D_802E5EC8_32A018);
-		sp2B = sp33;
-		if ((s32)sp33 < 0 && (sp33 & 1)) {
-			sp33 = (sp33 & 0xFF) - 2;
-		}
-		if ((sp33 & 1) == 0 && sp33 < 6) {
+		arg1 = func_80081F18_90EC8(arg0, 2, 6, sp2C, (Unk8014DD50 **)D_802E5EC8_32A018);
+		sp2B = arg1;
+		arg1 = (u8)arg1;
+		if ((u32)(arg1 % 2) < 1U && arg1 < 6) {
 			alienInstances[arg0].unk1E = 0;
 			func_800871CC_9617C(arg0, 1, 10);
 		}
@@ -3977,9 +3893,7 @@ void func_802DDFFC_32214C(u8 arg0, s16 arg1, s16 arg2) {
 		}
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802DDFFC_32214C.s")
-#endif
+
 
 #ifdef NON_MATCHING
 void func_802DE0F4_322244(u8 arg0) {
@@ -4144,156 +4058,157 @@ void func_802DE7BC_32290C(s32 arg0) {
 }
 
 #ifdef NON_MATCHING
-// Score: CURRENT(37272)
 void func_802DE7C4_322914(u8 arg0) {
-	AlienInstance *alien = &alienInstances[arg0];
-	Unk8014DD50 *entry;
-	s16 spC8;
-	s16 spCA;
-	s16 spCC;
-	s16 spCE;
-	s16 spD0;
-	s16 spD2;
-	s16 spD4;
-	s16 spD6;
-	s16 spD8;
-	s16 spDA;
-	s16 spDC;
-	s16 spDE;
-	s16 spE0;
-	s16 spE2;
-	s16 spE4;
-	s16 spE6;
-	s16 spEA;
-	s16 spEC;
-	s16 spEE;
-	u8 spC7;
+	CometJointChain chain;
+	SignedWord spC7;
+	AlienInstance *alien;
+	s32 entryPad;
+	Unk8014DD50 *nodeB;
+	Unk8014DD50 *nodeC;
+	Unk8014DD50 *nodeD;
 	f32 spAC;
+	s16 spawnX;
+	s32 spawnY;
+	s32 spawnZ;
+	s32 velocityY;
+	s32 rootIndex;
+	s32 pad98;
 	s32 sp88[3];
 	s32 sp7C[3];
 	s32 sp70[3];
 	s32 sp64[3];
-	u16 sp58;
-	u16 sp5A;
+	s32 angle;
+	s8 next;
 	u16 sp5C;
-	s32 sp50;
-	s8 spC8_val;
-	s8 spEC_val;
-	s8 spCC_val;
+	u16 sp5A;
+	u16 sp58;
 
-	if (!(alien->unk20 & ALIEN_FLAG_UNKL)) {
-		alien->unk36 = 0;
-		alien->unk2C = 0x7D00;
-		func_800CD390_DC340(alien->unk3C);
-		func_800CD390_DC340(alien->unk3D);
-		alien->unk3C = -5;
-		alien->unk3D = -5;
+	if (!(alienInstances[arg0].unk20 & ALIEN_FLAG_UNKL)) {
+		alienInstances[arg0].unk36 = 0;
+		alienInstances[arg0].unk2C = 0x7D00;
+		func_800CD390_DC340(alienInstances[arg0].unk3C);
+		func_800CD390_DC340(alienInstances[arg0].unk3D);
+		alienInstances[arg0].unk3C = -5;
+		alienInstances[arg0].unk3D = -5;
 		func_80137468_146418(arg0, 0x11);
 		return;
 	}
 
-	entry = D_8014DD50;
-	spC8_val = entry[alien->unkC].unkC;
-	spEC_val = entry[(s16) spC8_val].unkD;
-	spCA = entry[(s16) spC8_val].unkC;
-	spEA = entry[spEC_val].unkD;
-	spCC_val = entry[(s16) spEA].unkD;
-	spCC = (s16) spCC_val;
-	spCE = entry[(s16) spCC_val].unkC;
-	spD2 = entry[(s16) spCC_val].unkD;
-	spD0 = entry[(s16) spCE].unkC;
-	spD4 = entry[(s16) spD2].unkC;
-	spD8 = entry[(s16) spD2].unkD;
-	spDA = entry[(s16) spD8].unkC;
-	spDE = entry[(s16) spD8].unkD;
-	spE0 = entry[(s16) spDE].unkC;
-	spE4 = entry[(s16) spDE].unkD;
-	spE2 = entry[(s16) spE0].unkC;
-	spE6 = entry[(s16) spE4].unkC;
-	spDC = entry[(s16) spDA].unkC;
-	spD6 = entry[(s16) spD4].unkC;
-	spC8 = (s16) spC8_val;
-	spEE = (s16) spC8_val;
-	spEC = (s16) spEC_val;
+	velocityY = D_8014DD50[alienInstances[arg0].unkC].unkC;
+	rootIndex = (s16)velocityY;
+	nodeC = &D_8014DD50[rootIndex];
+	spawnY = nodeC->unkD;
+	chain.joints[1] = nodeC->unkC;
+	chain.joints[17] = D_8014DD50[spawnY].unkD;
+	chain.joints[2] = D_8014DD50[chain.joints[17]].unkD;
+	chain.joints[3] = D_8014DD50[chain.joints[2]].unkC;
+	chain.joints[4] = D_8014DD50[chain.joints[3]].unkC;
+	chain.joints[5] = D_8014DD50[chain.joints[2]].unkD;
+	chain.joints[6] = D_8014DD50[chain.joints[5]].unkC;
+	chain.joints[7] = D_8014DD50[chain.joints[6]].unkC;
+	chain.joints[8] = D_8014DD50[chain.joints[5]].unkD;
+	chain.joints[9] = D_8014DD50[chain.joints[8]].unkC;
+	chain.joints[10] = D_8014DD50[chain.joints[9]].unkC;
+	chain.joints[11] = D_8014DD50[chain.joints[8]].unkD;
+	chain.joints[12] = D_8014DD50[chain.joints[11]].unkC;
+	chain.joints[13] = D_8014DD50[chain.joints[12]].unkC;
+	chain.joints[14] = D_8014DD50[chain.joints[11]].unkD;
+	chain.joints[15] = D_8014DD50[chain.joints[14]].unkC;
+	chain.joints[0] = rootIndex;
+	chain.root = velocityY;
+	chain.child = (s16)spawnY;
 
-	spC7 = func_80081F18_90EC8(arg0, 0x10, 9, &spC8, &D_802E67D0_32A920);
-	func_802D997C_31DACC(arg0, 0x10E, 0, spEA, (s32) spEC, 0x1F40, -0x1388, 0x9C4, D_802E7B78_32BCC8);
+	spC7.bytes[3] = func_80081F18_90EC8(arg0, 0x10, 9, chain.joints, &D_802E67D0_32A920);
+	spawnZ = chain.child;
+	switch (spawnZ) {}
+	func_802D997C_31DACC(arg0, 0x10E, 0, chain.joints[17], spawnZ, 0x1F40, -0x1388, 0x9C4, 0.1f);
 
-	if (spC7 == 3) {
-		func_80088E40_97DF0(arg0, spE6,
-			(s16) (entry[(s16) spE6].unk0 + entry[(s16) spE4].unk0),
-			(s16) (entry[(s16) spE6].unk2 + entry[(s16) spE4].unk2),
-			entry[(s16) spE6].unk4 + entry[(s16) spE4].unk4,
+	switch (spC7.bytes[3]) {
+	case 3:
+		func_80088E40_97DF0(arg0, chain.joints[15],
+			(s16) (D_8014DD50[chain.joints[14]].unk0 + D_8014DD50[chain.joints[15]].unk0),
+			(s16) (D_8014DD50[chain.joints[14]].unk2 + D_8014DD50[chain.joints[15]].unk2),
+			D_8014DD50[chain.joints[14]].unk4 + D_8014DD50[chain.joints[15]].unk4,
 			0, 0x28, 0);
-	} else if (spC7 == 5) {
-		sp50 = alien->unk6 & 0xFFFF;
-		spAC = (f32) ((f64) sins(sp50) / 32768.0 * 15.0);
-		func_80088E40_97DF0(arg0, spD6,
-			(s16) (entry[(s16) spD6].unk0 + entry[(s16) spD2].unk0 + entry[(s16) spD4].unk0),
-			(s16) (entry[(s16) spD6].unk0 + entry[(s16) spD2].unk2 + entry[(s16) spD4].unk2),
-			entry[(s16) spD6].unk0 + entry[(s16) spD2].unk4 + entry[(s16) spD4].unk4,
-			(s32) spAC, 0xF, (s32) ((f64) coss(sp50) / 32768.0 * -15.0));
-	} else if (spC7 == 6) {
-		sp50 = (alien->unk6 + 0x8000) & 0xFFFF;
-		spAC = (f32) ((f64) sins(sp50) / 32768.0 * 15.0);
-		func_80088E40_97DF0(arg0, spE2,
-			(s16) (entry[(s16) spE2].unk0 + entry[(s16) spDE].unk0 + entry[(s16) spE0].unk0),
-			(s16) (entry[(s16) spE2].unk0 + entry[(s16) spDE].unk2 + entry[(s16) spE0].unk2),
-			entry[(s16) spE2].unk0 + entry[(s16) spDE].unk4 + entry[(s16) spE0].unk4,
-			(s32) spAC, 0xF, (s32) ((f64) coss(sp50) / 32768.0 * -15.0));
-	} else if (spC7 == 9) {
-		sp50 = (alien->unk6 + 0x4000) & 0xFFFF;
-		spAC = (f32) ((f64) sins(sp50) / 32768.0 * 15.0);
-		func_80088E40_97DF0(arg0, spEE,
-			entry[(s16) spEE].unk0,
-			entry[(s16) spEE].unk2,
-			(s32) entry[(s16) spEE].unk4,
-			(s32) spAC, 5, (s32) ((f64) coss(sp50) / 32768.0 * -15.0));
+		break;
+	case 5:
+		angle = alienInstances[arg0].unk6;
+		spAC = (f32) ((f32)sins(angle) / 32768.0 * 15.0);
+		spawnZ = coss(angle);
+		spawnX = D_8014DD50[(s16)chain.unsignedJoints[7]].unk0;
+		nodeB = &D_8014DD50[chain.joints[5]];
+		nodeC = &D_8014DD50[chain.joints[6]];
+		func_80088E40_97DF0(arg0, chain.unsignedJoints[7],
+			(s16) (spawnX + nodeB->unk0 + nodeC->unk0),
+			(s16) (spawnX + nodeB->unk2 + nodeC->unk2),
+			spawnX + nodeB->unk4 + nodeC->unk4,
+			(s32) spAC, 0xF, (s32)(f32)((f32)spawnZ / 32768.0 * -15.0));
+		break;
+	case 6:
+		angle = alienInstances[arg0].unk6;
+		angle += 0x8000;
+		spAC = (f32) ((f32)sins(angle) / 32768.0 * 15.0);
+		spawnZ = coss(angle);
+		spawnX = D_8014DD50[(s16)chain.unsignedJoints[13]].unk0;
+		nodeB = &D_8014DD50[chain.joints[11]];
+		nodeC = &D_8014DD50[chain.joints[12]];
+		func_80088E40_97DF0(arg0, chain.unsignedJoints[13],
+			(s16) (spawnX + nodeB->unk0 + nodeC->unk0),
+			(s16) (spawnX + nodeB->unk2 + nodeC->unk2),
+			spawnX + nodeB->unk4 + nodeC->unk4,
+			(s32) spAC, 0xF, (s32)(f32)((f32)spawnZ / 32768.0 * -15.0));
+		break;
+	case 9:
+		angle = alienInstances[arg0].unk6;
+		angle += 0x4000;
+		spAC = (f32) ((f32)sins(angle) / 32768.0 * 15.0);
+		spawnZ = coss(angle);
+		nodeD = &D_8014DD50[chain.root];
+		func_80088E40_97DF0(arg0, chain.root,
+			nodeD->unk0,
+			nodeD->unk2,
+			(s32) nodeD->unk4,
+			(s32) spAC, 5, (s32)(f32)((f32)spawnZ / 32768.0 * -15.0));
 
-		func_800DF038_EDFE8(alien->unk0, alien->unk2, alien->unk4,
-			(D_8025668C[alien->typeIndex * 0x68 / 2] * 2) & 0xFFFF, 0xA, 0);
-		func_800C541C_D43CC(alien->unk0, alien->unk2, alien->unk4, 0,
-			0x7F, 0, 0xDC, 0xFF, 0x64, 0x14, 0xFF, 0xFF, 0xC8);
-		alien->unk2C = 0;
-		sp50 = (s32) arg0;
-		func_800797A4_88754(arg0, 0x14);
-		func_800797A4_88754(arg0, 0x14);
-		func_800797A4_88754(arg0, 0x17);
-		func_800797A4_88754(arg0, 0x17);
-		func_800797A4_88754(arg0, 0x15);
-		func_800797A4_88754(arg0, 0x16);
+		func_800DF038_EDFE8(alienInstances[arg0].unk0, alienInstances[arg0].unk2, alienInstances[arg0].unk4, alienTypes[alienInstances[arg0].typeIndex].unkC * 2, 0xA, NULL);
+		func_800C541C_D43CC(alienInstances[arg0].unk0, alienInstances[arg0].unk2, alienInstances[arg0].unk4, 0, 0x7F, 0, 0xDC, 0xFF, 0x64, 0x14, 0xFF, 0xFF, 0xC8);
+		alienInstances[arg0].unk2C = 0;
+		angle = (s32) arg0;
+		func_800797A4_88754(angle, 0x14);
+		func_800797A4_88754(angle, 0x14);
+		func_800797A4_88754(angle, 0x17);
+		func_800797A4_88754(angle, 0x17);
+		func_800797A4_88754(angle, 0x15);
+		func_800797A4_88754(angle, 0x16);
+		break;
 	}
 
-	func_802DDB08_321C58(arg0, 0, spCC, sp88);
-	func_802DDB08_321C58(arg0, 2, spD8, sp7C);
-	func_800D16BC_E066C((s16)(sp88[0] >> 16), (s16) sp88[0], (s16)(sp88[1] >> 16), (s16)(sp7C[0] >> 16), sp7C[0] >> 16, (s16) sp7C[1], 1);
+	func_802DDB08_321C58(arg0, 0, chain.joints[2], sp88);
+	func_802DDB08_321C58(arg0, 2, chain.joints[8], sp7C);
+	func_800D16BC_E066C(sp88[0], sp88[1], sp88[2], sp7C[0], sp7C[1], sp7C[2], 1);
 
-	if (alien->unk36 < 6) {
-		func_802DDB08_321C58(arg0, 1, spD2, sp70);
-		func_800D16BC_E066C((s16)(sp88[0] >> 16), (s16) sp88[0], (s16)(sp88[1] >> 16), (s16)(sp70[0] >> 16), sp70[0] >> 16, (s16) sp70[1], 1);
-		func_800D16BC_E066C((s16)(sp7C[0] >> 16), (s16) sp7C[0], (s16)(sp7C[1] >> 16), (s16)(sp70[0] >> 16), sp70[0] >> 16, (s16) sp70[1], 1);
+	if (alienInstances[arg0].unk36 < 6) {
+		func_802DDB08_321C58(arg0, 1, chain.joints[5], sp70);
+		func_800D16BC_E066C(sp88[0], sp88[1], sp88[2], sp70[0], sp70[1], sp70[2], 1);
+		func_800D16BC_E066C(sp7C[0], sp7C[1], sp7C[2], sp70[0], sp70[1], sp70[2], 1);
 	}
 
-	if (alien->unk36 < 7) {
-		func_802DDB08_321C58(arg0, 3, spDE, sp64);
-		func_800D16BC_E066C((s16)(sp88[0] >> 16), (s16) sp88[0], (s16)(sp88[1] >> 16), (s16)(sp64[0] >> 16), sp64[0] >> 16, (s16) sp64[1], 1);
-		func_800D16BC_E066C((s16)(sp7C[0] >> 16), (s16) sp7C[0], (s16)(sp7C[1] >> 16), (s16)(sp64[0] >> 16), sp64[0] >> 16, (s16) sp64[1], 1);
-		if (alien->unk36 < 6) {
-			func_800D16BC_E066C((s16)(sp70[0] >> 16), (s16) sp70[0], (s16)(sp70[1] >> 16), (s16)(sp64[0] >> 16), sp64[0] >> 16, (s16) sp64[1], 1);
+	if (alienInstances[arg0].unk36 < 7) {
+		func_802DDB08_321C58(arg0, 3, chain.joints[11], sp64);
+		func_800D16BC_E066C(sp88[0], sp88[1], sp88[2], sp64[0], sp64[1], sp64[2], 1);
+		func_800D16BC_E066C(sp7C[0], sp7C[1], sp7C[2], sp64[0], sp64[1], sp64[2], 1);
+		if (alienInstances[arg0].unk36 < 6) {
+			func_800D16BC_E066C(sp70[0], sp70[1], sp70[2], sp64[0], sp64[1], sp64[2], 1);
 		}
 	}
 
-	if ((D_80052A8C % 6) == 0) {
+	if (((u32)D_80052A8C % 6) == 0) {
+		alien = &alienInstances[arg0];
 		sp58 = func_800038E0_44E0();
 		sp5A = func_800038E0_44E0();
 		sp5C = func_800038E0_44E0();
-		func_800DF038_EDFE8(
-			(s16) (((sp58 % 400) + alien->unk0) - 0xC8),
-			(s16) (((sp5A % 400) + alien->unk2) - 0xC8),
-			(s16) ((alien->unk4 - (sp5C % 200)) + 0xC8),
-			(func_800038E0_44E0() % 250) & 0xFFFF, 0, 0);
-		func_801371B8_146168(0, 0xE8, alien->unk0, alien->unk2, (s32) alien->unk4,
-			(f32) (((func_800038E0_44E0() % 100) / 500.0) + D_802E7B80_32BCD0));
+		func_800DF038_EDFE8( (s16) (((sp58 % 400) + alien->unk0) - 0xC8), (s16) (((sp5A % 400) + alien->unk2) - 0xC8), (s16) ((alien->unk4 - (sp5C % 200)) + 0xC8), (u16)(func_800038E0_44E0() % 250), 0, NULL);
+		func_801371B8_146168(NULL, 0xE8, alien->unk0, alien->unk2, (s32) alien->unk4, (f32) (0.9 + ((f32)(func_800038E0_44E0() % 100) / 500.0f)));
 	}
 }
 #else
@@ -4311,35 +4226,30 @@ void func_802DF188_3232D8(void) {
 	func_80004214_4E14(D_802E7C58, func_80012000_12C00((s32)D_D040ED0));
 }
 
-
-s16 coss(u16);
-s16 sins(u16);
-void func_800D1054_E0004(s16);
-void func_800D0FE0_DFF90(s16, u16);
-void func_800D0F5C_DFF0C(s16, s16, s16, s16);
-
 #ifdef NON_MATCHING
-// CURRENT(10019)
 // AI - Comet level boss-event handler; on the boss trigger (D_8014D17C==0xC7) spawns the boss via func_800B03CC_BF37C (leads to the credits).
 void func_802DF290_3233E0(void) {
-	s32 sp44;
-	s32 sp40;
-	u16 sp30;
-	u16 sp32;
-	u16 sp34;
 	s32 sp2C;
 	s32 sp28;
-	s16 sp36;
-	s16 sp38;
-	s16 sp3A;
+	s32 timer;
+	s32 pitchCos;
+	SignedWord sp44;
+	s32 sp40;
+	s16 pad3E;
 	s16 sp3C;
-	s16 temp_v0;
+	s16 sp3A;
+	s16 sp38;
+	s16 sp36;
+	u16 sp34;
+	u16 sp32;
+	u16 sp30;
 
+	if ((f64)D_802E7C64 + 0.0) {}
 	if (D_8014D17C == 0x50) {
-		*(&D_800481BC + D_8014D17E * 0x50) = 3;
+		alienInstances[D_8014D17E].unk24 = 3;
 	} else if (D_8014D17C == 0xC7) {
 		func_80079910_888C0(D_8014D17E);
-		D_802E7C5C = func_800B03CC_BF37C((currentLevel - 1) & 0xFF, alienInstances[D_8014D17E].unk0, alienInstances[D_8014D17E].unk4);
+		D_802E7C5C = func_800B03CC_BF37C((u8)(currentLevel - 1), alienInstances[D_8014D17E].unk0, alienInstances[D_8014D17E].unk4);
 		func_802DF188_3232D8();
 	} else if (D_8014D17C == 0x5A) {
 		D_802E7C5A = func_800D0DE4_DFD94(alienInstances[D_8014D17E].unk0, (s16)(alienInstances[D_8014D17E].unk2 + 0x32), alienInstances[D_8014D17E].unk4, 0xC8, 0, 0xFF, 0x6E);
@@ -4347,42 +4257,55 @@ void func_802DF290_3233E0(void) {
 		func_800D1054_E0004(D_802E7C5A);
 	} else if (D_8014D17C == 0xAA) {
 		D_802E7C58 = 0x19;
-		D_802E7C60 = alienInstances[D_8014D17E].unk0;
-		D_802E7C68 = alienInstances[D_8014D17E].unk4;
-		D_802E7C64 = (s32)((f64)(func_800B84D0_C7480(alienInstances[D_8014D17E].unk0, alienInstances[D_8014D17E].unk4) >> 8) + ((f64)(D_802E7C58 * 0xBE) * 0.00390625));
-		D_802E7C5A = func_800D0DE4_DFD94((s16)D_802E7C60, (s16)D_802E7C64, (s16)D_802E7C68, 0xC8, 0, 0xFF, 0x6E);
+		sp28 = alienInstances[D_8014D17E].unk0;
+		sp2C = alienInstances[D_8014D17E].unk4;
+		D_802E7C60 = sp28;
+		D_802E7C68 = sp2C;
+		sp2C = func_800B84D0_C7480(alienInstances[D_8014D17E].unk0, alienInstances[D_8014D17E].unk4) >> 8;
+		if (sp2C) {}
+		sp2C = (s32)((f64)sp2C + ((f64)(D_802E7C58 * 0xBE) * 0.00390625));
+		sp40 = D_802E7C68;
+		if ((f64)D_802E7C60 + 0.0) {}
+		D_802E7C64 = sp2C; D_802E7C5A = func_800D0DE4_DFD94(D_802E7C60, sp2C, sp40, 0xC8, 0, 0xFF, 0x6E);
 		func_801371B8_146168(0, 0x189, alienInstances[D_8014D17E].unk0, alienInstances[D_8014D17E].unk2, (s32)alienInstances[D_8014D17E].unk4, -1.0f);
 		D_80052ACA = 2;
 	}
 	if (D_8014D17C >= 0xAB) {
-		sp44 = func_800038E0_44E0();
+		sp44.word = func_800038E0_44E0();
 		sp40 = func_800038E0_44E0() >> 1;
 		sp30 = func_800038E0_44E0();
 		sp32 = func_800038E0_44E0();
 		sp34 = func_800038E0_44E0();
-		sp2C = (sp44 >> 16) & 0xFFFF;
+		sp2C = (u16)sp44.halves.low;
 		sp36 = sins(sp2C);
-		sp28 = (sp40 >> 16) & 0xFFFF;
+		sp28 = sp40;
 		sp38 = coss(sp28);
-		sp3A = sins(sp28 >> 16);
-		sp3C = coss(sp2C >> 16);
-		func_800D16BC_E066C((s16)((D_802E7C60 - (sp30 % 15)) + 0x1E), (s16)((D_802E7C64 - (sp32 % 15)) + 0x1E), (s16)((D_802E7C68 - (sp34 % 15)) + 0x1E), (s16)((f64)(f32)sp38 / 32768.0 * (D_802E7B90_32BCE0 * ((f64)(f32)sp36 / 32768.0)) + (f64)D_802E7C60), (s32)(((f64)(f32)sp3A / 32768.0) * D_802E7B90_32BCE0 + (f64)D_802E7C64), (s32)(((f64)(f32)coss(sp28 >> 16) / 32768.0) * (D_802E7B90_32BCE0 * ((f64)(f32)sp3C / 32768.0)) + (f64)D_802E7C68), 1);
-		temp_v0 = D_8014D17C - 0xAA;
+		sp3A = sins(sp28);
+		sp3C = coss(sp2C);
+		pitchCos = coss(sp28);
+		sp40 = D_802E7C68; func_800D16BC_E066C(D_802E7C60 - sp30 % 15 + 0x1E,
+			 D_802E7C64 - sp32 % 15 + 0x1E,
+			 sp40 - sp34 % 15 + 0x1E,
+			 (s16)((f32)sp38 / 32768.0 * (1000.0 * ((f32)sp36 / 32768.0)) + (f64)D_802E7C60),
+			 (s32)(((f32)sp3A / 32768.0) * 1000.0 + (f64)D_802E7C64),
+			 (s32)(((f32)pitchCos / 32768.0) * (1000.0 * ((f32)sp3C / 32768.0)) + (f64)sp40),
+			 1);
+		pitchCos = D_8014D17C - 0xAA;
 		if (D_8014D17C >= 0xC9) {
 			D_802E7C58 += 0x10;
 			func_802DF188_3232D8();
-			func_80137468_146418(D_802E7C5C, 0x25F);
-			if (D_802E7C58 >= 0x101) {
-				D_802E7C58 = 0x100;
-				func_800074BC_80BC(&func_802DF290_3233E0);
 				func_800D1054_E0004(D_802E7C5A);
 				func_80018D7C_1997C(0xDD);
 			}
-			func_800D0FE0_DFF90(D_802E7C5A, ((s32)(D_802E7C58 * 0xC8) / 25) & 0xFFFF);
+			func_800D0FE0_DFF90(D_802E7C5A, (s32)(D_802E7C58 * 0xC8) / 25);
 			func_800D0F5C_DFF0C(D_802E7C5A, alienInstances[D_802E7C5C].unk0, alienInstances[D_802E7C5C].unk2, alienInstances[D_802E7C5C].unk4);
 		} else {
-			D_802E7C58 = (s16)((f64)(temp_v0 + 0x37) - (((f64)(f32)coss((s32)((f32)(temp_v0 << 0x11) / 30.0f) & 0xFFFF) / 32768.0) * (f64)(temp_v0 + 0x1E)));
-			func_800D0FE0_DFF90(D_802E7C5A, ((s32)(D_802E7C58 * 0xC8) / 25) & 0xFFFF);
+			if ((f64)pitchCos + 32768.0) {}
+			sp44.word = pitchCos;
+			sp28 = (s32)((f32)(pitchCos << 0x11) / 30.0f);
+			if (sp28) {}
+			D_802E7C58 = (s16)((f64)(sp44.word + 0x37) - (((f32)coss(sp28 & 0xFFFF) / 32768.0) * (f64)(sp44.word + 0x1E)));
+			func_800D0FE0_DFF90(D_802E7C5A, (s32)(D_802E7C58 * 0xC8) / 25);
 		}
 	}
 	D_8014D17C++;
@@ -4391,79 +4314,77 @@ void func_802DF290_3233E0(void) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802DF290_3233E0.s")
 #endif
 
-// CURRENT(6136)
+// MATCHED - but rodata
 #ifdef NON_MATCHING
 void func_802DF940_323A90(void) {
-	s32 sp9C;
-	s32 sp98;
-	s32 sp94;
-	s32 sp90;
-	s32 sp8C;
-	s32 sp88;
-	s16 sp74;
-	s16 sp72;
-	s16 sp70;
-	s16 sp6E;
-	s32 sp58;
-	s32 sp54;
-	s16 temp_v0;
-	s16 temp_s1;
-	s16 temp_s0;
-	s16 temp_s2;
-	s16 alienIdx;
+	s32 randomYaw;
+	s32 randomPitch;
+	s32 x;
+	s32 y;
+	s32 z;
+	s32 newAlienIndex;
+	s32 yaw;
+	s32 pitch;
+	s32 spawnResult;
+	s16 shortX;
+	s16 shortY;
+	s16 shortZ;
+	s16 yawCos;
+	s16 pitchSin;
+	s16 pitchCos;
+	s16 yawSin;
 
-	alienIdx = D_8014D17E;
-	sp94 = (s32)alienInstances[alienIdx].unk0;
-	sp90 = (s32)alienInstances[alienIdx].unk2;
-	sp8C = (s32)alienInstances[alienIdx].unk4;
+	x = alienInstances[D_8014D17E].unk0;
+	y = alienInstances[D_8014D17E].unk2;
+	z = alienInstances[D_8014D17E].unk4;
 	if (D_8014D17C == 0) {
 		D_802E7C58 = 0x100;
-		D_802E7C6C = func_800D0DE4_DFD94((s16)sp94, (s16)sp90, (s16)sp8C, 0xC800, 0, 0xFF, 0x6E);
-		func_801371B8_146168(0, 0x18A, (s16)sp94, (s16)sp90, (s32)(s16)sp8C, -1.0f);
+		D_802E7C6C = func_800D0DE4_DFD94((s16)x, (s16)y, (s16)z, 0xC800, 0, 0xFF, 0x6E);
+		func_801371B8_146168(0, 0x18A, (s16)x, (s16)y, (s32)(s16)z, -1.0f);
 	} else {
 		if (D_8014D17C < 0x39) {
 			D_802E7C58 -= 4;
 			func_802DF188_3232D8();
 			func_80137468_146418(D_8014D17E, 0x260);
-			func_800D0FE0_DFF90(D_802E7C6C, ((s32)(D_802E7C58 * 0xC8) / 25) & 0xFFFF);
-			temp_s1 = (s16)sp94;
-			temp_s0 = (s16)sp90;
-			temp_s2 = (s16)sp8C;
-			func_800D0F5C_DFF0C(D_802E7C6C, temp_s1, temp_s0, temp_s2);
-			sp9C = func_800038E0_44E0();
-			sp98 = func_800038E0_44E0() >> 1;
-			sp58 = sp9C;
-			sp6E = sins(sp58);
-			sp54 = sp98;
-			sp70 = coss(sp54);
-			sp72 = sins(sp54);
-			sp74 = coss(sp58);
-			func_800D16BC_E066C(temp_s1, temp_s0, temp_s2, (s16)((f64)(f32)sp70 / 32768.0 * (D_802E7B98_32BCE8 * ((f64)(f32)sp6E / 32768.0)) + (f64)sp94), (s32)(((f64)(f32)sp72 / 32768.0) * D_802E7B98_32BCE8 + (f64)sp90), (s32)(((f64)(f32)sp74 / 32768.0) * (D_802E7B98_32BCE8 * ((f64)(f32)sp74 / 32768.0)) + (f64)sp8C), 1);
+			func_800D0FE0_DFF90(D_802E7C6C, (s32)(D_802E7C58 * 0xC8) / 25);
+			shortX = (s16)x;
+			shortY = (s16)y;
+			shortZ = (s16)z;
+			func_800D0F5C_DFF0C(D_802E7C6C, shortX, shortY, shortZ);
+			randomYaw = func_800038E0_44E0();
+			randomPitch = func_800038E0_44E0() >> 1;
+			yaw = randomYaw;
+			yawSin = sins(yaw);
+			pitch = randomPitch;
+			pitchCos = coss(pitch);
+			pitchSin = sins(pitch);
+			yawCos = coss(yaw);
+			func_800D16BC_E066C(shortX, shortY, shortZ, (s16)((f32)pitchCos / 32768.0 * (1000.0 * ((f32)yawSin / 32768.0)) + x), (s32)(((f32)pitchSin / 32768.0) * 1000.0 + y), (s32)(((f32)coss(pitch) / 32768.0) * (1000.0 * ((f32)yawCos / 32768.0)) + z), 1);
 		} else if (D_8014D17C == 0x39) {
-			temp_v0 = func_8007956C_8851C(0x12);
-			sp88 = temp_v0;
-			if (temp_v0 != 0xFF) {
-				temp_s1 = (s16)sp94;
-				temp_s0 = (s16)sp90;
-				temp_s2 = (s16)sp8C;
-				osSyncPrintf(&D_802E7AB0_32BC00, sp90, func_800B84D0_C7480(temp_s1, temp_s2) >> 8);
-				alienInstances[sp88].unk24 = 5;
-				alienInstances[sp88].unk20 = ALIEN_FLAG_FALL;
-				alienInstances[sp88].unk0 = temp_s1;
-				alienInstances[sp88].unk2 = temp_s0;
-				alienInstances[sp88].unk4 = temp_s2;
-				alienInstances[sp88].unk2E = temp_s1;
-				alienInstances[sp88].unk30 = temp_s0;
-				alienInstances[sp88].unk32 = temp_s2;
-				alienInstances[sp88].unk6 = alienInstances[D_8014D17E].unk6;
+			spawnResult = func_8007956C_8851C(0x12);
+			newAlienIndex = spawnResult;
+			if (spawnResult != 0xFF) {
+				shortX = (s16)x;
+				shortZ = (s16)z;
+				osSyncPrintf(&D_802E7AB0_32BC00, y, func_800B84D0_C7480(shortX, shortZ) >> 8);
+				alienInstances[newAlienIndex].unk0 = x;
+				alienInstances[newAlienIndex].unk2 = y;
+				alienInstances[newAlienIndex].unk4 = z;
+				alienInstances[newAlienIndex].unk2E = x;
+				alienInstances[newAlienIndex].unk30 = y;
+				alienInstances[newAlienIndex].unk32 = z;
+				alienInstances[newAlienIndex].unk24 = 5;
+				alienInstances[newAlienIndex].unk20 = ALIEN_FLAG_FALL;
+				alienInstances[newAlienIndex].unk6 = alienInstances[D_8014D17E].unk6;
 				func_800D1054_E0004(D_802E7C6C);
 				func_800E35E0_F2590(0xFF);
-				func_800DEA08_ED9B8(temp_s1, temp_s0, temp_s2, 0xC8, 8, 4, 0x3C, 0xD2, 0xFF, 0xFF, 0xFF);
-				func_800C541C_D43CC(temp_s1, temp_s0, temp_s2, 0, -0x80, 0, 0x50, 0xFF, 0x14, 6, 0xFF, 0xFF, 0xFF);
+				shortY = (s16)y;
+				func_800DEA08_ED9B8(shortX, shortY, shortZ, 0xC8, 8, 4, 0x3C, 0xD2, 0xFF, 0xFF, 0xFF);
+				func_800C541C_D43CC(shortX, shortY, shortZ, 0, -0x80, 0, 0x50, 0xFF, 0x14, 6, 0xFF, 0xFF, 0xFF);
 				func_800074BC_80BC(&func_802DF940_323A90);
 				func_80079910_888C0(D_8014D17E);
-				func_8007A2A0_89250(sp88);
-				D_8014D17E = (s16)sp88;
+				func_8007A2A0_89250(newAlienIndex);
+				D_8014D17E = (s16)newAlienIndex;
 			}
 		}
 	}
@@ -4566,92 +4487,89 @@ void func_802E0104_324254(VehicleInstance *vehicle) {
 	alien->unk20 &= ~(ALIEN_FLAG_UNKO | ALIEN_FLAG_INVINCIBLE);
 }
 
-void func_802E015C_3242AC(VehicleInstance *vehicle);
+void func_802E015C_3242AC(Unk80222A78 *vehicle);
 
-#ifdef NON_MATCHING
-void func_802E015C_3242AC(VehicleInstance *vehicle) {
-	s16 u, v;
-	s32 du, dv;
+void func_802E015C_3242AC(Unk80222A78 *vehicle) {
 	AlienInstance *alien;
-	u8 typeIndex;
+	s32 pad;
+	s32 u, v;
 
-	typeIndex = vehicle->unk1A;
-	alien = &alienInstances[typeIndex];
+	{
+		u8 typeIndex;
+		typeIndex = vehicle->unk8;
+		alien = &alienInstances[typeIndex];
+	}
 
-	u = (vehicle->unk1B << 8) + 0x80;
-	v = (vehicle->unk1C << 8) + 0x80;
+	u = (vehicle->unk1 << 8) + 0x80;
+	v = (vehicle->unk2 << 8) + 0x80;
 
 	alien->unk0 = u;
 	alien->unk4 = v;
-	alien->unk2 = (s16)(alien->unk2 + 0x8000);
-	alien->unk20 = (s32)(alien->unk20 | ALIEN_FLAG_UNKO);
+	alien->unk2 = alien->unk2 + 0x8000;
+	alien->unk20 = alien->unk20 | ALIEN_FLAG_UNKO;
 
-	vehicle->unk4 = (s32)(vehicle->unk4 + 9);
-	vehicle->unkC = &func_802E0104_324254;
+	vehicle->unk4 = vehicle->unk4 + 9;
+	vehicle->unkC = (void (*)(void *))func_802E0104_324254;
 
 	func_800AE454_BD404(vehicle);
 
-	du = D_80052B34->unk0 - alien->unk0;
-	dv = D_80052B34->unk4 - alien->unk4;
+	u = D_80052B34->unk0 - alien->unk0;
+	v = D_80052B34->unk4 - alien->unk4;
 
-	alien->unkE = func_80003824_4424((f32)du, (f32)dv);
+	u = func_80003824_4424((f32)u, (f32)v);
+	alien->unkE = u;
 
 	alien->unk3A = 0xFF;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802E015C_3242AC.s")
-#endif
 
-// CURRENT(5588)
-#ifdef NON_MATCHING
 s32 func_802E0234_324384(u8 arg0) {
-	s32 pad1;
-	s32 pad2;
-	AlienInstance *alien;
 	AlienInstance *parent;
-	u8 typeIndex;
-	s32 dx;
+	Unk80222A78 trigger;
+	s32 targetX;
+	s32 height;
+	s32 targetZ;
+	s32 deltaZ;
+	s32 deltaX;
 	s32 range;
 	s16 angle;
-	s32 targetX, targetZ;
-	s32 trigger[4];
+	AlienType *type;
+	u8 typeIndex;
 
-	alien = &alienInstances[arg0];
-	typeIndex = alien->typeIndex;
-	parent = &alienInstances[alien->unk25];
+	typeIndex = alienInstances[arg0].typeIndex;
+	parent = &alienInstances[alienInstances[arg0].unk25];
 	if (parent->unk20 & (ALIEN_FLAG_UNKJ | ALIEN_FLAG_UNKH | ALIEN_FLAG_UNKG | ALIEN_FLAG_UNKF | ALIEN_FLAG_UNKE)) {
 		return 0;
 	}
-	dx = alien->unk0 - D_80052B34->unk0;
-	range = alien->unk4 - D_80052B34->unk4;
-	angle = func_80003824_4424((f32)dx, (f32)range) + 0x8000;
+	deltaX = alienInstances[arg0].unk0 - D_80052B34->unk0;
+	deltaZ = alienInstances[arg0].unk4 - D_80052B34->unk4;
+	angle = func_80003824_4424((f32)deltaX, (f32)deltaZ) + 0x8000;
+	/* Keep the instance address ahead of the heading in IDO's register allocation. */
+	if (alienInstances[arg0].unk0) {}
 	range = (func_800038E0_44E0() % 500) + 0x3E8;
-	targetX = (s32)(((f64)(f32)coss(angle & 0xFFFF) / 32768.0) * range + D_80052B34->unk0);
-	targetZ = (s32)(((f64)(f32)sins(angle & 0xFFFF) / 32768.0) * range + D_80052B34->unk4);
+	targetX = (f32)coss(angle) / 32768.0 * range + D_80052B34->unk0;
+	targetZ = (f32)sins(angle) / 32768.0 * range + D_80052B34->unk4;
 	targetX = ((targetX >> 8) << 8) + 0x80;
 	targetZ = ((targetZ >> 8) << 8) + 0x80;
 	if (func_802E00D0_324220(targetX, targetZ) == 0) {
 		return 0;
 	}
 	parent->unk20 |= ALIEN_FLAG_UNKD;
-	alien->unk12 = 0;
-	alien->unk20 |= ALIEN_FLAG_INVINCIBLE;
-	dx = func_800B84D0_C7480((s16)targetX, (s16)targetZ);
-	dx = (dx >> 8) + alienTypes[typeIndex].unk58;
-	*(u8 *)((u8 *)trigger + 0) = 2;
-	*(s8 *)((u8 *)trigger + 1) = targetX >> 8;
-	*(s8 *)((u8 *)trigger + 2) = targetZ >> 8;
-	*(s32 *)((u8 *)trigger + 4) = D_8014F820 + 8;
-	*(u8 *)((u8 *)trigger + 8) = arg0;
-	*(void **)((u8 *)trigger + 12) = (void *)func_802E015C_3242AC;
-	func_800AE454_BD404((Unk80222A78 *)trigger);
-	func_800CF80C_DE7BC(alien->unk0, alien->unk2, alien->unk4, (s16)(alienTypes[typeIndex].unkC * 1.5), 0xC8, 0xC8, 0xDC, 3);
-	func_800CF80C_DE7BC((s16)targetX, (s16)dx, (s16)targetZ, (s16)(alienTypes[typeIndex].unkC * 1.5), 0xC8, 0xC8, 0xDC, 2);
+	alienInstances[arg0].unk12 = 0;
+	alienInstances[arg0].unk20 |= ALIEN_FLAG_INVINCIBLE;
+	height = func_800B84D0_C7480((s16)targetX, (s16)targetZ);
+	type = &alienTypes[typeIndex];
+	height = (height >> 8) + type->unk58;
+	trigger.unk1 = targetX >> 8;
+	trigger.unk2 = targetZ >> 8;
+	trigger.unk8 = arg0;
+	trigger.unk0 = 2;
+	trigger.unk4 = D_8014F820 + 8;
+	trigger.unkC = (void (*)(void *))func_802E015C_3242AC;
+	func_800AE454_BD404(&trigger);
+	func_800CF80C_DE7BC(alienInstances[arg0].unk0, alienInstances[arg0].unk2, alienInstances[arg0].unk4, (s16)(s32)(type->unkC * 1.5), 0xC8, 0xC8, 0xDC, 3);
+	func_800CF80C_DE7BC((s16)targetX, (s16)height, (s16)targetZ, (s16)(s32)(type->unkC * 1.5), 0xC8, 0xC8, 0xDC, 2);
 	return 1;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_level/comet/318E20/func_802E0234_324384.s")
-#endif
 
 #ifdef NON_MATCHING
 void func_802E0588_3246D8(u8 arg0) {
@@ -4666,12 +4584,12 @@ void func_802E0588_3246D8(u8 arg0) {
 	s16 delta;
 	s32 radius;
 	f32 offset2;
-	f32 speed[1];
+	f32 speed;
 	s32 yaw;
 	f64 turn[2];
 	union { f32 value; volatile f32 reload; } offset0;
 
-	speed[0] = alienInstances[arg0].unk12 / 32;
+	speed = alienInstances[arg0].unk12 / 32;
 	joint0 = D_8014DD50[alienInstances[arg0].unkC].unkC;
 	joint1 = D_8014DD50[joint0].unkD;
 	joint2 = D_8014DD50[joint1].unkD;
@@ -4681,16 +4599,16 @@ void func_802E0588_3246D8(u8 arg0) {
 	yaw = alienInstances[arg0].unk6;
 	delta = yaw - D_802E7184_32B2D4;
 	radius = D_8014DD50[joint0].unk0;
-	*rotationPtr = (speed[0] / (200.0 * 3.141592654)) * 65536.0;
+	*rotationPtr = (speed / (200.0 * 3.141592654)) * 65536.0;
 	turn[0] = (f32)((radius * 2) * 3.141592654 * ((f32)delta / 65536.0f));
 	offset0.value = (turn[0] / 628.3185308) * 65536.0;
 	D_8014DD50[joint0].unkAUnsigned += rotation + offset0.value;
 	offset0.value = offset0.reload;
 	D_8014DD50[joint1].unkAUnsigned += rotation - offset0.value;
-	D_8014DD50[joint2].unkAUnsigned += (f32)((speed[0] / (128.0 * 3.141592654)) * 65536.0) + (f32)((turn[0] / 402.123859712) * 65536.0);
+	D_8014DD50[joint2].unkAUnsigned += (f32)((speed / (128.0 * 3.141592654)) * 65536.0) + (f32)((turn[0] / 402.123859712) * 65536.0);
 	D_8014DD50[joint3].unkAUnsigned += rotation - (f32)((turn[0] / 402.123859712) * 65536.0);
 	offset2 = (turn[0] / 270.176968244) * 65536.0;
-	D_8014DD50[joint4].unkAUnsigned += (f32)((speed[0] / (86.0 * 3.141592654)) * 65536.0) + offset2;
+	D_8014DD50[joint4].unkAUnsigned += (f32)((speed / (86.0 * 3.141592654)) * 65536.0) + offset2;
 	D_8014DD50[joint5].unkAUnsigned += rotation - offset2;
 	D_802E7184_32B2D4 = yaw;
 }

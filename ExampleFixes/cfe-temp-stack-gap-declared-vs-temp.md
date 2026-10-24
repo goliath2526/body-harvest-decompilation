@@ -1,40 +1,19 @@
-### cfe temp stack gap: declared variable vs compiler-generated spill
+## Inline one coordinate delta
 
-When a value needs to be preserved across function calls and is used as a (s16) parameter multiple times, the compiler may create a cfe temp (compiler-generated spill) at a **higher stack address** than an equivalent declared local variable.
+In `func_800B9228_C81D8`, two named word deltas placed saved a0 at sp+0x18 and a2 at sp+0x1C. Removing the named Z delta and repeating `arg1 - arg3` in the angle call and absolute-value calculation made IDO cache that expression, placing a0 at the target sp+0x20 while retaining a2 at sp+0x1C. Declaring the temporary angle halfword before the saved half-angle put the latter at sp+0x34. The full ROM checksum matched.
 
-**Observed pattern (score 8, only stack offset differs):**
-- Target has a cfe temp at `sp+0x30` with a 4-byte gap at `sp+0x2C`
-- Current C has the same value as a declared `s32` at `sp+0x2C` (packed contiguously)
+## Put halfwords before the padding word
 
-**Key insight:** Removing unnecessary outer `(s16)` casts from intermediate calculations fixed register allocation but the stack offset for the stored spill value remains 4 bytes off.
+In `func_80113310_1222C0`, moving `s16 varA2` above `s32 pad` in `sp4E; sp4C; sp4A; varA2; pad; wasAboveWater;` placed `wasAboveWater` at sp+0x40 and the compiler-generated halfword spill at sp+0x48. Both target offsets matched without changing the 0x58 frame; the function reached score zero.
 
-**The pattern:**
+## Inline paired trig calls
 
-```c
-// Target layout (compiler-generated):
-// sp+0x24: first_value  (sw in delay slot)
-// sp+0x28: second_value (sw before jal)
-// sp+0x2C: [gap - alignment]
-// sp+0x30: spilled_shifted_return_value (cfe temp)
+In `func_801073FC_1163AC`, inlining both cosine calls in the X difference and both sine calls in the Z difference put the compiler-generated return temporary at target sp+0x3A instead of the named result's sp+0x3E. Replacing named word angles with repeated `(u32)` conversions of the unsigned-halfword angles retained the argument saves at sp+0x34/sp+0x30 while removing eight frame bytes. Integer `2` in the final impulse expressions retained multiplication instead of addition to self.
 
-// C code produces:
-// sp+0x24: first_value
-// sp+0x28: second_value
-// sp+0x2C: spilled_shifted_return_value (declared variable, no gap)
-```
+## Preserve the dispatcher conversion before calls
 
-**Workaround:** `#ifdef NON_MATCHING` with `#pragma GLOBAL_ASM` since the C code produces the exact same instruction sequence, differing only in the stack offset by 4 bytes. The gap at `sp+0x2C` is created by IDO treating the spill as a cfe temp rather than a declared local.
+In `func_8010FAFC_11EAAC`, assigning the float-to-integer conversion back to the weight local before copying it to the shared word temporary kept that calculation before later calls and removed an extra saved floating register. A nested scope around the weight calculation restored the target weight-test register. `if (i--)` and `do { ... } while (i--)` retained the old-counter copies and decrement delay slots.
 
-**Variables that were tried without success:**
-- Adding `s32` padding variables (shifts all offsets or grows frame to 0x40)
-- Reversing declaration order
-- Using `(0, expr)` comma operator
-- Inline computation without declaration (triggers callee-save register usage)
-- Different cast patterns on sp24/sp28 assignments
-- Anonymous inner blocks for scoping
+## Reuse paired trig expression temporaries
 
-### Inline one delta to control the paired save slots
-
-In func_800B9228_C81D8, both named s32 deltas produced a0 at sp+0x18 and a2 at sp+0x1C. The target instead saves a0 at sp+0x20 while retaining a2 at sp+0x1C. Remove the named Z delta and repeat (arg1 - arg3) in the angle call and absolute-value calculation. IDO caches this expression and preserves it across the call, with exactly the target save slots and no new instructions. Inlining the X delta instead exchanges the two slots and still fails.
-
-Declare the temporary angle halfword before the saved half-angle halfword so the latter occupies sp+0x34. Verified with a full ROM checksum match.
+`func_8008FF54_9EF04` matches with all four trig calls inline and no named trig result. Use `y += -50.0 * cosineRatio - constantArray[0] * sineRatio` and `z += -50.0 * sineRatio + constantArray[0] * cosineRatio`. IDO evaluates the array-weighted subtree first, retaining the target sine/cosine call order. Both call results spill as halfwords at sp+0x38, with the alien pointer at sp+0x34 in the 0x50 frame. Existing double arrays retain the rodata addresses. The function diff is zero and the full ROM checksum passes.

@@ -31,7 +31,7 @@ void func(u8 arg0) {
     u8 specIndex;        // declared FIRST
     s32 mult;            // declared SECOND
     s16 speedLimit;      // declared THIRD
-    
+
     specIndex = alienInstances[arg0].specIndex;  // direct array access
     // ...
     if (alienInstances[arg0].unk4B == 0) { ... }  // direct array access
@@ -57,7 +57,7 @@ See also: `func_802DA910_2BCD40` for a nearly identical pattern.
 
 ### Direct indexed accesses can fix scheduling without changing registers or frame size
 
-In `func_802E2390_3264E0`, a named `AlienInstance *alien` left a diff score of 180. The frame size and registers already matched, but the parent-pointer reload occurred after the cooldown store instead of between `div` and `mfhi`, and the invincibility constant loaded too early. Removing the local pointer and replacing **every** `alien->field` access with `alienInstances[arg0].field` matched the whole function (score 0 and `build/bh.us.z64: OK`). Replacing only the cooldown field access did not fix it. Test removal across the entire function even when the remaining differences are confined to one block.
+In `func_802E2390_3264E0`, a named `AlienInstance *alien` left a diff score of 180. The frame size and registers already matched, but the parent-pointer reload occurred after the cooldown store instead of between `div` and `mfhi`, and the invincibility constant loaded too early. Removing the local pointer and replacing **every** `alien->field` access with `alienInstances[arg0].field` matched the whole function (score 0 and `build/bh.us.z64: OK`).
 
 ### Direct indexed field accesses can preserve the array base across a branch
 
@@ -91,3 +91,13 @@ address calculation. Removing that pointer lets IDO load the four halfword
 arguments before the stores, matching the reference `func_800891F8_596A8`.
 Raw byte accesses can still be replaced by the entry's existing `payload` array
 without changing those instructions. Full ROM checksum and diff score 0 pass.
+
+### Siberia respawn helper
+
+func_802DD514_2BF944 matches with u8 arg0 and direct alienInstances[arg0] accesses. A named AlienInstance pointer adds eight bytes to the frame and puts its spill at sp+0x1C instead of the target sp+0x18. Direct accesses let IDO cache and spill the array element address itself. The target's initial sw/lbu argument sequence does not require byte pointer arithmetic on an s32 parameter. Full ROM checksum verified OK.
+
+### Source store order can steer hoisted temporary registers
+
+In Siberia func_802DAA20_2BCE50, the proximity branch matched instruction order but allocated its flag and timer expressions to the wrong temporary registers. Moving the byte flag update (unk47 |= 1) before the word flag and timer updates made IDO allocate the byte load/OR to t7/t8 and the hoisted word OR/timer constant to t1/t2. Instruction scheduling still emitted the word and timer stores before the byte store, exactly matching the target. Check source assignment order even when the scheduled stores already appear in the correct order.
+
+Comet func_802D4F4C_31909C has the analogous global-pointer form. Assign D_80157FA4 directly from the building array and write its yCoord through that global. An intermediate BuildingInstance pointer moved the result into v1 and used a single absolute global store. Direct global access instead caches the address of D_80157FA4 in v1, computes the building pointer into t5, and reproduces the target's extra addiu plus store through the cached global address.

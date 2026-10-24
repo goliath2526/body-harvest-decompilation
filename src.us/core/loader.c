@@ -1,7 +1,9 @@
 #include <ultra64.h>
 #include "common.h"
 
-/* ROM offsets and RAM destinations used by the loader. */
+/* ROM offsets and RAM destinations used by the loader. EU moves the level data and the
+ * level overlays, so the values are per version. */
+#if defined(VERSION_US)
 s32 D_80031B90_32790[] = {
 	0x0043A340, 0x00579D50, 0x005DCBB0, 0x0064EDF0, 0x006BFBB0, 0x0072FDA0, 0x00770C70,
 };
@@ -42,6 +44,50 @@ u8 *D_80031C40_32840[] = {
 u8 *D_80031C50_32850[] = {
 	(u8 *)0x802D4CD0, (u8 *)0x802DE470, (u8 *)0x802E0FC0, (u8 *)0x802E0E50, (u8 *)0x802E3110, (u8 *)0x802E7C70,
 };
+#elif defined(VERSION_EU)
+s32 D_80031B90_32790[] = {
+	0x0043AEA0, 0x00576CB0, 0x005D9B10, 0x0064BD50, 0x006BCB10, 0x0072CD00, 0x0076DBD0,
+};
+
+s32 D_80031BAC_327AC[] = {
+	0x004E8EE0, 0x005D9B10, 0x0064BD50, 0x006BCB10, 0x0072CD00, 0x0076DBD0,
+};
+
+s32 D_80031BC4_327C4[] = {
+	0x0078EB80, 0x00197AD0, 0x001FA820, 0x002610D0, 0x002C6020, 0x0032C8E0,
+};
+
+s32 D_80031BDC_327DC[] = {
+	0x007A1360, 0x007F6490, 0x00843330, 0x008953B0, 0x008E0FF0,
+};
+
+s32 D_80031BF0_327F0[] = {
+	0x007E3DB0, 0x00838910, 0x00888D80, 0x008D6CE0, 0x008F07B0,
+};
+
+s32 D_80031C04_32804[] = {
+	0x007E3DB0, 0x00838910, 0x00888D80, 0x008D6CE0, 0x008F07B0,
+};
+
+s32 D_80031C18_32818[] = {
+	0x0018E340, 0x001EE540, 0x00254F70, 0x002B7C60, 0x00319980,
+};
+
+s32 D_80031C2C_3282C[] = {
+	0x00197AD0, 0x001FA820, 0x002610D0, 0x002C6020, 0x0032C8E0,
+};
+
+/* The fifth start address is also the first entry of the following table. */
+u8 *D_80031C40_32840[] = {
+	(u8 *)0x802D4D10, (u8 *)0x802D4D10, (u8 *)0x802D4D10, (u8 *)0x802D4D10,
+};
+
+u8 *D_80031C50_32850[] = {
+	(u8 *)0x802D4D10, (u8 *)0x802DE4B0, (u8 *)0x802E1000, (u8 *)0x802E0E90, (u8 *)0x802E3150, (u8 *)0x802E7CB0,
+};
+#else
+#error "Unknown version: compile with -DVERSION_US or -DVERSION_EU"
+#endif
 
 s32 D_80031C68_32868[] = {
 	0x00000004, 0x00000009, 0x0000000A, 0x0000000B, 0x0000000C, 0x0000000D, 0x0000000E,
@@ -484,7 +530,7 @@ void loadLevelData(u8 arg0)
 	var_s0 = func_800101F0_10DF0(&D_80223780, var_s0, 0xF00);
 	osSyncPrintf(D_80037BC0_387C0, 0xF00, (D_8006AA60 == 0xF00) ? ((void *)(&sp44)) : ((void *)(&sp34)));
 	osSyncPrintf(D_80037BD4_387D4);
-	var_s0 = func_800101F0_10DF0(&D_80259490, var_s0, 0x900);
+	var_s0 = func_800101F0_10DF0(D_80259490, var_s0, 0x900);
 	osSyncPrintf(D_80037C08_38808, 0x900, (D_8006AA60 == 0x900) ? ((void *)(&sp44)) : ((void *)(&sp34)));
 	osSyncPrintf(D_80037C1C_3881C);
 	var_s0 = func_800101F0_10DF0(&D_80224680, var_s0, 0x800);
@@ -694,7 +740,11 @@ void func_800117D8_123D8(void) {
 	bzero(D_800A5720, D_800FCF50 - D_800A5720);
 }
 
-void func_80011858_12458(u8 arg0, s32 arg1) {
+/* The C89 promoted int argument remains a byte inside the loader. */
+void func_80011858_12458(arg0, arg1)
+u8 arg0;
+s32 arg1;
+{
 	if ((u32)(func_8001032C_10F2C(arg1, D_80031C04_32804[arg0 - 1], D_8006AA6C) - D_80031C04_32804[arg0 - 1]) >= 0x30D41U) {
 		osSyncPrintf(D_80038034_38C34); //  ******************************************
 		osSyncPrintf(D_80038064_38C64); //  ** WARNING: inside textures too large. *
@@ -746,15 +796,14 @@ s32 func_800119F4_125F4(s32 arg0)
   return &D_55B0A0 - &D_500A00 + arg0;
 }
 
-#ifdef NON_MATCHING
 s32 func_80011A40_12640(u8 arg0, s32 arg1) {
+	/* Preserve unsigned address arguments through the original C89 call. */
+	extern s32 func_800101F0_10DF0();
+
 	D_8006AA70 = arg1;
-	func_800101F0_10DF0(arg1, *(&D_80031B90_32790[arg0]), *(&D_80031BAC_327AC[arg0]) - *(&D_80031B90_32790[arg0]));
-	return *(&D_80031BAC_327AC[arg0]) - *(&D_80031B90_32790[arg0]) + arg1;
+	func_800101F0_10DF0((u32)D_8006AA70, (u32)D_80031B90_32790[arg0], D_80031BAC_327AC[arg0] - D_80031B90_32790[arg0]);
+	return D_80031BAC_327AC[arg0] - D_80031B90_32790[arg0] + arg1;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/core/loader/func_80011A40_12640.s")
-#endif
 
 s32 func_80011AC8_126C8(s32 arg0) {
 	D_8006AA74 = arg0;
@@ -768,16 +817,14 @@ s32 func_80011B14_12714(s32 arg0) {
 	return (&D_7A4400 - &D_791C20) + arg0;
 }
 
-// CURRENT(1629)
-#ifdef NON_MATCHING
 s32 func_80011B60_12760(u8 arg0, s32 arg1) {
+	/* Preserve unsigned address arguments through the original C89 call. */
+	extern s32 func_800101F0_10DF0();
+
 	D_8006AA70 = arg1;
-	func_800101F0_10DF0(D_8006AA70, D_80031BDC_327DC[arg0 - 1], D_80031BF0_327F0[arg0 - 1] - D_80031BDC_327DC[arg0 - 1]);
+	func_800101F0_10DF0((u32)D_8006AA70, (u32)D_80031BDC_327DC[arg0 - 1], D_80031BF0_327F0[arg0 - 1] - D_80031BDC_327DC[arg0 - 1]);
 	return D_80031BF0_327F0[arg0 - 1] - D_80031BDC_327DC[arg0 - 1] + arg1;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/core/loader/func_80011B60_12760.s")
-#endif
 
 s32 func_80011BE8_127E8(s32 arg0) {
 	D_8006AA70 = arg0;

@@ -1,7 +1,28 @@
+#ifdef LIBULTRA_REFERENCE
+#ifndef LIBULTRA_STRUCTS_US_H
+#define LIBULTRA_STRUCTS_US_H
+/* Reference: reference/ultralib/src/os/initialize.c. */
+typedef struct {
+    u32 inst1;
+    u32 inst2;
+    u32 inst3;
+    u32 inst4;
+} __osExceptionVector;
+#endif
+#else
 #ifndef STRUCTS_US_H
 #define STRUCTS_US_H
 
 #include <PR/sched.h>
+
+typedef union ShadowModelCommand {
+    Gwords words;
+    s8 bytes[8];
+    struct {
+        s8 opcode;
+        s8 args[7];
+    } command;
+} ShadowModelCommand;
 
 typedef struct MissionCommand {
     u8 opcode;
@@ -15,21 +36,21 @@ typedef struct MissionInfo {
 
 typedef enum GameplayMode {
 	GAMEPLAY_MODE_LEVEL_MAP = 0, // Actually something else?
-	GAMEPLAY_MODE_UNK1 = 1, // Normal gameplay
-	GAMEPLAY_MODE_UNK2 = 2, // pause menu
-	GAMEPLAY_MODE_UNK3 = 3, // Cutscene mode? Or Map?
+	GAMEPLAY_MODE_NORMAL = 1, // Normal gameplay
+	GAMEPLAY_MODE_PAUSE_MENU = 2, // pause menu
+	GAMEPLAY_MODE_LEVEL_START_CUTSCENE = 3, // AI - the cutscene that opens a level: func_800EFEB4_FEE64 enters this mode when called with arg2 != 0 (seen at the Greece start and again after a respawn)
 	GAMEPLAY_MODE_UNK4 = 4, // Beacon UI
 	GAMEPLAY_MODE_UNK5 = 5,
-	GAMEPLAY_MODE_UNK6 = 6, // entering building?
-	GAMEPLAY_MODE_UNK7 = 7, // loading level?
-	GAMEPLAY_MODE_UNK8 = 8, // Clue screen? Does nothing?
-	GAMEPLAY_MODE_UNK9 = 9, // Talking to NPC/Signpost/Daisy
+	GAMEPLAY_MODE_INSIDE = 6, // AI - inside a building, held from entry to exit
+	GAMEPLAY_MODE_LOADING_LEVEL = 7, // AI - set by func_80006DDC_79DC while the level loads (seen between FRONTEND and LEVEL_START_CUTSCENE)
+	GAMEPLAY_MODE_UNK8 = 8, // AI - set by the gameplay loop (101840.c) when D_80050AD4 is 0xC, as it sets LEVEL_MAP for 3 and INVENTORY for 0xD (pause-menu items); no store of 0xC was found, so this may be unreachable (read)
+	GAMEPLAY_MODE_DIALOGUE = 9, // Talking to NPC/Signpost/Daisy
 	GAMEPLAY_MODE_END_OF_LEVEL = 0xA, // Show score screens
 	GAMEPLAY_MODE_UNKB = 0xB, // Beacon launch cutscene/Shield gen destroyed cutscene
-	GAMEPLAY_MODE_UNKC = 0xC, // When killed/quitting/boss killed
-	GAMEPLAY_MODE_UNKD = 0xD,
+	GAMEPLAY_MODE_LEVEL_ENDING = 0xC, // AI - the level-ending sequence, about 300 frames: entered a few frames after the player hit points reach 0 (seen when drowning, in two runs), and when the attract demo ends; then LEVEL_ENDED. A boss kill or a quit may share it (not checked)
+	GAMEPLAY_MODE_FRONTEND = 0xD, // AI - the whole frontend sequence (intro to file select)
 	GAMEPLAY_MODE_UNKE = 0xE,
-	GAMEPLAY_MODE_UNKF = 0xF, // When quitting/changing level after 0xC
+	GAMEPLAY_MODE_LEVEL_ENDED = 0xF, // AI - set when the main loop has ended; followed LEVEL_ENDING in both observed deaths, then the level reloads
 	GAMEPLAY_MODE_INVENTORY = 0x10
 } GameplayMode;
 
@@ -42,14 +63,14 @@ typedef enum Level {
 } Level;
 
 typedef enum GameStateFlags {
-	GAME_STATE_FLAG_UNK1 = 1,
-	GAME_STATE_FLAG_BLACK_ADAM = 2,
-	GAME_STATE_FLAG_UNK3 = 4,
-	GAME_STATE_FLAG_UNK4 = 8,
-	GAME_STATE_FLAG_UNK5 = 0x10,
-	GAME_STATE_FLAG_UNK6 = 0x20,
-	GAME_STATE_FLAG_EASY_MODE = 0x40,
-	GAME_STATE_FLAG_UNK8 = 0x80
+	GAME_STATE_FLAG_UNK1 = 1, // AI - D_80031420 is the saved options word, not a set of independent flags: bits 0-1 blood setting (0, 1 or 3 stored; a nonzero value shows blood, 3 shows full gore), bit 2 aim option, bits 3-4 music volume 0-3, bits 5-6 sound effect volume 0-3; read from the code (the options menu in 40720.c and the audio setters in 12C80.c)
+	GAME_STATE_FLAG_BLACK_ADAM = 2, // AI - bit 1 is the upper bit of the blood setting (mask 3); no separate reader of it was found
+	GAME_STATE_FLAG_UNK3 = 4, // AI - the aim option: flips the sign the stick is added to the aim yaw with (101840.c); read from the code
+	GAME_STATE_FLAG_UNK4 = 8, // AI - low bit of the music volume (mask 0x18, shift 3)
+	GAME_STATE_FLAG_UNK5 = 0x10, // AI - high bit of the music volume (mask 0x18, shift 3)
+	GAME_STATE_FLAG_UNK6 = 0x20, // AI - low bit of the sound effect volume (mask 0x60, shift 5)
+	GAME_STATE_FLAG_EASY_MODE = 0x40, // AI - bit 6 is the upper bit of the sound effect volume (mask 0x60); no difficulty reader was found
+	GAME_STATE_FLAG_UNK8 = 0x80 // AI - no use found; clear in the default 0x7B
 } GameStateFlags;
 
 typedef enum PlayerStateFlags {
@@ -181,7 +202,7 @@ typedef enum
 } AnimationType;
 
 typedef enum {
-	ALIEN_WAVE_TYPE_UNK1F = 0x1F, // Stage Processor?
+	ALIEN_WAVE_TYPE_PROCESSOR = 0x1F, // AI - Stage Processor: row 31 of the wave table is a single type 0x1A alien, and trigger.c queues a trigger on its death that removes the stage's other waves and queues the stage end (read)
 } AlienWaveType;
 
 typedef enum {
@@ -224,7 +245,8 @@ typedef struct {
 	/* 0x00 */ s16 unk0;
 	/* 0x02 */ s16 unk2;
 	/* 0x04 */ s16 unk4;
-} Unk8010ED84Pos; /* size = 0x06 */
+	/* 0x06 */ u16 unk6;
+} Unk8010ED84Pos; /* size = 0x08 */
 
 typedef struct {
 	/* 0x00 */ s16 unk0;
@@ -235,7 +257,10 @@ typedef struct {
 typedef struct {
 	/* 0x00 */ u8 pad[0xC];
 	/* 0x0C */ s16 unkC;
-} Unk8010ED84Data; /* size = 0x0E */
+	/* 0x0E */ u8 padE[0x26];
+	/* 0x34 */ s16 unk34;
+	/* 0x36 */ s16 unk36;
+} Unk8010ED84Data; /* size = 0x38 */
 typedef struct {
 	/* 0x00 */ u8 pad0[0x34];
 	/* 0x34 */ s16 unk34;
@@ -250,16 +275,16 @@ typedef union {
 } Flags2x32; /* size = 0x08 */
 
 typedef struct {
-	s32 unk0;
-	u16 unk4;
-} Unk800A4354; /* stride 0x6 or 0x8 */
+	/* 0x00 */ s16 unk0;
+	/* 0x02 */ s16 unk2;
+	/* 0x04 */ u16 unk4;
+} Unk800A4354; /* size = 0x06 */
 
 typedef struct {
-	/* 0x06 */ u8 unk6;
-	/* 0x07 */ u8 unk7;
-	s32 unk4;
-	void* unk8;
-	void* unkC;
+	/* 0x00 */ s32 unk0;
+	/* 0x04 */ s32 unk4;
+	/* 0x08 */ void *unk8;
+	/* 0x0C */ void *unkC;
 } Frontend52690Entry;
 
 typedef struct {
@@ -279,7 +304,44 @@ typedef struct {
 	/* 0x08 */ s8 unk8;
 	/* 0x09 */ u8 unk9;
 	/* 0x0A */ u8 unkA;
+	/* 0x0C */ s16 unkC;
 } Frontend52690Unk8Motion;
+
+typedef union {
+	s16 position[3];
+	struct {
+		/* 0x00 */ u8 alpha;
+		/* 0x01 */ s8 quadrant;
+		/* 0x02 */ u8 phase;
+		/* 0x03 */ u8 pad3[3];
+		/* 0x06 */ s16 radius;
+	} segment;
+} FrontendAuraPayload;
+
+typedef struct {
+	/* 0x00 */ u8 active;
+	/* 0x01 */ u8 flags;
+	/* 0x02 */ s16 lifetime;
+	/* 0x04 */ s16 next;
+	/* 0x06 */ s16 previous;
+	/* 0x08 */ s16 position[3];
+	/* 0x0E */ s16 velocity[3];
+	/* 0x14 */ s16 duration;
+	/* 0x16 */ s16 unk16;
+	/* 0x18 */ u8 unk18;
+	/* 0x19 */ u8 pad19[3];
+} Frontend52690InterpolationParticle; /* size = 0x1C */
+
+typedef struct {
+	/* 0x00 */ u8 active;
+	/* 0x01 */ u8 flags;
+	/* 0x02 */ s16 size;
+	/* 0x04 */ s16 next;
+	/* 0x06 */ s16 previous;
+	/* 0x08 */ s16 position[3];
+	/* 0x0E */ s16 duration;
+	/* 0x10 */ u8 pad10[0xC];
+} Frontend52690LineParticle; /* size = 0x1C */
 
 typedef struct {
 	/* 0x00 */ s32 unk0;
@@ -304,7 +366,7 @@ typedef struct {
 } Unk8004773C; /* size = 0x04 */
 
 typedef struct {
-	/* 0x00 */ void (*unk0)(s32, s32, s32, s32);
+	/* 0x00 */ void (*unk0)(s16, s16, s16, s16);
 	/* 0x04 */ s16 unk4;
 	/* 0x06 */ u8 pad6[2];
 	/* 0x08 */ f32 unk8;
@@ -337,8 +399,14 @@ typedef struct {
 } Vec3i; /* size = 0x0C */
 
 typedef struct {
-	/* 0x00 */ s16 unk0;
-	/* 0x02 */ s16 unk2;
+	/* 0x00 */ union {
+		s16 unk0;
+		u16 unk0Unsigned;
+	};
+	/* 0x02 */ union {
+		s16 unk2;
+		u16 unk2Unsigned;
+	};
 	/* 0x04 */ s16 unk4;
 } Unk800311A0; /* size = 0x06 */
 
@@ -944,26 +1012,26 @@ typedef struct {
 	/* 0x00 */ s8 xOffset; // lateral offset from vehicle
 	/* 0x01 */ s8 yOffset; // vertical offset from vehicle
 	/* 0x02 */ s8 zOffset; // forward offset from vehicle
-	/* 0x03 */ u8 type;    // spawn param
+	/* 0x03 */ s8 type;    // spawn param
 } VehicleSpawnOffset; /* size = 0x04 */
 
 typedef enum VehicleFlags {
-	VEHICLE_FLAG_UNK1 = 1, // vehicle was moved this frame and still needs physics/collision
+	VEHICLE_FLAG_UNK1 = 1, // AI - set whenever the vehicle is moved or pushed (it still needs physics/collision) and cleared once it is grounded with every velocity zero; the collision resolver func_80110FB4_11FF64 runs only while it is set (read)
 	VEHICLE_FLAG_AIRBORNE = 2,
 	VEHICLE_FLAG_HALF_ON_BRIDGE = 4,
 	VEHICLE_FLAG_UNDER_BRIDGE = 8,
-	VEHICLE_FLAG_UNK5 = 0x10, // SCUD nuke launched
-	VEHICLE_FLAG_UNK6 = 0x20,
-	VEHICLE_FLAG_UNK7 = 0x40, // Is inside current shield wall bounds
-	VEHICLE_FLAG_UNK8 = 0x80, // Shielded - blocks damage
-	VEHICLE_FLAG_UNK9 = 0x100,
-	VEHICLE_FLAG_UNKA = 0x200,
-	VEHICLE_FLAG_UNKB = 0x400, // Is autonomous grid-guided vehicle (turret / road-follower)
+	VEHICLE_FLAG_SCUD_LAUNCHED = 0x10, // AI - SCUD nuke launched: blocks a second launch, and the death handler creates the nuke only while it is clear (read)
+	VEHICLE_FLAG_UNK6 = 0x20, // AI - a copy of bit 0x20 of the vehicle type word unk4C, set at spawn: on every instance of types 0, 1, 2, 5 to 11 and 13 to 15 and on neither type 4 nor 16 (measured)
+	VEHICLE_FLAG_INSIDE_PLAY_BOUNDS = 0x40, // AI - inside the current shield wall bounds (func_800FAC90_109C40 sets it from func_800B0D10_BFCC0); the main vehicle update and the radius scans process only vehicles with it set, so vehicles outside the wall are frozen (read)
+	VEHICLE_FLAG_SHIELDED = 0x80, // AI - shielded: the invincibility cheat's shield sets it on the player (flags 0x8161 to 0x81E1 in the word at +0x20), but drowning still took the hit points from 600 to 0 in 19 s with it set, so it does not block that damage (measured); func_8008D634_9C5E4 refuses a Human Capture Unit grab while it is set (read)
+	VEHICLE_FLAG_UNK9 = 0x100, // AI - a copy of bit 0x100 of the vehicle type word unk4C, set at spawn: on every instance of the same types as UNK6, and also on type 18, which lacks UNK6 (measured)
+	VEHICLE_FLAG_UNKA = 0x200, // AI - no use found on a vehicle instance or its type word
+	VEHICLE_FLAG_PATH_GUIDED = 0x400, // AI - driven by the grid path follower, not the player's driving physics: set only by func_800FC90C_10B8BC, which stores the grid-cell targets; the driver input step returns early for it and the death handler counts it as an NPC vehicle (read)
 	VEHICLE_FLAG_ON_BRIDGE = 0x800,
-	VEHICLE_FLAG_UNKD = 0x1000, // Is player being grabbed / in interaction
-	VEHICLE_FLAG_UNKE = 0x2000, // Draw damage flash this frame
-	VEHICLE_FLAG_UNKF = 0x4000,
-	VEHICLE_FLAG_UNK = 0x8000 // Is active, gates physics/render/death
+	VEHICLE_FLAG_CAPTURED_BY_ALIEN = 0x1000, // AI - set on the player vehicle while a Human Capture Unit holds the on-foot player (func_8008D634_9C5E4) (read)
+	VEHICLE_FLAG_DAMAGE_FLASH = 0x2000, // AI - draw damage flash this frame: set with each hit-point loss while drowning and cleared at death; the draw code tests it with the frame counter, so it flickers (measured)
+	VEHICLE_FLAG_UNKF = 0x4000, // AI - no use found on a vehicle instance
+	VEHICLE_FLAG_ACTIVE = 0x8000 // AI - the vehicle slot is live: the active-vehicle list is built from it, the death handler returns at once when it is clear, and the main update requires it (read); the on-foot entity loses it while the player drives another vehicle (measured)
 } VehicleFlags;
 
 typedef struct {
@@ -980,11 +1048,11 @@ typedef struct {
 	/* 0x14 */ s16 unk14;
 	/* 0x16 */ s16 unk16;
 	/* 0x18 */ s16 unk18;
-	/* 0x1A */ u8 unk1A; // typeIndex
+	/* 0x1A */ u8 unk1A; // AI - typeIndex: the index into vehicleTypes, 0 for Adam on foot (measured)
 	/* 0x1B */ u8 unk1B;
-	/* 0x1C */ s16 unk1C; // hitPoints
+	/* 0x1C */ s16 unk1C; // AI - hitPoints: 600 (0x258) for Adam at full health; GAMEPLAY_MODE_LEVEL_ENDING began a few frames after it reached 0, seen when drowning (measured)
 	/* 0x1E */ s16 unk1E;
-	/* 0x20 */ u16 unk20; // Bit flags
+	/* 0x20 */ u16 unk20; // AI - bit flags: 0x8000 active, 0x0002 airborne, 0x2000 damage flash, 0x0001 moved this frame (measured)
 	/* 0x22 */ s16 unk22;
 	/* 0x24 */ s16 unk24;
 	/* 0x26 */ s16 unk26;
@@ -1001,8 +1069,13 @@ typedef struct {
 	/* 0x42 */ s16 unk42;
 	/* 0x44 */ u8 unk44; // direction bitmask (1=N, 2=S, 4=W, 8=E) ?
 	/* 0x45 */ u8 unk45;
-	/* 0x46 */ u8 unk46;
-	/* 0x47 */ u8 unk47;
+	union {
+		struct {
+			/* 0x46 */ u8 unk46;
+			/* 0x47 */ u8 unk47;
+		};
+		/* 0x46 */ u16 pathFlags;
+	};
 	/* 0x48 */ u8 unk48;
 	/* 0x49 */ u8 pad49[3];
 	/* 0x4C */ f32 unk4C; // X postion as float
@@ -1091,46 +1164,46 @@ typedef struct {
 typedef struct {s16 x; s16 z;} Vec2_S16;
 
 typedef enum AlienFlags {
-	ALIEN_FLAG_UNK1 = 1, // walker slot index (bit 1)?
+	ALIEN_FLAG_UNK1 = 1, // AI - the low three bits together are the walker slot index 0-7, meaningful while UNKK is set (read)
 	ALIEN_FLAG_UNK2 = 2, // walker slot index (bit 2)?
 	ALIEN_FLAG_UNK3 = 4, // walker slot index (bit 3)?
-	ALIEN_FLAG_UNK4 = 8,
-	ALIEN_FLAG_UNK5 = 0x10, // close-range attack / attack-timer active
+	ALIEN_FLAG_UNK4 = 8, // AI - no use found in the C sources
+	ALIEN_FLAG_UNK5 = 0x10, // AI - an attack countdown is running and the alien does not turn toward its desired heading; cleared when the countdown reaches 0 (read)
 	ALIEN_FLAG_TARGET_OBJ = 0x20,
 	ALIEN_FLAG_AWAY = 0x40, // in motion toward/away from a target (engagement)?
 	ALIEN_FLAG_TARGET_VEHICLE = 0x80,
 	ALIEN_FLAG_TARGET_PT = 0x100, // Set when targeting a building? targeting a point (pathing waypoint)?
-	ALIEN_FLAG_UNKA = 0x200, // walker/simple body (uses leg-walker, throttled updates)
-	ALIEN_FLAG_UNKB = 0x400, // active object has a physical body / participates in updates
-	ALIEN_FLAG_UNKC = 0x800, // approaching the target
-	ALIEN_FLAG_UNKD = 0x1000, // has a movement/attack target
-	ALIEN_FLAG_UNKE = 0x2000, // is attacking. Harvester uses this for isSubDrone #1 alive?
-	ALIEN_FLAG_UNKF = 0x4000, // timed attack/dive state. Harvester uses this for isSubDrone #2 alive?
-	ALIEN_FLAG_UNKG = 0x8000, // attacking / firing (specific attack anim). Processor=use skeleton model? Harvester uses this for isSubDrone #3 alive?
-	ALIEN_FLAG_UNKH = 0x10000, // In attach range of target. Harvester uses this for isSubDrone #4 alive?
-	ALIEN_FLAG_UNKI = 0x20000,
-	ALIEN_FLAG_UNKJ = 0x40000, // Knocked back. Harvester uses to block drone spawn?
-	ALIEN_FLAG_UNKK = 0x80000, // has walker body, see bits 0-2. Harvester uses for drone spawn is in progress.
-	ALIEN_FLAG_UNKL = 0x100000, // is alive / active
-	ALIEN_FLAG_UNKM = 0x200000, // enraged / alerted (low-HP berserk) ?
+	ALIEN_FLAG_UNKA = 0x200, // AI - just added to the active list: cleared on its first update, which runs on a frame divisible by 4 (read)
+	ALIEN_FLAG_UNKB = 0x400, // AI - in the active-object list D_8014D510 (at most 0x40): set when the alien is added, cleared when it is removed (read)
+	ALIEN_FLAG_UNKC = 0x800, // AI - circling: the heading code steers perpendicular to the direction to the target, with UNKH picking the side (read)
+	ALIEN_FLAG_UNKD = 0x1000, // AI - an action in progress that differs by alien type, e.g. a hop, a scripted attack animation or heading back to a parent; set with UNKL when a Processor is killed and cleared about 2.4 to 3.4 s later (measured)
+	ALIEN_FLAG_UNKE = 0x2000, // AI - an attack in progress for the Siberia, Java and Greece monsters; armed to explode for the flea alien, holding a captured human for the HCU; set on a killed Processor about 2.4 to 3.4 s after the kill (measured)
+	ALIEN_FLAG_UNKF = 0x4000, // AI - timed state of the Siberia charger; zombie or down for humans, docked at a Harvester for the HCU (read)
+	ALIEN_FLAG_UNKG = 0x8000, // AI - in most monsters a scripted animation is running, cleared when its keyframe table ends (func_800A3D00_B2CB0); aimed at the target on a Java turret child; the Processor uses it to select its skeleton model, and it is set about 4.8 to 6.2 s after a Processor is killed (measured)
+	ALIEN_FLAG_UNKH = 0x10000, // AI - in the generic heading code it picks the side of the UNKC circling; several bosses reuse it for unrelated state (read)
+	ALIEN_FLAG_UNKI = 0x20000, // AI - a follower slot: the alien target point is offset by its slot (unk27) so followers of one target spread out, and unk38 is the target; read from the code
+	ALIEN_FLAG_UNKJ = 0x40000, // AI - the facing (unk6) does not follow the travel heading: set for knockback and circling, and permanently for types with type flag 0x2000 (read)
+	ALIEN_FLAG_UNKK = 0x80000, // AI - has a leg-walker slot, whose index is in bits 0-2: set at spawn, cleared when the slot is released (read)
+	ALIEN_FLAG_UNKL = 0x100000, // AI - dead: set by the kill routine func_80088760_97710, which returns early if it is already set, and read as destroyed by script opcode 0x9B; the hit points do not change with it (measured: set within 20 to 140 ms of the kill cheat in six aliens of three types, hit points unchanged)
+	ALIEN_FLAG_DESPAWNING = 0x200000, // AI - a removal countdown of about 2 seconds is running (func_80087AAC_96A5C); the alien is then removed and drops no item (read)
 	ALIEN_FLAG_INVINCIBLE = 0x400000,
 	ALIEN_FLAG_W = 0x800000,
 	ALIEN_FLAG_X = 0x1000000, // Is boss/special? Disables alien/alien collision?
 	ALIEN_FLAG_Y = 0x2000000, // Has a target building?
 	ALIEN_FLAG_Z = 0x4000000, // Left/right side leg, flyer aim point flip?
 	ALIEN_FLAG_PLAYER = 0x8000000, // Player detected / in range
-	ALIEN_FLAG_UNKN = 0x10000000, // is on-screen / in camera frustum
-	ALIEN_FLAG_UNKO = 0x20000000, // externally-positioned / special movement state ?
+	ALIEN_FLAG_IN_VIEW = 0x10000000, // AI - on screen: set or cleared each frame by the render visibility test (read)
+	ALIEN_FLAG_UNKO = 0x20000000, // AI - the alien's height is not snapped to the terrain: used for teleports and underground states (read)
 	ALIEN_FLAG_FALL = 0x40000000, // Falling / in air
-	ALIEN_FLAG_UNKP = 0x80000000 // was just hit / damage flash
+	ALIEN_FLAG_UNKP = 0x80000000 // AI - hit this frame: set by the damage routine and cleared for every alien after drawing, so it lasts one frame (read)
 } AlienFlags;
 
 typedef struct {
 	  union {
 	struct {
-	/* 0x00 */ s16 unk0; // X position
-	/* 0x02 */ s16 unk2; // Y position
-	/* 0x04 */ s16 unk4; // Z position
+	/* 0x00 */ s16 unk0; // AI - X position in quarter units, world X times 4 (measured: raw -24704 for a world X of -6176; a vehicle's s16 position is in world units)
+	/* 0x02 */ s16 unk2; // AI - Y position; not simply the world Y times 4 (measured: a Processor on ground at world Y about 608 reads raw 1120)
+	/* 0x04 */ s16 unk4; // AI - Z position in quarter units (measured: raw -1664 for a world Z of -416)
 	/* 0x06 */ s16 unk6; // X orientation
 		};
 	u8 alienIds[8];
@@ -1154,7 +1227,13 @@ typedef struct {
 	};
 	/* 0x14 */ s16 unk14; // target x coord
 	/* 0x16 */ s16 unk16; // target y coord
-	/* 0x18 */ s16 unk18; // target z coord
+	union {
+		/* 0x18 */ s16 unk18; // target z coord
+		struct {
+			/* 0x18 */ u8 unk18Byte;
+			/* 0x19 */ u8 unk19Byte;
+		};
+	};
 	/* 0x1A */ u8 typeIndex; // Types are the same every level? e.g. 0x19 is harvester, 0x1B is Boss
 	/* 0x1B */ u8 unk1B; // Stage this enemy is considered active part of (0 = stage 1; 1 = stage 2; etc)
 	/* 0x1C */ s16 hitPoints;
@@ -1366,16 +1445,16 @@ typedef struct {
 } AlienWaveInstance; /* size = 0x14 */
 
 typedef struct {
-	/* 0x00 */ f32 unk0;
+	/* 0x00 */ f32 unk0; // AI - eyeX: the camera's eye X in world units, Y at +0x4 and Z at +0x8 (measured)
 	/* 0x04 */ f32 unk4;
 	/* 0x08 */ f32 unk8;
-	/* 0x0C */ f32 unkC;
+	/* 0x0C */ f32 unkC; // AI - targetX: X of the point the camera looks at, Y at +0x10 and Z at +0x14 (measured)
 	/* 0x10 */ f32 unk10;
 	/* 0x14 */ f32 unk14;
-	/* 0x18 */ s16 unk18;
-	/* 0x1A */ s16 unk1A;
-	/* 0x1C */ s16 unk1C;
-	/* 0x1E */ u16 unk1E;
+	/* 0x18 */ s16 unk18; // AI - targetXInt: the target X truncated to an integer, stored by func_80134CCC_143C7C (read)
+	/* 0x1A */ s16 unk1A; // AI - targetZInt: the target Z truncated to an integer (read)
+	/* 0x1C */ s16 unk1C; // AI - radius: the orbit radius, copied from Unk80160080.unk4E (read)
+	/* 0x1E */ u16 unk1E; // AI - pitch: copied from Unk80160080.unk4A (read)
 	/* 0x20 */ s16 unk20;
 	/* 0x22 */ u8 pad22[0xE];
 	/* 0x30 */ s32 unk30;
@@ -1507,25 +1586,30 @@ typedef struct {
 	/* 0x60 */ u8 unk60;
 	/* 0x61 */ u8 unk61; // Max fuel (/ 0x100) ?
 	/* 0x62 */ u8 unk62;
-	/* 0x63 */ u8 pad63[0x7];
+	/* 0x63 */ u8 unk63;
+	/* 0x64 */ u8 unk64;
+	/* 0x65 */ u8 pad65;
+	/* 0x66 */ s16 unk66;
+	/* 0x68 */ u8 pad68[2];
 	/* 0x6A */ s16 unk6A;
 	/* 0x6C */ u8 pad6C[0x4];
 } VehicleType; /* size = 0x70 */
 
 typedef struct {
-	/* 0x00 */ s16 unk0;
+	/* 0x00 */ s16 soundId;
 	/* 0x02 */ s16 unk2;
 	/* 0x04 */ u8 pad04[4];
-	/* 0x08 */ f32 unk8;
-	/* 0x0C */ f32 unkC;
+	/* 0x08 */ f32 minPitch;
+	/* 0x0C */ f32 maxPitch;
 	/* 0x10 */ u8 pad10[4];
-	/* 0x14 */ f32 unk14;
-} WeaponLevelSpec; /* size = 0x18 */
+	/* 0x14 */ f32 pitchFactor;
+} VehicleAudioSpec; /* size = 0x18 */
 
 typedef struct {
 	/* 0x00 */ s16 unk0;
 	/* 0x02 */ s16 unk2;
-	/* 0x04 */ u8 pad04[4];
+	/* 0x04 */ s16 unk4;
+	/* 0x06 */ s16 unk6;
 	/* 0x08 */ s16 unk8;
 } WeaponSpecEntry; /* size = 0xA */
 
@@ -1550,6 +1634,7 @@ typedef struct {
             };
 		};
 		/* 0x08 */ u32 unk8;
+		struct { u8 padState[2]; u16 stateAndRotation; };
 		struct { u32 statusFlags : 20; u32 lowFlags : 12; };
 	};
 	/* 0x0C */ u8 unkC;
@@ -1571,12 +1656,27 @@ typedef struct {
 	/* 0x17 */ u8 unk17;
 } BuildingInstance; /* size = 0x18 */
 
+typedef struct {
+	u32 unk0;
+	s16 unk4;
+	s16 unk6;
+	s16 unk8;
+	s16 unkA;
+} BuildingCollisionVolume;
+
+typedef struct {
+	s16 values[16];
+} TerrainCollisionRow;
+
 // 0x00 xxyyyyyy yyyyyy = Model
 // 0x04 xxyyyyyy yyyyyy = Damaged model
 // 0x10 xxyyzzaa yy = Collision data
 // 0x18 xxyyzzaa yy = Max health aa = Detail props(00 = Windmill 01 = flag 02 = Fountain effect 04 = Black oblong 05 = Statue's hand 06 = Grass oblong
 typedef struct {
-	/* 0x00 */ u8 pad0[0x10];
+	union {
+		u8 pad0[0x10];
+		struct { void *model; u8 padModel[0xC]; };
+	};
 	/* 0x10 */ s16 unk10;
 	/* 0x12 */ s16 unk12;
 	/* 0x14 */ s16 unk14;
@@ -1600,6 +1700,9 @@ typedef struct {
 	/* 0x00 */ f32 unk0;
 	/* 0x04 */ f32 unk4;
 	/* 0x08 */ f32 unk8;
+	union {
+		f32 motion[4];
+		struct {
 	/* 0x0C */ f32 unkC;
 	union {
 		/* 0x10 */ f32 unk10;
@@ -1615,6 +1718,8 @@ typedef struct {
 	union {
 		/* 0x18 */ s32 unk18;
 		/* 0x18 */ f32 unk18F32;
+	};
+		};
 	};
 	union {
 		struct {
@@ -1637,24 +1742,43 @@ typedef struct {
 } Projectile; /* size = 0x30 */
 
 typedef struct {
-	/* 0x00 */ s16 curX;
-	/* 0x02 */ s16 posX[4];
-	/* 0x0A */ s16 curY;
-	/* 0x0C */ s16 posY[4];
-	/* 0x14 */ s16 curZ;
-	/* 0x16 */ s16 posZ[3];
 	union {
 		struct {
-			/* 0x1C */ s16 posZ3;
+			/* 0x00 */ s16 curX;
+			/* 0x02 */ s16 posX[4];
+			/* 0x0A */ s16 curY;
+			/* 0x0C */ s16 posY[4];
+			/* 0x14 */ s16 curZ;
+			/* 0x16 */ s16 posZ[3];
 			union {
-				/* 0x1E */ u16 unk1E;
 				struct {
-					/* 0x1E */ u8 pad1E;
-					/* 0x1F */ u8 unk1F; /* bitfield: bit 0 = ?, bit 1 = in-use */
+					/* 0x1C */ s16 posZ3;
+					union {
+						/* 0x1E */ u16 unk1E;
+						struct {
+							u16 trailCount : 14;
+							u16 trailState : 2;
+						};
+						struct {
+							/* 0x1E */ u8 pad1E;
+							/* 0x1F */ u8 unk1F;
+						};
+					};
+				};
+				/* 0x1C */ s32 unk1C;
+				struct {
+					u32 trailPad : 30;
+					u32 trailActive : 1;
+					u32 trailEnded : 1;
 				};
 			};
 		};
-		/* 0x1C */ s32 unk1C;
+		struct {
+			/* 0x00 */ s16 historyX[5];
+			/* 0x0A */ s16 historyY[5];
+			/* 0x14 */ s16 historyZ[5];
+			/* 0x1E */ u16 historyFlags;
+		};
 	};
 	/* 0x20 */ void *unk20; // Owning Projectile pointer
 } Unk8015F790; /* size = 0x24 */
@@ -1733,12 +1857,26 @@ typedef struct {
 } SaveData;
 
 typedef struct {
+	union {
+		s16 position[3];
+		struct {
 	/* 0x00 */ s16 unk0;
 	/* 0x02 */ s16 unk2;
 	/* 0x04 */ s16 unk4;
+		};
+	};
 	/* 0x06 */ u8 pad6[0x2];
 	/* 0x08 */ s32 unk8;
-	/* 0x0C */ s32 unkC;
+	union {
+		/* 0x0C */ s32 unkC;
+		AlienInstance *alien;
+		VehicleInstance *vehicle;
+		EntityInstance *entity;
+		struct {
+			s16 objectHigh;
+			s16 objectIndex;
+		};
+	};
 	/* 0x10 */ u8 unk10;
 	/* 0x11 */ u8 pad11[0x3];
 } Unk8015F9D0; /* size = 0x14 */
@@ -1861,7 +1999,13 @@ typedef struct {
 } InputStruct_8012B150; /* size = 0x06 */
 
 typedef struct {
-	/* 0x00 */ char pad[0x18];
+	union {
+		/* 0x00 */ char pad[0x18];
+		struct {
+			Unk8015F9D0 hit;
+			u8 pad14[4];
+		};
+	};
 	/* 0x18 */ s32 unk18;
 	/* 0x1C */ s32 unk1C;
 	/* 0x20 */ s32 unk20;
@@ -1891,7 +2035,13 @@ typedef struct {
 
 typedef struct {
 	/* 0x00 */ s16 type;      /* 0 = free, 1 = laser, 2 = laser type 2 */
-	/* 0x02 */ s16 timer;     /* remaining lifetime in frames */
+	union {
+		/* 0x02 */ s16 timer;     /* remaining lifetime in frames */
+		struct {
+			u8 timerHigh;
+			u8 timerLow;
+		};
+	};
 	/* 0x04 */ s16 x1;        /* start point */
 	/* 0x06 */ s16 y1;
 	union {
@@ -2009,12 +2159,25 @@ typedef struct {
 	/* 0x00 */ s16 unk0;
 	/* 0x02 */ s16 unk2;
 	/* 0x04 */ s16 unk4;
-	/* 0x06 */ u8 pad6[4];
+	/* 0x06 */ u8 color[3];
+	/* 0x09 */ u8 pad9;
 	/* 0x0A */ s16 unkA;
 	/* 0x0C */ s16 unkC;
 	/* 0x0E */ s16 unkE;
 	/* 0x10 */ u8 unk10;
 } Unk8008C7E4Sub; /* size = 0x12 */
+
+typedef struct {
+	/* 0x00 */ u16 x;
+	/* 0x02 */ u16 y;
+	/* 0x04 */ u16 z;
+	/* 0x06 */ u8 color[3];
+	/* 0x09 */ u8 pad9;
+	/* 0x0A */ s16 velocityX;
+	/* 0x0C */ s16 velocityY;
+	/* 0x0E */ s16 velocityZ;
+	/* 0x10 */ u8 life;
+} FrontendLineParticle; /* size = 0x12 */
 
 typedef struct {
 	/* 0x00 */ u8 pad0[0x8];
@@ -2086,7 +2249,7 @@ typedef struct {
 typedef struct {
 	/* 0x00 */ u8 unk0;
 	/* 0x01 */ u8 unk1;
-	/* 0x02 */ u8 pad2[2];
+	/* 0x02 */ s16 unk2;
 	/* 0x04 */ u8 unk4;
 	/* 0x05 */ u8 pad5;
 	/* 0x06 */ s16 unk6;
@@ -2107,6 +2270,22 @@ typedef struct {
 } Unk800AA998Entry; /* size = 0x10 */
 
 typedef struct {
+	s8 unk0;
+	s8 unk1;
+	s8 unk2;
+	s8 unk3;
+	s8 unk4;
+	s8 unk5;
+	union {
+		s8 values[2];
+		struct {
+			s8 width;
+			s8 height;
+		} size;
+	} dimensions;
+} Unk800AA694Entry; /* size = 0x08 */
+
+typedef struct {
 	/* 0x00 */ s16 unk0;
 	/* 0x02 */ s16 unk2;
 	/* 0x04 */ s16 unk4;
@@ -2124,6 +2303,20 @@ typedef struct {
 	/* 0x12 */ s8 unk12;
 	/* 0x13 */ u8 unk13;
 } Unk800E1980; /* size = 0x14 */
+
+typedef struct {
+	/* 0x00 */ s16 unk0;
+	/* 0x02 */ s16 unk2;
+	/* 0x04 */ s16 unk4;
+	/* 0x06 */ s8 unk6;
+	/* 0x07 */ s8 unk7;
+	/* 0x08 */ s8 unk8;
+	/* 0x09 */ u8 unk9;
+	/* 0x0A */ u8 unkA;
+	/* 0x0B */ u8 unkB;
+	/* 0x0C */ u8 unkC;
+	/* 0x0D */ u8 unkD;
+} Unk80154318Sub;
 
 typedef struct {
 	/* 0x00 */ u8 unk0;
@@ -2146,13 +2339,101 @@ typedef struct {
 } Unk800DE840; /* size = 0x1C */
 
 typedef struct {
-	/* 0x00 */ u8 pad0[0x60];
-	/* 0x60 */ u8 unk60;
-	/* 0x61 */ u8 unk61;
-	/* 0x62 */ u8 unk62;
-	/* 0x63 */ u8 unk63;
-	/* 0x64 */ u8 unk64;
-	/* 0x65 */ u8 unk65;
+	s16 position[3];
+	u8 primitive[3];
+	u8 environment[3];
+} FrontendBillboardColors;
+
+typedef struct {
+	s16 position[3];
+	u8 primitiveR;
+	u8 primitiveG;
+	u8 primitiveB;
+	u8 environmentR;
+	u8 environmentG;
+	u8 environmentB;
+	u8 age;
+	u8 tail[7];
+} FrontendInterpolatedParticleState; /* size = 0x14 */
+
+typedef struct {
+	u8 colors[6];
+	u8 textureFrame;
+	u8 pad7;
+	u8 rotation;
+	u8 alpha;
+	u8 environmentAlpha;
+	u8 rate;
+	u8 tail[8];
+} FrontendInterpolatedParticleMotion; /* size = 0x14 */
+
+typedef struct {
+	u16 size;
+	u8 scale[3];
+	u8 velocity[3];
+	u8 mode;
+	u8 tail[11];
+} FrontendInterpolatedParticleShape; /* size = 0x14 */
+
+typedef struct {
+	u8 flags[2];
+	s16 scale;
+	s16 next;
+	s16 previous;
+	s16 position[3];
+	u16 delay;
+	u8 unused10;
+	u8 alpha;
+	u8 tail[0xA];
+} FrontendBillboardParticle; /* size = 0x1C */
+
+typedef struct {
+    u8 flags[2];
+    s16 size;
+    s16 next;
+    s16 previous;
+    s16 position[3];
+    u8 color[3];
+    u8 age;
+    u8 opacity;
+    u8 growth;
+    u8 pad14[8];
+} FrontendGroundParticle; /* size = 0x1C */
+
+typedef struct {
+	s16 position[3];
+	u8 color[3];
+	u8 alpha;
+	u8 age;
+	u8 padB[9];
+} FrontendChildParticleState; /* size = 0x14 */
+
+typedef struct {
+	s16 position[3];
+	u8 color[3];
+	u8 childEffect;
+	u8 frame;
+	u8 flags;
+	u8 tail[8];
+} FrontendSolidParticleState; /* size = 0x14 */
+
+typedef struct {
+	s8 velocity[3];
+	u8 rotation[3];
+	s8 angularVelocity[3];
+	u8 tail[11];
+} FrontendSolidParticleMotion; /* size = 0x14 */
+
+typedef struct {
+	u32 displayList;
+	u8 tail[16];
+} FrontendSolidParticleModel; /* size = 0x14 */
+
+typedef struct {
+	/* 0x00 */ AAA70Unk8014F618Head head;
+	/* 0x30 */ Vec3f positions[4];
+	/* 0x60 */ u16 unk60;
+	/* 0x62 */ u8 textureIndices[4];
 	/* 0x66 */ u8 unk66;
 	/* 0x67 */ u8 unk67;
 	/* 0x68 */ u8 unk68;
@@ -2189,22 +2470,49 @@ typedef struct {
 	/* 0x07 */ s8 pad7;
 } Unk800B753CEntry; /* size = 0x08 */
 
+typedef Unk800311A0 Unk80052B40; /* size = 0x06 */
+
 typedef struct {
-	/* 0x00 */ s16 unk0;
-	/* 0x02 */ s16 unk2;
-	/* 0x04 */ s16 unk4;
-} Unk80052B40; /* size = 0x06 - Often seems to actually be Vtx */
+	/* 0x00 */ Unk80052B40 scale;
+	/* 0x06 */ s16 pad6;
+} TextAnimationScale; /* size = 0x08 */
+
+typedef union {
+	Unk80052B40 position;
+	s32 command[2];
+} MapMarkerScratch; /* size = 0x08 */
+
+typedef union {
+	u8 bytes[0x400];
+	u32 words[0x100];
+} ScannerTexture; /* size = 0x400 */
+
+typedef union {
+	u32 words[9];
+	u16 colors[18];
+} ScannerPalette; /* size = 0x24 */
+
+typedef struct {
+	Unk80052B40 values[3];
+} AlienRenderScales;
 
 typedef struct {
 	/* 0x00 */ u16 unk0;
-	/* 0x02 */ s16 unk2;
-	/* 0x04 */ s16 unk4;
+	/* 0x02 */ union {
+		s16 unk2;
+		u16 unk2Unsigned;
+	};
+	/* 0x04 */ union {
+		s16 unk4;
+		u16 unk4Unsigned;
+	};
 } Unk80052B48; /* size = 0x06 */
 
 typedef struct {
-	/* 0x00 */ u8 unk0[8];
+	/* 0x00 */ u32 displayList;
+	/* 0x04 */ u32 transform;
 	/* 0x08 */ Unk80052B40 unk8;
-	/* 0x0E */ u8 pad0[2];
+	/* 0x0E */ s16 flags;
 } Unk8013FDA8Entry; /* size = 0x10 */
 
 typedef struct {
@@ -2215,42 +2523,67 @@ typedef struct {
 } ShadowPartEntry;
 
 typedef struct {
-	/* 0x00 */ f32 unk0;
-	/* 0x04 */ f32 unk4;
-	/* 0x08 */ f32 unk8;
-	/* 0x0C */ f32 unkC;
-	/* 0x10 */ f32 unk10;
-	/* 0x14 */ f32 unk14;
-	/* 0x18 */ f32 unk18;
-	/* 0x1C */ f32 unk1C;
-	/* 0x20 */ f32 unk20;
-	/* 0x24 */ f32 unk24;
-	/* 0x28 */ f32 unk28;
-	/* 0x2C */ f32 unk2C;
-	/* 0x30 */ f32 unk30;
-	/* 0x34 */ f32 unk34;
-	/* 0x38 */ f32 unk38;
+	union {
+		struct {
+			/* 0x00 */ f32 unk0;
+			/* 0x04 */ f32 unk4;
+			/* 0x08 */ f32 unk8;
+		};
+		Vec3f position;
+	};
+	union {
+		struct {
+			/* 0x0C */ f32 unkC;
+			/* 0x10 */ f32 unk10;
+			/* 0x14 */ f32 unk14;
+		};
+		Vec3f lookAt;
+	};
+	union {
+		struct {
+			/* 0x18 */ f32 unk18;
+			/* 0x1C */ f32 unk1C;
+			/* 0x20 */ f32 unk20;
+		};
+		Vec3f up;
+	};
+	union {
+		struct {
+			/* 0x24 */ f32 unk24;
+			/* 0x28 */ f32 unk28;
+			/* 0x2C */ f32 unk2C;
+		};
+		Vec3f desiredLookAt;
+	};
+	union {
+		struct {
+			/* 0x30 */ f32 unk30;
+			/* 0x34 */ f32 unk34;
+			/* 0x38 */ f32 unk38;
+		};
+		Vec3f vehiclePosition;
+	};
 	/* 0x3C */ f32 unk3C;
 	/* 0x40 */ f32 unk40;
 	/* 0x44 */ f32 unk44;
-	/* 0x48 */ s16 unk48;
-	/* 0x4A */ s16 unk4A;
+	/* 0x48 */ s16 unk48; // AI - yaw: the camera's current yaw, eased toward unk50 every frame (measured)
+	/* 0x4A */ s16 unk4A; // AI - pitch: the camera's current pitch (measured)
 	/* 0x4C */ s16 unk4C;
-	/* 0x4E */ s16 unk4E;
-	/* 0x50 */ s16 unk50;
-	/* 0x52 */ s16 unk52;
+	/* 0x4E */ s16 unk4E; // AI - radius: the orbit radius, 300 at the game's own distance (measured)
+	/* 0x50 */ s16 unk50; // AI - yawTarget: the yaw the camera is heading for; func_80133F28_142ED8 eases unk48 toward it (read)
+	/* 0x52 */ s16 unk52; // AI - pitchTarget: eased toward by func_80134D44_143CF4 (read)
 	/* 0x54 */ s16 unk54;
-	/* 0x56 */ s16 unk56;
+	/* 0x56 */ s16 unk56; // AI - radiusTarget: the radius being eased toward (read)
 	/* 0x58 */ s16 unk58;
 	/* 0x5A */ s16 unk5A;
 	/* 0x5C */ s16 unk5C;
 	/* 0x5E */ s16 unk5E;
 	/* 0x60 */ s16 unk60;
-	/* 0x62 */ u8 pad62[0x2];
+	/* 0x62 */ union { s16 unk62; u8 pad62[0x2]; };
 	/* 0x64 */ s16 unk64;
-	/* 0x66 */ u8 pad66[0x2];
+	/* 0x66 */ union { s16 unk66; u8 pad66[0x2]; };
 	/* 0x68 */ s32 unk68;
-	/* 0x6C */ u8 unk6C;
+	/* 0x6C */ u8 unk6C; // AI - nearFarMode: 1 or 2, flipped by C-UP in func_801358E8_144898 (read)
 } Unk80160080; /* size = 0x70 */
 
 typedef struct {
@@ -2474,7 +2807,15 @@ typedef struct {
 	/* 0x01 */ s8 sizeStep;
 	/* 0x02 */ s8 heightStep;
 	/* 0x03 */ s8 fadeStep;
-	/* 0x04 */ u8 pad4[4];
+	/* 0x04 */ s8 drawMode;
+	/* 0x05 */ s8 format;
+	/* 0x06 */ union {
+		s8 values[2];
+		struct {
+			s8 width;
+			s8 height;
+		} size;
+	} dimensions;
 } EffectParticleConfig; /* size = 0x08 */
 
 typedef struct {
@@ -2532,7 +2873,10 @@ typedef struct {
 } EffectCallbackState;
 
 typedef struct {
-	/* 0x00 */ s16 angle;
+	union {
+		/* 0x00 */ s16 angle;
+		/* 0x00 */ u16 age;
+	};
 	/* 0x02 */ u8 color[3];
 	/* 0x05 */ u8 pad5[7];
 } SpinnerParentState;
@@ -2558,10 +2902,10 @@ typedef union {
 		u8 highlight[3];
 	} visual;
 	struct {
-		s16 height;
-		s16 width;
+		u16 life;
+		s16 sizeDelta;
 		u8 phase;
-		u8 step;
+		u8 growthFrames;
 		u8 pad6[6];
 	} control;
 } EffectFirePayload; /* size = 0x0C */
@@ -2591,6 +2935,39 @@ typedef struct {
 } TrailParticleState; /* size = 0x0C */
 
 typedef struct {
+	/* 0x00 */ s16 position[3];
+	/* 0x06 */ u8 color[3];
+	/* 0x09 */ u8 opacity;
+	/* 0x0A */ s8 velocity[3];
+	/* 0x0D */ u8 bounced;
+} JetStreamParticleState; /* size = 0x0E */
+
+typedef struct {
+	u8 flags[2];
+	u16 size;
+	s16 next;
+	s16 previous;
+	JetStreamParticleState particle;
+	u8 pad16[6];
+} FrontendJetStreamNode; /* size = 0x1C */
+
+typedef struct {
+	SpurtVisualState visual;
+	u8 mode;
+	u8 padD;
+} FrontendSpurtVisualState; /* size = 0x0E */
+
+typedef struct {
+	s8 velocity[3];
+	u8 size;
+	u8 spread;
+	u8 remaining;
+	u16 delay;
+	u8 alpha;
+	u8 pad9[3];
+} FrontendSpurtEmitterState; /* size = 0x0C */
+
+typedef struct {
     s16 position[3];
     u8 color[3];
     u8 pad9;
@@ -2603,8 +2980,73 @@ typedef struct {
 	/* 0x06 */ u8 color[3];
 	/* 0x09 */ u8 opacity;
 	/* 0x0A */ u8 kind;
-	/* 0x0B */ u8 padB;
+	/* 0x0B */ u8 childEffect;
 } SmokePuffState; /* size = 0x0C */
+
+typedef struct {
+	s16 position[3];
+	u8 red;
+	u8 green;
+	u8 blue;
+	u8 opacity;
+	u8 padA[2];
+	s32 age;
+	u8 flags;
+	u8 pad11[3];
+} AnimatedFlareState; /* size = 0x14 */
+
+typedef struct {
+	union {
+		u16 size;
+		s16 position[3];
+		u8 bytes[14];
+	};
+} EffectInterpolationState;
+
+typedef struct {
+	union {
+		s16 position[3];
+		Vec3s positionVector;
+	};
+	u8 opacity;
+	u8 pad7[3];
+	u8 paletteIndex;
+	u8 padB;
+} RingVisualState;
+
+typedef struct {
+	s16 width;
+	s16 height;
+	u8 textureSlices[8];
+} RingEmitterState;
+
+typedef union {
+	u8 bytes[0x1E4];
+	u8 colors[3][8];
+} RingPaletteTable;
+
+typedef struct {
+	Vec3s position;
+	Vec3s velocity;
+} FallingRibbonParticleState; /* size = 0x0C */
+
+typedef struct {
+	union {
+		s16 position[3];
+		Vec3s positionVector;
+	};
+	union {
+		s16 previousPosition[3];
+		Vec3s previousPositionVector;
+	};
+} EffectPositionPair;
+
+typedef struct {
+	Unk80052B40 position;
+	u8 unk6;
+	u8 flags;
+	u8 pad8[4];
+} EffectLightningTrailState;
 
 typedef struct {
 	/* 0x00 */ u8 unk0;
@@ -2613,43 +3055,56 @@ typedef struct {
 	/* 0x04 */ s16 unk4;
 	/* 0x06 */ s16 unk6;
 	union {
-		/* 0x08 */ Unk80052B40 spatialVectors[2];
-		/* 0x08 */ Gfx *displayList;
-		/* 0x08 */ Unk80052B40 positionVector;
-		/* 0x08 */ SmokePuffState smokePuff;
-		/* 0x08 */ EffectFirePayload firePayload;
-		/* 0x08 */ TrailParticleState trailParticle;
-		/* 0x08 */ SparkEmitterState sparkEmitter;
-		/* 0x08 */ SpurtVisualState spurtVisual;
-		/* 0x08 */ SpurtEmitterState spurtEmitter;
-		/* 0x08 */ EffectCallbackState callbackState;
-		/* 0x08 */ SpinnerParentState spinnerState;
-		/* 0x08 */ SpinnerMotionState spinnerMotion;
+		EffectInterpolationState interpolation;
+		AnimatedFlareState animatedFlare;
+		FallingRibbonParticleState fallingRibbon;
+		Unk80154318Sub ribbonState;
+		JetStreamParticleState jetStreamParticle;
 		struct {
-			/* 0x08 */ s16 unk8;
-			/* 0x0A */ s16 unkA;
-			/* 0x0C */ s16 unkC;
-			/* 0x0E */ u8 unkE;
-			/* 0x0F */ u8 unkF;
-			/* 0x10 */ u8 unk10;
-			/* 0x11 */ u8 unk11;
-			/* 0x12 */ s16 unk12;
+			union {
+				/* 0x08 */ Unk80052B40 spatialVectors[2];
+				/* 0x08 */ Gfx *displayList;
+				/* 0x08 */ Unk80052B40 positionVector;
+				/* 0x08 */ SmokePuffState smokePuff;
+				/* 0x08 */ EffectFirePayload firePayload;
+				/* 0x08 */ TrailParticleState trailParticle;
+				/* 0x08 */ SparkEmitterState sparkEmitter;
+				/* 0x08 */ SpurtVisualState spurtVisual;
+				/* 0x08 */ SpurtEmitterState spurtEmitter;
+				/* 0x08 */ EffectCallbackState callbackState;
+				/* 0x08 */ SpinnerParentState spinnerState;
+				/* 0x08 */ SpinnerMotionState spinnerMotion;
+				/* 0x08 */ RingVisualState ringVisual;
+				/* 0x08 */ RingEmitterState ringEmitter;
+				struct {
+					/* 0x08 */ s16 unk8;
+					/* 0x0A */ s16 unkA;
+					/* 0x0C */ s16 unkC;
+					/* 0x0E */ u8 unkE;
+					/* 0x0F */ u8 unkF;
+					/* 0x10 */ u8 unk10;
+					/* 0x11 */ u8 unk11;
+					/* 0x12 */ s16 unk12;
+				};
+				struct {
+					/* 0x08 */ s16 position[3];
+					/* 0x0E */ s16 previousPosition[3];
+				};
+				/* 0x08 */ s16 coordinates[6];
+				/* 0x08 */ EffectPositionPair positionPair;
+				/* 0x08 */ EffectLightningTrailState lightningTrail;
+				/* 0x08 */ u8 payload[12];
+			};
+			union {
+				/* 0x14 */ s16 radialRadius;
+				struct {
+					/* 0x14 */ u8 unk14;
+					/* 0x15 */ u8 unk15;
+				};
+			};
+			/* 0x16 */ u8 pad16[6];
 		};
-		struct {
-			/* 0x08 */ s16 position[3];
-			/* 0x0E */ s16 previousPosition[3];
-		};
-		/* 0x08 */ s16 coordinates[6];
-		/* 0x08 */ u8 payload[12];
 	};
-	union {
-		/* 0x14 */ s16 radialRadius;
-		struct {
-			/* 0x14 */ u8 unk14;
-			/* 0x15 */ u8 unk15;
-		};
-	};
-	/* 0x16 */ u8 pad16[6];
 } Unk80154318Entry; /* stride = 0x1C */
 
 typedef struct {
@@ -2682,6 +3137,26 @@ typedef struct {
 } FloatingNumberState; /* size = 0x0E */
 
 typedef struct {
+	/* 0x00 */ s16 x;
+	/* 0x02 */ s16 y;
+	/* 0x04 */ s16 z;
+	/* 0x06 */ u8 color[3];
+	/* 0x09 */ u8 height;
+	/* 0x0A */ u8 frame;
+	/* 0x0B */ u8 kind;
+} BubbleParticleState; /* size = 0x0C */
+
+typedef struct {
+	/* 0x00 */ s16 x;
+	/* 0x02 */ s16 y;
+	/* 0x04 */ s16 z;
+	/* 0x06 */ u8 color[3];
+	/* 0x09 */ u8 topAlpha;
+	/* 0x0A */ u8 bottomAlpha;
+	/* 0x0B */ s8 phase;
+} EffectStripState; /* size = 0x0C */
+
+typedef struct {
 	s16 x;
 	s16 y;
 	s16 z;
@@ -2694,19 +3169,7 @@ typedef struct {
 	u8 lifetime;
 } EffectSparkState; /* size = 0x0E */
 
-typedef struct {
-	/* 0x00 */ s16 unk0;
-	/* 0x02 */ s16 unk2;
-	/* 0x04 */ s16 unk4;
-	/* 0x06 */ s8 unk6;
-	/* 0x07 */ s8 unk7;
-	/* 0x08 */ s8 unk8;
-	/* 0x09 */ u8 unk9;
-	/* 0x0A */ u8 unkA;
-	/* 0x0B */ u8 unkB;
-	/* 0x0C */ u8 unkC;
-	/* 0x0D */ u8 unkD;
-} Unk80154318Sub;
+
 
 typedef struct {
 	/* 0x00 */ u8 unk0; // type
@@ -2755,12 +3218,17 @@ typedef struct {
 	/* 0x06 */ s16 unk6;
 	/* 0x08 */ union { s16 unk8; u16 angle; };
 	/* 0x0A */ s16 unkA;
-	/* 0x0C */ s16 unkC;
-	/* 0x0E */ union {
-		s16 scaleY;
-		struct { u8 unkE; u8 padF; };
+	union {
+		/* 0x0C */ Unk80052B40 modelScale;
+		struct {
+			/* 0x0C */ s16 unkC;
+			/* 0x0E */ union {
+				s16 scaleY;
+				struct { u8 unkE; u8 padF; };
+			};
+			/* 0x10 */ s16 unk10;
+		};
 	};
-	/* 0x10 */ s16 unk10;
 	/* 0x12 */ u8 unk12;
 	/* 0x13 */ u8 unk13;
 	/* 0x14 */ u8 unk14;
@@ -2813,13 +3281,20 @@ typedef union {
 		/* 0x22 */ u8 unk22;
 		/* 0x23 */ u8 unk23;
 	};
+	struct {
+		/* 0x00 */ s32 x;
+		/* 0x04 */ s32 z;
+		/* 0x08 */ s32 anchorX;
+		/* 0x0C */ s32 anchorZ;
+	} position;
 	s32 words[9];
 } UnkF9230ShadowLimb; /* size = 0x24 */
 
 typedef struct {
 	/* 0x000 */ UnkF9230ShadowLimb limbs[9];
 	/* 0x144 */ u8 alienIdx;
-	/* 0x145 */ u8 pad145[0x23];
+	/* 0x145 */ u8 pad145[3];
+	/* 0x148 */ LookAt lookAt;
 	/* 0x168 */ u8 unk168;
 	/* 0x169 */ u8 pad169;
 	/* 0x16A */ s16 unk16A;
@@ -2837,6 +3312,18 @@ typedef struct {
 	/* 0x0C */ s16 unkC;
 	/* 0x0E */ s16 unkE;
 } UnkF9230Func800ED55CArg0; /* size = 0x10 */
+
+typedef struct {
+	s32 values[9];
+} AnimationDirectionTable;
+
+typedef struct {
+	f32 values[10];
+} AnimationScaleTable;
+
+typedef struct {
+	u16 values[5];
+} PlayerRenderSettings;
 
 typedef struct {
 	/* 0x00 */ Vec3f pos;
@@ -2875,7 +3362,7 @@ typedef struct {
 } PowerupItem; /* stride = 0x12 */
 
 typedef struct {
-	/* 0x00 */ u8 pad0[0x4];
+	/* 0x00 */ f32 unk0;
 	/* 0x04 */ f32 unk4;
 	/* 0x08 */ s16 unk8;
 	/* 0x0A */ s16 unkA;
@@ -3021,29 +3508,54 @@ typedef struct {
 	s16 y;
 	s16 z;
 	s16 radius;
-	u8 pad8[4];
+	s16 damageScale;
+	u8 padA[2];
 } Unk80147090Entry_8012B26C;
 
 typedef struct {
-	f32 unk0;
-	s16 unk4;
-	s16 unk6;
-	s16 unk8;
-	s16 unkA;
 	union {
-		f32 asFloat;
-		UnkPos16_8012B26C *asPos;
-		s32 asS32;
-	} unkC;
+		f32 motion[4];
+		struct {
+			f32 unk0;
+			s16 unk4;
+			s16 unk6;
+			s16 unk8;
+			s16 unkA;
+			union {
+				f32 asFloat;
+				UnkPos16_8012B26C *asPos;
+				s32 asS32;
+			} unkC;
+		};
+	};
 } UnkProjectileCtrl_8012B26C;
 
+/* Message entries store an unused word before the string pointer. */
 typedef struct {
-	/* 0x00 */ s32 unk0; // Pointer to label string
+	/* 0x00 */ s32 pad;
+	/* 0x04 */ u8 *name;
+} MessageEntry; /* stride = 0x08 */
+
+typedef struct {
+	/* 0x00 */ const char *unk0; // Pointer to label string
 	/* 0x04 */ s32 unk4;
 	/* 0x08 */ s32 unk8;
-	/* 0x0C */ u8 pad0C[0xC];
+	/* 0x0C */ s32 minimum;
+	/* 0x10 */ s32 maximum;
+	/* 0x14 */ s16 shift;
+	/* 0x16 */ u16 pad16;
 	/* 0x18 */ u32 type;
 } DebugPropEntry; /* stride = 0x1C */
+
+typedef union {
+	u8 byte;
+	s8 signedByte;
+	s16 halfword;
+	s32 word;
+	f32 real;
+	s8 bytePair[2];
+	s16 halfwordPair[3];
+} DebugPropertyValue;
 
 typedef struct {
 	/* 0x00 */ u8 pad00[0x8];
@@ -3142,6 +3654,10 @@ typedef struct {
 	union {
 		/* 0x08 */ s32 unk8;
 		struct {
+			s32 weaponFlags : 24;
+			u32 weaponFlagsLow : 8;
+		};
+		struct {
 			/* 0x08 */ u8 pad8;
 			/* 0x09 */ u8 pad9;
 			/* 0x0A */ u8 padA;
@@ -3171,7 +3687,7 @@ typedef struct {
 	/* 0x0C */ s16 unkC;
 	/* 0x0E */ u8 pad0E[2];
 	/* 0x10 */ f32 unk10;
-	/* 0x14 */ u8 pad14[4];
+	/* 0x14 */ union { u8 pad14[4]; s32 modelDisplayList; };
 	/* 0x18 */ s16 unk18;
 	/* 0x1A */ s16 unk1A;
 	/* 0x1C */ s16 unk1C;
@@ -3191,6 +3707,12 @@ typedef struct {
 	/* 0x0E */ u8 padE[2];
 	/* 0x10 */ s32 secondsTaken;
 } SaveSummary; /* size = 0x14 */
+
+typedef struct BhGfxBuffer {
+	/* 0x00000 */ u8 header[0x280];
+	/* 0x00280 */ Gfx displayList[0x1C20];
+	/* 0x0E380 */ u8 remaining[0x14780];
+} BhGfxBuffer; /* size = 0x22B00 */
 
 typedef struct BhGfxTask_s {
 	/* 0x00 */ struct BhGfxTask_s *next;
@@ -3362,19 +3884,21 @@ typedef struct {
 	/* 0x1 */ u8 objectIndex; // entry object index into D_800E66A8 (-> D_800E65EC)
 } InteriorRoomExit; /* size = 0x2 */
 
+// Camera anchor stored in an interior room record.
+typedef struct {
+	/* 0x00 */ u8 cellX;      // world X = (cellX - 0.5) * 96
+	/* 0x01 */ u8 cellZ;      // world Z = (cellZ - 0.5) * 96
+	/* 0x02 */ u8 unk2[4];
+	/* 0x06 */ u8 height;     // world Y = ((height >> 1) & 0x7F) + 50
+	/* 0x07 */ u8 unk7;
+} InteriorRoomAnchor; /* size = 0x8 */
+
 // AI - Building-interior layout record. D_800D6460 holds the current level's interior
 // asset (0xFE00 bytes = 254 records); the live record is
 // D_800D6460 + buildingInteriorToLoadId * sizeof(InteriorRoomData) (pointed to by D_800E65E8).
 typedef struct {
 	/* 0x00 */ u8 unk00[0x28];        // unreferenced by code
-	/* 0x28 */ u8 anchorCellX;        // world X = (v - 0.5) * 96
-	/* 0x29 */ u8 anchorCellZ;        // world Z = (v - 0.5) * 96
-	/* 0x2A */ u8 unk2A;
-	/* 0x2B */ u8 unk2B;
-	/* 0x2C */ u8 unk2C;
-	/* 0x2D */ u8 unk2D;
-	/* 0x2E */ u8 anchorHeight;       // world Y = ((v >> 1) & 0x7F) + 50
-	/* 0x2F */ u8 unk2F;
+	/* 0x28 */ InteriorRoomAnchor anchor;
 	/* 0x30 */ u8 objectType[16];     // bits 0-4 catalogue id, bits 5-6 orientation, bit 7 flag
 	/* 0x40 */ u8 objectCellX[16];
 	/* 0x50 */ u8 objectCellY[16];
@@ -3390,16 +3914,29 @@ typedef struct {
 	/* 0xEF */ u8 padEF[0x11];
 } InteriorRoomData; /* size = 0x100 */
 
-// AI - Interior lighting/color data (D_8008DE78_175F38): 8 s16 color/brightness components
-typedef struct {
-	s16 unk0;
-	s16 unk2;
-	s16 unk4;
-	s16 unk6;
-	s16 unk8;
-	s16 unkA;
-	s16 unkC;
-	s16 unkE;
+typedef union {
+    u8 bytes[0x80];
+    Lights2 lights;
+    struct {
+        Lights2 lights;
+        s32 torchHandles[4];
+        u8 padding[0x48];
+    } room;
+} InteriorLightData;
+
+// Interior light-data storage reused for four torch effect handles.
+typedef union {
+	s32 handles[4];
+	struct {
+		s16 unk0;
+		s16 unk2;
+		s16 unk4;
+		s16 unk6;
+		s16 unk8;
+		s16 unkA;
+		s16 unkC;
+		s16 unkE;
+	} halves;
 } Unk8008DE78;
 
 typedef struct {
@@ -3414,13 +3951,17 @@ typedef struct {
 } Unk800E614CFxEntry;
 
 typedef struct {
+	s32 x;
+	s32 y;
+	s32 z;
+	s32 velocityX;
+	s32 velocityY;
+	s32 velocityZ;
+} Unk800E614CFxMotion;
+
+typedef struct {
 	/* 0x000 */ Unk800E614CFxEntry entries[16];
-	/* 0x1C0 */ s32 unk1C0;
-	/* 0x1C4 */ s32 unk1C4;
-	/* 0x1C8 */ s32 unk1C8;
-	/* 0x1CC */ s32 unk1CC;
-	/* 0x1D0 */ s32 unk1D0;
-	/* 0x1D4 */ s32 unk1D4;
+	/* 0x1C0 */ Unk800E614CFxMotion motion;
 	/* 0x1D8 */ u8 pad1D8[4];
 	/* 0x1DC */ s32 unk1DC;
 	/* 0x1E0 */ s32 unk1E0;
@@ -3445,6 +3986,11 @@ typedef struct {
 	/* 0x0C */ s16 unkC;
 	/* 0x0E */ s16 unkE;
 } Unk800E0F4CEntry; /* size = 0x10 */
+
+typedef union {
+	u32 words[3];
+	s8 bytes[12];
+} EffectPalette;
 
 typedef struct {
 	s16 x;
@@ -3483,7 +4029,14 @@ typedef struct {
 typedef struct {
 	/* 0x00 */ s8 unk0;
 	/* 0x01 */ s8 unk1;
-	/* 0x02 */ u8 unk2;
+	/* 0x02 */ union {
+		u8 unk2;
+		struct {
+			u8 highFlags : 5;
+			u8 direction : 2;
+			u8 lowFlags : 1;
+		};
+	};
 } SignpostData; /* size = 0x03 */
 
 typedef struct {
@@ -3504,9 +4057,10 @@ typedef struct {
 	 pad:      unused padding byte */
 typedef struct {
 	/* 0x00 */ u16 tileType;
-	/* 0x02 */ u8 r;
-	/* 0x03 */ u8 g;
-	/* 0x04 */ u8 b;
+	/* 0x02 */ union {
+		struct { u8 r; u8 g; u8 b; };
+		u8 color[3];
+	};
 	/* 0x05 */ u8 pad;
 } RingEntry; /* size = 0x06 */
 
@@ -3610,6 +4164,12 @@ typedef struct {
 } EffectRgb;
 
 typedef struct {
+	/* 0x00 */ Vec3s position;
+	/* 0x06 */ EffectRgb primitive;
+	/* 0x09 */ EffectRgb environment;
+} EffectEmitterColorState; /* size = 0x0C */
+
+typedef struct {
 	u8 r;
 	u8 g;
 	u8 b;
@@ -3622,4 +4182,101 @@ typedef struct {
 	f32 b;
 } TerrainLightTint;
 
+typedef struct {
+	f64 value;
+} InteriorAngleScale;
+
+typedef union {
+	s16 flat[22];
+	s16 byLevel[7][3];
+} InteriorEventBuildings;
+
+typedef union {
+	s16 flat[16];
+	s16 byLevel[5][3];
+} InteriorPrimaryEventBuildings;
+
 #endif
+
+/* Adjacent camera basis vectors share a single six-float storage block. */
+typedef struct {
+	f32 x, y, z;
+	f32 rightX, rightY, rightZ;
+} CameraBasis;
+
+typedef struct {
+	f64 value;
+} ShadowGeometryConstant;
+
+typedef struct {
+	f32 value;
+} FloatConstant;
+
+typedef struct {
+	/* 0x00 */ s16 x;
+	/* 0x02 */ s16 z;
+} BeaconLevelCoord; /* 4 bytes */
+
+typedef struct {
+	/* 0x00 */ BeaconLevelCoord levels[5]; /* 20 bytes - per-level beacon coords */
+	/* 0x14 */ u8 ids[4];                  /* 4 bytes - per-level sound IDs */
+} LevelBeaconData; /* 0x18 = 24 bytes */
+
+typedef struct {
+	/* 0x00 */ u8 r;
+	/* 0x01 */ u8 g;
+	/* 0x02 */ u8 b;
+} BeaconColor; /* 3 bytes */
+
+typedef struct {
+	f64 value;
+} CameraFadeScale;
+
+typedef union {
+	f32 value;
+	volatile f32 reload;
+} CameraInterpolationStep;
+
+typedef struct {
+	f32 x0;
+	f32 y0;
+	f32 z0;
+	f32 x1;
+	f32 y1;
+	f32 z1;
+} FrontendRingOffsets;
+
+typedef union {
+	s8 signedValue;
+	u8 unsignedValue;
+} JointIdByte;
+
+typedef struct {
+	s8 middle;
+	u8 padding;
+	u8 root;
+	JointIdByte child;
+} SavedJointIds;
+
+/* Pointer and raw-address views of a vehicle reference. */
+typedef union {
+    VehicleInstance *vehicle;
+    u32 address;
+} VehicleAddressValue;
+
+/* Word water height with its low signed halfword used by particle effects. */
+typedef union {
+	s32 value;
+	struct { s16 high; s16 low; } halves;
+} WaterLevelValue;
+
+typedef struct {
+	/* 0x00 */ u8 mapX;
+	/* 0x01 */ u8 mapZ;
+	/* 0x02 */ u8 unk2;
+	/* 0x03 */ u8 unk3;
+	/* 0x04 */ u8 directions;
+	/* 0x05 */ u8 pad5;
+} RoadTileInfo; /* size = 0x06 */
+
+#endif /* LIBULTRA_REFERENCE */

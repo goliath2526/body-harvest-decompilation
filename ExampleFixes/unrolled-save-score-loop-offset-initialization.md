@@ -4,9 +4,9 @@
 
 Use a named byte offset inside the loop, then index the save byte array. Inlining the whole index into every byte access allowed IDO to combine the slot base and stride too early, losing an address addition and changing load scheduling.
 
-Initialize the loop counter and accumulator before calculating the slot stride. Moving counter initialization from the `for` header to before the stride calculation placed the counter in `v0`, accumulator in `v1`, and stride in `a1`. Declaration reordering alone did not change their allocation.
+Initialize the loop counter and accumulator before calculating the slot stride. Moving counter initialization from the `for` header to before the stride calculation placed the counter in `v0`, accumulator in `v1`, and stride in `a1`.
 
-The last difference was the operand order of `addu t0,a1,t9`. Reversing the operands in the single C expression did not help. Splitting the calculation did:
+The last difference was the operand order of `addu t0,a1,t9`. Splitting the calculation did:
 
 ```c
 idx = 0;
@@ -26,3 +26,7 @@ for (; idx < 6; idx++) {
 All integer locals here are `s32`. Making the stride unsigned caused additional address calculations and substantially changed scheduling. The serialized record layout is already described by `SaveAreaStat` and `SaveSlotData` in `include/structs.us.h`.
 
 Verified with the required project build: `build/bh.us.z64: OK`, with no function diff differences.
+
+### High-score restore (func_80001984_2584)
+
+Use nested indexed loops for the six name bytes and five records; IDO generates three parallel destination pointers without explicit pointer arithmetic. Sequential offset++ byte reads and incremental score/time additions reproduce the intermediate stores. The target retries checksum failure at the bottom: while (1) { if (validate(...)) { restore; return; } else { initialize(); } } matches, whereas a leading while (!validate(...)) duplicates the validation call. Clear pad[0] before the final secondsTaken addition to place the zero-byte store before the loop branch. Full ROM verified on 2026-10-12.

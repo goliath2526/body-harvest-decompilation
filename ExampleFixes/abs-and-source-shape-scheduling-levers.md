@@ -1,0 +1,166 @@
+# Abs and source-shape levers that move the schedule and register allocation
+
+## Abs(dx)/abs(dz) pair: register allocation, `beqz` vs `beqzl`, and the ternary form
+
+When a function computes two absolute values using separate `negu`+`slt`+`beqz` patterns, ordering rules control register allocation:
+
+1. **Compute `dz` BEFORE `neg_dx`** to get dz->a2, neg_dx->a3. If the target shows `negu a3,v0` and `subu a2,t1,t2` (dz in a2, in the branch delay slot), compute dz first - the scheduler fills the `beqz` delay slot with the dz computation (all inputs ready early from load scheduling), pre-allocating a2 for it, leaving a3 for neg_dx.
+2. **Use explicit `if`/`else` for the second abs** to get `beqz` (not `beqzl`). The init-then-conditional form (`abs_dz = neg_dz; if (neg_dz < dz) abs_dz = dz;`) makes IDO put neg_dz directly into abs_dz's register (a0) and use `beqzl` with slti in the delay slot; explicit `if (neg_dz < dz) abs_dz = dz; else abs_dz = neg_dz;` forces separate registers (neg_dz->v0, abs_dz->a0) with a `move a0,v0` in the `beqz` delay slot.
+3. **Put `unk24--` BEFORE `unk20 |=`** in a modification block for t5/t7 order: the decrement first causes IDO to pre-hoist the `unk20` load into the `beqzl` delay slot (both paths), locking `unk20` into a higher `t` register (t7) and giving `unk24` the next lower `t` register (t5).
+4. **The ternary spelling is a third valid form - and it is worth whole instructions.** `func_800E95BC_F856C` (`overlay_gameplay/outside/F7870.c`, 171 instr): the committed init+conditional body is **one instruction short per abs** - IDO folds the second arm into the `beqz` delay slot (`beqz at,L` + `move dst,-d`), giving **163 instructions to the target's 171**. Because a TU packs sequentially, every later symbol landed 0x20 low and `check` reported **4252** for a ~33-row real divergence. Rewriting both as ternaries `absDeltaX = (-deltaX < deltaX) ? deltaX : -deltaX;` made IDO materialise **both arms plus the `b`** exactly as the target does: **163 -> 169 instructions, `check` 4252 -> 1965**, with the whole prologue/branch/loop register map falling into place at once (the argument home `sw $a1,0x4C($sp)`, `or $s0,$a2,$zero` + `sll $t3,$s0,8`, and DeltaX->a3 / absDeltaX->a2 / deltaZ->a1 / -deltaZ->a0 / absDeltaZ->v0 all matching). The clue: the abs *inside* `nSteps = ((-dX < dX) ? dX : -dX) >> 8` already matched as a ternary. **Rule:** when the target's abs block shows *two* branches (`beqz` + `b`) with an explicit second arm, the source spelling is a ternary (or an `if`/`else` with both arms materialised), not `x = -d; if (x < d) x = d;`. The extra arm is not cosmetic: it is worth 6 instructions here because it unblocks the register allocator for the rest of the function.
+
+5. **Integer abs from an m2c-style guess, and an inverted m2c branch condition.** `func_802D5E98_1EEBA8` (`overlay_level/java/1ED9E0.c`, 64 instr): the committed body was an m2c transcript (`goto`/`var_*` temps) spelling each of four abs as `v1 = -v0; if (v0 >= 0) v1 = v0;`; `check` measured **1435**. Rewriting all four as ternaries (`v1 = (v0 >= 0) ? v0 : -v0;`) - the rule above, on *integers* - took it to **200** with no other change: the target's shape is `bltz v0,L` + delay `negu v1,v0` / `b L2` + delay `move v1,v0`, i.e. both arms plus the `b`. The remaining 200 was **one row: an inverted branch condition inherited from m2c**:
+
+    TARGET:  1eec88: bgtzl t2,1eec9c      (skip the call when t2 > 0)
+    OURS:    1eec88: blezl t2,1eec9c      (skip the call when t2 <= 0)
+
+m2c had transcribed the guard as `if (vehicleInstances[49].unk1C > 0)` where the ROM's condition is `<= 0`; flipping the operator emitted `bgtzl` and took **200 -> 0**, gate PASSED. **Rule:** when the sole differing row in a function's own range is a branch whose *condition* is inverted (`bgtz`/`blez`, `beq`/`bne`, `bltz`/`bgez` at the same address, same operands), an m2c-derived guess is the likely cause (m2c guesses sign/equality direction from the branch layout and is wrong about as often as it is right); flip the operator rather than hunting a register lever - and verify with `gate`, since a flipped condition is a real behaviour change.
+
+`func_800E95BC_F856C` is now fully matched. Its remaining scalar-step,
+scratch-variable, and loop-shape fixes are documented in
+[raycast-step-scratch-and-postdecrement-loop.md](raycast-step-scratch-and-postdecrement-loop.md).
+
+Full working pattern (`func_800AB730_BA6E0`):
+
+```c
+void func_800AB730_BA6E0(u8 arg0) {
+    s32 dx, dz, neg_dx, neg_dz, abs_dx, abs_dz;
+
+    dx = alienInstances[arg0].unk0 - D_80052B34->unk0;  // v0
+    dz = alienInstances[arg0].unk4 - D_80052B34->unk4;  // a2 (before neg_dx!)
+    neg_dx = -dx;                                         // a3
+    if (neg_dx < dx) { abs_dx = dx; } else { abs_dx = neg_dx; }  // a0
+    neg_dz = -dz;                                         // v0 (reused)
+    if (abs_dx < 0xC9) {
+        if (neg_dz < dz) { abs_dz = dz; } else { abs_dz = neg_dz; }  // a0
+        if (abs_dz < 0xC9) {
+            if (alienInstances[arg0].unk24 != 0xE || D_80052B34->unk1A == 0)
+                return;
+        }
+    }
+    alienInstances[arg0].unk24--;         // decrement FIRST
+    alienInstances[arg0].unk20 |= 0x08020000;
+    alienInstances[arg0].unk20 &= ~0x8020;
+    alienInstances[arg0].unk48 = 0xC0;
+}
+```
+
+Perfectly matched leaf `max(|dx|, |dy|)` then flag set (`func_800918E0_A0890`): when a LEAF function uses `beqzl` for the early exit (`flags&0x100==0` -> clear flag), the matching C pattern is: (1) a **positive** outer check `if (flags & 0x100)` (not negated) so the clear path is the fall-through, matched by `beqzl t9,clear_label`; (2) declarations `dx, neg_dx, abs_dx` / `dy, neg_dy, abs_dy` in that order (-> a0/a1/a2 and a3/t0/t1); (3) **repeat the abs_dx computation** inside the `if (abs_dy < abs_dx)` true-branch (IDO CSEs `abs_dx = neg_dx` into the inner `beqz` delay slot, then jump-threads the dx>0 path past the `slti` label to the `beqzl`, placing `slti at,a0,0x400` in the `b` delay slot); (4) **reuse `neg_dx` as the abs_dy intermediate** in the else-branch; (5) final check uses `dx`, not a separate `dist` (a separate `dist` shifts dist to a2 and generates `slti at,a2,0x400` instead of `slti at,a0,0x400`).
+
+```c
+void func_800918E0_A0890(u8 arg0) {
+    AlienInstance *alien;
+    s32 flags;
+    s32 dx, neg_dx, abs_dx;
+    s32 dy, neg_dy, abs_dy;
+
+    alien = &alienInstances[arg0];
+    flags = alien->unk20;
+    if (flags & 0x100) {
+        dx = alien->unk0 - alien->unk14;
+        neg_dx = -dx;
+        if (neg_dx < dx) { abs_dx = dx; } else { abs_dx = neg_dx; }
+        dy = alien->unk4 - alien->unk18;
+        neg_dy = -dy;
+        if (neg_dy < dy) { abs_dy = dy; } else { abs_dy = neg_dy; }
+        if (abs_dy < abs_dx) {
+            if (neg_dx < dx) { abs_dx = dx; } else { abs_dx = neg_dx; }
+            dx = abs_dx;
+        } else {
+            if (neg_dy < dy) { neg_dx = dy; } else { neg_dx = neg_dy; }
+            dx = neg_dx;
+        }
+        if (dx < 0x400) {
+            alien->unk20 = flags | 0x1000;
+            return;
+        }
+    }
+    alien->unk20 = flags & ~0x1000;
+}
+```
+
+## Hoisting a global load into the `lw` delay slot; array re-expression shifts a pointer's live range
+
+Both levers found on `func_800881C0_170280` (`overlay_gameplay/inside/16AF30.c`, 293 instr), measured with `bh.sh check` (asm-differ). Both are `delta +0` (`ins_diff` 293 = 293) and both move the score by large amounts because the function's instruction stream, once re-ordered, misaligns the whole tail.
+
+**1. Re-express a field read through its array expression (987 -> 452).** A field read through a named pointer local (`s1->unkC`) and the same read written through the array expression (`(&D_800FB7B0[var_t2])->unkC`) compile to the same opcodes but give the pointer's live range a different endpoint, which shifts the caller-saved allocation. On this function:
+
+| expression | score |
+|---|---|
+| `sp9C.x`/`.y`/`.z` all via `s1->unkN` | 987 |
+| **both x and y re-expressed** (z was already) | **452** |
+
+**2. Hoist a global load to the first statement (452 -> 40).** The target loads `D_800FB79A` at instruction 5, i.e. **in the delay slot of the preceding `lw`**, before the callee-saved register saves:
+
+    lw   v0,0(s0)              # D_8005BB2C
+    lui  t2,%hi(D_800FB79A)    <-- the load, hoisted
+    lh   t2,%lo(D_800FB79A)(t2)
+    sw   s4,0x30(sp)
+    addiu t6,v0,8
+    sw   ra,0x44(sp)           # ... saves follow
+
+In the previous body the same `s16 var_t2 = D_800FB79A;` read sat *after* the four GBI setup statements, so IDO scheduled it at instruction 32 and the whole register-map/ordering fell one slot out. Moving the assignment to the **first statement of the function body** (above `gDPPipeSync`) reproduces the target's schedule: **452 -> 40**. An initialiser at the declaration (`s16 var_t2 = D_800FB79A;`) measures the **same 40**. Lever to reach for: when the target reads a global very early and ours reads it late, and the target's read sits in a load-delay slot, the *statement position* of the read is the lever - not the declaration order, not a cast.
+
+## A negated condition spelling moves an independent store across the block (`== 0` vs `!x`)
+
+`func_8007EE0C_4F2BC` (`overlay_gameplay/frontend/40720.c`, 32-instr leaf) is a straight-line body: a guard, two 12-byte `Vec3f` copies, then three scalar stores - five statements, no locals, no frame. The committed body wrote the guard as `if (D_80094938 == 0)` and measured a flat **110** (`ins_diff` delta **+0**, every row a register name - it reads as a pure temp-bank rotation, so it is easy to park). It is not: the build **hoisted the third statement's store to the top of the block** and filled the branch differently.
+
+    TARGET                              OURS (== 0)
+    2  lui   v0,%hi(D_800D7A18)         2  lui   v0,%hi(D_800D7A18)
+    3  bnez  t6,<epilogue>              3  addiu v0,v0,%lo(...)
+    4  addiu v0,v0,%lo(...)  <delay>    4  bnez  t6,<epilogue>
+    6  lw    t7,0(v0)   # vec1          5  nop                      <delay>
+    7  lw    at,0(a0)   ...             6  lh    t7,24(a0)   # unk34 HOISTED
+    13 lw    t1,0(v0)   # vec2          7  lw    t8,0(v0)
+    20 lw    t6,0(v0)   # unk34         8  sh    t7,52(t8)
+    23 lh    t9,26(a0)  # unk3A         9  lw    t9,0(v0)   # vec1
+    ...                                 ...
+    27 lw    t3,0(v0)   # unk3C         27 lw    t0,0(v0)   # unk3C
+
+**Lever: write the guard negated - `if (!D_80094938)` - and nothing else changes. 110 -> 0.** The negation is not a semantic edit (both spell the same test); it changes the IR the scheduler sees, so the independent `unk34` store is no longer lifted to the block head and the `addiu` of the base lands in the `bnez` delay slot instead of before the branch.
+
+## Floating point containment checks with signed extents
+
+`func_8010CF7C_11BF2C` in `101840.c` matches all 174 instructions and verifies the full ROM. Put switch case 3 before cases 0, 1, and 2 to reproduce the target body order; the dispatcher still tests the numeric cases in order. For the axis-aligned cases, use `absX = -dx < dx ? dx : -dx` and a separate temporary for the Z magnitude. Reusing one temporary for both axes swapped f12/f14 in the X selection; separating the X result took the final score from 80 to zero.
+
+The rotated case accepts a coordinate between an extent and its negation in either order: `(extent <= value && value <= -extent) || (value <= extent && -extent <= value)`. A single `-extent <= value && value <= extent` test is incorrect for negative extents and omits the target's second comparison path.
+
+## Countdown corner collision checks
+
+`func_8010DC00_11CBB0` matched all 272 instructions and the full ROM checksum. Use a four-entry indexed `while (i--)` inside an `if (1)` block to preserve the original redundant constant entry guard. An empty block before the loop kept the guard but spilled double intermediates; enclosing the loop kept the target floating registers. The first absolute-value bound is inline, with a named `negX = -xDelta` used in `radius >= (negX < xDelta ? xDelta : negX)`. A named absolute-X result rotated four registers; the inline expression with a named negation matched them and retained the required frame. Keep the second absolute-value result named. A two-halfword trig scratch array places its first element at sp+0x4C; a scalar halfword occupied sp+0x4E. Avoid explicit float casts of the integer center/radius in the last two trig expressions: the target promotes those integers directly to double and reuses them across calls.
+
+### Countdown loops can change whole-function allocation
+
+`func_801001B4_10F164` matched using array indexing and `i = 32; while (i--)` for both the drawing loop and the clearing loop. The equivalent `i = 31; do { ... } while (i--)` produced identical loop-body instructions but scheduled the initial counter load earlier and kept the display-list address in t0 instead of the target t2. Explicit pointer cursors also moved the counter into a saved register. With a 32-bit counter, the predecrement test visits indices 31 through 0 and IDO folds the first test, reproducing the target without an entry branch. A 16-bit counter adds narrowing instructions at the latch.
+
+### Revisit: terrain clamp index allocation
+
+`func_800F384C_1027FC` now matches all 81 instructions, with a 0x38-byte frame and a verified full ROM checksum. Reuse the word result for the initial alien type index and keep the height in a separate word. This fixes the initial V1/T9 lookup allocation and the floating addition operand order.
+
+Two volatile halfwords control the remaining scheduling: qualify the coordinate parameter and the local terrain-height output. The parameter prevents an early coordinate load in the clamp branch delay slot. The output preserves the final store before that coordinate load, retaining the target V1 store, branch-likely epilogue, and second coordinate load in the call delay slot. IDO requires the parameter qualification in the header too. The terrain helper takes an ordinary `s16 *`; the explicit cast at its output argument permits the existing helper to initialize the volatile local. Removing the stale partial-match comment and adding that cast retained score zero and `build/bh.us.z64: OK`.
+
+### Partial airborne controller: unsigned conversion and double negation
+
+In `func_801047C8_113778`, define WeaponSpecEntry short fields at offsets 4 and 6 and VehicleType.unk66, replacing pointer-offset reads. Convert all 14 weapon-table rows to shorts with an explicit big-endian byte comparison. Preserve the target unsigned conversion sequence using (f32)(u32)type->unk3E: conversion directly from u8 removes the conditional 2^32 adjustment. Place two unused words after maxSteer to preserve table/maxSteer stack slots 0x38/0x34. Explicit if/else for primary-stick absolute value preserves the redundant branch. Replace the secondary-stick hand-written shifts with multiplication by 59 and remove the named negated-input temporary; this improves generated scheduling. Negate the double result before converting to f32, producing neg.d rather than neg.s after conversion. In the brake block, reuse a local double across the speed call and then all three velocity components to prevent repeated constant reloads.
+
+### Vehicle wobble update: move the short capture after the preceding store
+
+`func_80108B48_117AF8` improves from score 425 to 215 by moving `temp = arg0->unk22` immediately after the `unk8` position update. This changes the relative load priority of offsets 0x22 and 0x24 and restores the target placement of the offset-8 store at ROM 0x117B8C.
+
+### Terrain coordinate helper: returning the masked word restores the copy
+
+`func_800FC7E0_10B790` used an s32 return and returned the map-helper result. This restored the target `move v1,v0` in the first coordinate-reversal branch delay slot.
+
+### Second vehicle collision query: indexed induction and expired scratch reuse
+
+`func_8010E040_11CFF0` matches with `i = 8; if (1) { while (i-- >= 5) { ... } }`, reading both corner arrays at index i. IDO strength-reduces this to two descending pointers and an end-pointer comparison. The explicit pointer version hoists address setup ahead of the constant entry guard; the indexed version retains the target guard but initially puts the X-array LUI ahead of the vehicle load. Assigning the vehicle X coordinate to the existing negX scratch before computing xDelta restores the target load order without changing the final register allocation. Reusing xDelta itself fixes scheduling but swaps v0/v1 throughout the loop.
+
+Scope the circle-path dx/dz floats inside its conditional and keep two unused word declarations before the two-halfword trig scratch. Together these produce frame 0x70 and trig slot 0x4C. The complete function has 272 matching instructions, score zero, and verifies `build/bh.us.z64: OK`. No new files or shared declarations were needed.
+
+### Building/vehicle collision scan: named byte reload changes stride lowering
+
+`func_8010E480_11D430` improves from 2120 to 755 by reloading the post-call object index into its existing u8 index local, then using that local to index vehicleInstances. IDO emits the target shift/subtract stride sequence instead of the previous multu/mflo and also restores the v0 vehicle / v1 selector allocation.
+
+### Terrain slope query: direct indexed accesses resolve the register swap
+
+`func_800FAA08_1099B8` now matches exactly. Removing the named cell-pointer local and expressing each height read directly through `D_80052A94[row].cells[column + offset].height` lets IDO share the address expression while keeping the signed delta as a named local. The shared cell address moves from a2 to the target a3, and the delta moves from a3 to the target a2. All 101 target instructions match, with no stack frame.

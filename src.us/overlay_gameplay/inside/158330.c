@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "common.h"
+#include "version_shift.h"
 
 // AI - Interior lighting constants
 f32 D_8008DE00_175EC0 = 180.0f;
@@ -10,7 +11,7 @@ s32 D_8008DE08_175EC8[] = {
 };
 // AI - Interior lighting data block (contains ambient/light entries D_8008DE58, D_8008DE68, D_8008DE78)
 // plus trailing unnamed data up to 0x175F90
-u8 D_8008DE50_175F10[] = {
+InteriorLightData D_8008DE50_175F10 = { {
 	0x1E, 0x1E, 0x1E, 0x00, 0x1E, 0x1E, 0x1E, 0x00,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	0x1E, 0x0F, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -27,7 +28,7 @@ u8 D_8008DE50_175F10[] = {
 	0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF,
 	0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
 	0x08, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0xFF,
-};
+} };
 
 // AI - Interior special-effect entries (effect display list + enabled flag)
 Unk8008DED0Entry D_8008DED0_175F90[] = {
@@ -5938,14 +5939,14 @@ u8 D_8009CD7C_184E3C[0x98] = {
 };
 
 // AI - Event building interior IDs (first set) that count as visited for missions
-s16 D_8009CE14_184ED4[16] = {
+InteriorPrimaryEventBuildings D_8009CE14_184ED4 = {{
 	0x005D, 0x000A, 0x0096, 0x0077, 0x000C, 0x008D, 0x0038, 0x0055, 0x0049, 0x0073, 0x004A, 0x0063, -1, -1, -1, 0x0000,
-};
+}};
 
 // AI - Second event building interior IDs that count as visited for missions
-s16 D_8009CE34_184EF4[22] = {
+InteriorEventBuildings D_8009CE34_184EF4 = {{
 	0x005C, 0x0071, 0x0043, 0x007D, 0x007E, 0x008C, 0x0020, 0x002A, 0x002C, 0x001C, 0x0026, 0x0069, -1, -1, -1, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
-};
+}};
 
 
 // ============================================================
@@ -6066,17 +6067,17 @@ const char D_800A49D4_18CA94[] = "Going Into Cutscene\n"; // "Going Into Cutscen
 
 const char D_800A49EC_18CAAC[] = "Invalid Switch ID\n"; // "Invalid Switch ID\n"
 
-const f64 D_800A4A00_18CAC0[1] = {180.0};
+const InteriorAngleScale D_800A4A00_18CAC0 = {180.0};
 
 const u32 jtbl_800A4A08_18CAC8[] = {
-	0x80072458, 0x8007248C, 0x800724C4, 0x800724FC, 0x8007260C, 0x80072628, 0x80072648, 0x80072668, 
-	0x8007260C, 0x80072628, 0x80072648, 0x80072668, 0x80072698, 0x80072698, 0x80072698, 0x80072698, 
-	0x800725B0, 0x80072688, 0x80072688, 0x80072688, 0x80072400, 0x80072434, 0x80072400, 0x80072434, 
-	0x80072530, 0x80072550, 0x80072570, 0x80072590, 0x8007260C, 0x80072628, 0x80072648, 0x80072668, 
+	OVERLAY_PTR(0x80072458), OVERLAY_PTR(0x8007248C), OVERLAY_PTR(0x800724C4), OVERLAY_PTR(0x800724FC), OVERLAY_PTR(0x8007260C), OVERLAY_PTR(0x80072628), OVERLAY_PTR(0x80072648), OVERLAY_PTR(0x80072668), 
+	OVERLAY_PTR(0x8007260C), OVERLAY_PTR(0x80072628), OVERLAY_PTR(0x80072648), OVERLAY_PTR(0x80072668), OVERLAY_PTR(0x80072698), OVERLAY_PTR(0x80072698), OVERLAY_PTR(0x80072698), OVERLAY_PTR(0x80072698), 
+	OVERLAY_PTR(0x800725B0), OVERLAY_PTR(0x80072688), OVERLAY_PTR(0x80072688), OVERLAY_PTR(0x80072688), OVERLAY_PTR(0x80072400), OVERLAY_PTR(0x80072434), OVERLAY_PTR(0x80072400), OVERLAY_PTR(0x80072434), 
+	OVERLAY_PTR(0x80072530), OVERLAY_PTR(0x80072550), OVERLAY_PTR(0x80072570), OVERLAY_PTR(0x80072590), OVERLAY_PTR(0x8007260C), OVERLAY_PTR(0x80072628), OVERLAY_PTR(0x80072648), OVERLAY_PTR(0x80072668), 
 };
 
 const u32 jtbl_800A4A88_18CB48[] = {
-	0x80072FA8, 0x80072EB4, 0x80072FA8, 0x80072F04, 0x80072FA0, 0x00000000,
+	OVERLAY_PTR(0x80072FA8), OVERLAY_PTR(0x80072EB4), OVERLAY_PTR(0x80072FA8), OVERLAY_PTR(0x80072F04), OVERLAY_PTR(0x80072FA0), 0x00000000,
 };
 
 const f64 D_800A4AA0_18CB60[1] = {180.0};
@@ -6090,17 +6091,17 @@ const f32 D_800A4AB8_18CB78[1] = {315.0f};
 const f64 D_800A4AC0_18CB80[1] = {180.0};
 
 const u32 jtbl_800A4AC8_18CB88[] = {
-	0x80077874, 0x800778C8, 0x80077930, 0x80077A48, 0x80077A48, 0x800778FC, 0x800779A4, 0x80077A04, 
+	OVERLAY_PTR(0x80077874), OVERLAY_PTR(0x800778C8), OVERLAY_PTR(0x80077930), OVERLAY_PTR(0x80077A48), OVERLAY_PTR(0x80077A48), OVERLAY_PTR(0x800778FC), OVERLAY_PTR(0x800779A4), OVERLAY_PTR(0x80077A04), 
 };
 
 const u32 jtbl_800A4AE8_18CBA8[] = {
-	0x80077AA8, 0x80077ACC, 0x80077AF0, 0x80077B30, 0x80077B30, 0x80077ACC, 0x80077B14, 0x80077B14, 
+	OVERLAY_PTR(0x80077AA8), OVERLAY_PTR(0x80077ACC), OVERLAY_PTR(0x80077AF0), OVERLAY_PTR(0x80077B30), OVERLAY_PTR(0x80077B30), OVERLAY_PTR(0x80077ACC), OVERLAY_PTR(0x80077B14), OVERLAY_PTR(0x80077B14), 
 };
 
 const u32 jtbl_800A4B08_18CBC8[] = {
-	0x800785C4, 0x8007862C, 0x800786FC, 0x800786FC, 0x800786FC, 0x800786A8, 0x800786A8, 0x800786FC, 
-	0x800786FC, 0x800786FC, 0x800786FC, 0x800786FC, 0x800786FC, 0x800786FC, 0x800786FC, 0x800786FC, 
-	0x800786A8, 0x800786A8, 0x800786A8,
+	OVERLAY_PTR(0x800785C4), OVERLAY_PTR(0x8007862C), OVERLAY_PTR(0x800786FC), OVERLAY_PTR(0x800786FC), OVERLAY_PTR(0x800786FC), OVERLAY_PTR(0x800786A8), OVERLAY_PTR(0x800786A8), OVERLAY_PTR(0x800786FC), 
+	OVERLAY_PTR(0x800786FC), OVERLAY_PTR(0x800786FC), OVERLAY_PTR(0x800786FC), OVERLAY_PTR(0x800786FC), OVERLAY_PTR(0x800786FC), OVERLAY_PTR(0x800786FC), OVERLAY_PTR(0x800786FC), OVERLAY_PTR(0x800786FC), 
+	OVERLAY_PTR(0x800786A8), OVERLAY_PTR(0x800786A8), OVERLAY_PTR(0x800786A8),
 };
 
 const f32 D_800A4B54_18CC14[1] = {0.10000000149011612f};
@@ -6108,22 +6109,18 @@ const f32 D_800A4B54_18CC14[1] = {0.10000000149011612f};
 const f32 D_800A4B58_18CC18[1] = {0.20000000298023224f};
 
 const u32 jtbl_800A4B5C_18CC1C[] = {
-	0x80078B04, 0x80078B20, 0x80078BCC, 0x80078BE8, 0x80078CD4,
+	OVERLAY_PTR(0x80078B04), OVERLAY_PTR(0x80078B20), OVERLAY_PTR(0x80078BCC), OVERLAY_PTR(0x80078BE8), OVERLAY_PTR(0x80078CD4),
 };
 
 const f64 D_800A4B70_18CC30[1] = {180.0};
 
 const u32 jtbl_800A4B78_18CC38[] = {
-	0x80079448, 0x80079458, 0x80079468, 0x80079478, 0x80079488, 0x80079498,
+	OVERLAY_PTR(0x80079448), OVERLAY_PTR(0x80079458), OVERLAY_PTR(0x80079468), OVERLAY_PTR(0x80079478), OVERLAY_PTR(0x80079488), OVERLAY_PTR(0x80079498),
 };
 
 const f64 D_800A4B90_18CC50[1] = {180.0};
 
 const f32 D_800A4B98_18CC58[1] = {0.4000000059604645f};
-
-const u32 jtbl_800A4B9C_18CC5C[] = {
-	0x8007B3A8, 0x8007B3E4, 0x8007B350, 0x8007B410, 0x8007B470,
-};
 
 // AI - Trivial wrapper that calls the main interior update loop
 s32 func_80070270_158330(s32 arg0) {
@@ -6131,9 +6128,6 @@ s32 func_80070270_158330(s32 arg0) {
 	return 0;
 }
 
-// Matching, but needs all prior rodata matched so
-// D_800A4A00_18CAC0 can be deleted and the literal 180.0 will replace it
-#ifdef NON_MATCHING
 // AI - Handles player interaction inside a building
 void func_80070294_158354(Unk8007CAA8_6A40 *arg0)
 {
@@ -6142,6 +6136,7 @@ void func_80070294_158354(Unk8007CAA8_6A40 *arg0)
   s32 halfWidth;
   f32 x;
   f32 xx;
+
   if (D_800E65D0 == 0)
   {
 	return;
@@ -6158,15 +6153,13 @@ void func_80070294_158354(Unk8007CAA8_6A40 *arg0)
   room = D_800E65C8;
   if (func_8007C3C0_164480(x, xx, temp_v1 - (room->unk2A / 2), temp_v1 + halfWidth, 0.0f, 30.0f) != 0)
   {
-	if (func_8007A370_162430(0, (s32) ((((f64) ((f32) (D_800E6A86 & 0xFFFF))) * 180.0) / 32768.0)) != 0)
+	if (func_8007A370_162430(0, (s32)((f64)(f32)(D_800E6A86 & 0xFFFF) * D_800A4A00_18CAC0.value / 32768.0)) != 0)
 	{
 	  D_800E65A8 |= 0x800;
 	}
   }
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_80070294_158354.s")
-#endif
+
 
 // AI - Returns the center position offset of the current interior
 s32 func_800703D0_158490(void) {
@@ -6579,7 +6572,7 @@ void func_80071304_1593C4(void)
 
 			D_800E661C = -D_800E661C;
 		}
-		ptr = D_8008DE50_175F10;
+		ptr = D_8008DE50_175F10.bytes;
 		ptr[8] = (s8)D_800E6618;
 		ptr[9] = 0;
 		ptr[10] = 0;
@@ -6616,7 +6609,7 @@ void func_80071304_1593C4(void)
 			var_a0_2 = 0xFF;
 		}
 	}
-	ptr = D_8008DE50_175F10;
+	ptr = D_8008DE50_175F10.bytes;
 	ptr[8] = (s8)var_a0_2;
 	ptr[9] = (s8)var_a0_2;
 	ptr[10] = (s8)var_a0_2;
@@ -6746,15 +6739,14 @@ void func_800717B4_159874(void)
 	}
 }
 
-// CURRENT(108)
-// AI - Sets up RDP state for interior rendering
-#ifdef NON_MATCHING
+// Sets up RDP state for interior rendering
 void func_80071854_159914(void) {
+	s32 pad;
 
 	osRecvMesg(&D_8006A8D0, &D_80068038, 1);
 	func_80011E14_12A14(D_80047F93);
 
-	gSPViewport(D_8005BB2C++, D_800314D0_320D0);
+	gSPViewport(D_8005BB2C++, D_314D0);
 
 	func_80004CC8_58C8();
 	func_80004D38_5938();
@@ -6775,7 +6767,7 @@ void func_80071854_159914(void) {
 
 	gDPPipeSync(D_8005BB2C++);
 
-	gSPViewport(D_8005BB2C++, D_800314D0_320D0);
+	gSPViewport(D_8005BB2C++, D_314D0);
 
 	gSPClearGeometryMode(D_8005BB2C++, 0xFFFFFFFF);
 
@@ -6783,10 +6775,7 @@ void func_80071854_159914(void) {
 
 	gDPSetScissor(D_8005BB2C++, G_SC_NON_INTERLACE, 0, 0, D_80068084, D_80068088);
 
-	gMoveWd(D_8005BB2C++, G_MW_CLIP, G_MWO_CLIP_RNX, 6);
-	gMoveWd(D_8005BB2C++, G_MW_CLIP, G_MWO_CLIP_RNY, 6);
-	gMoveWd(D_8005BB2C++, G_MW_CLIP, G_MWO_CLIP_RPX, 0xFFFA);
-	gMoveWd(D_8005BB2C++, G_MW_CLIP, G_MWO_CLIP_RPY, 0xFFFA);
+	gSPClipRatio(D_8005BB2C++, FRUSTRATIO_6);
 
 	gDPSetCycleType(D_8005BB2C++, G_CYC_1CYCLE);
 	gDPSetTextureLOD(D_8005BB2C++, G_TL_TILE);
@@ -6800,20 +6789,13 @@ void func_80071854_159914(void) {
 	gDPPipeSync(D_8005BB2C++);
 	gDPSetRenderMode(D_8005BB2C++, G_RM_AA_ZB_XLU_SURF, G_RM_AA_ZB_XLU_SURF2);
 	gDPPipeSync(D_8005BB2C++);
-	gSPNumLights(D_8005BB2C++, 2);
-
-	gSPLight(D_8005BB2C++, (Light *)&D_8008DE58_175F18, 1);
-	gSPLight(D_8005BB2C++, (Light *)D_8008DE68_175F28, 2);
-	gSPLight(D_8005BB2C++, (Light *)D_8008DE50_175F10, 3);
+	gSPSetLights2(D_8005BB2C++, D_8008DE50_175F10.lights);
 
 	gDPSetColorDither(D_8005BB2C++, G_CD_MAGICSQ);
 	gDPSetTextureFilter(D_8005BB2C++, G_TF_BILERP);
 	gDPSetTexturePersp(D_8005BB2C++, G_TP_PERSP);
 	gDPPipeSync(D_8005BB2C++);
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_80071854_159914.s")
-#endif
 
 // AI - Fills the screen with a solid color via RDP
 void func_80071D94_159E54(int arg0, unsigned char arg1, unsigned char arg2, unsigned char arg3)
@@ -6828,8 +6810,13 @@ void func_80071D94_159E54(int arg0, unsigned char arg1, unsigned char arg2, unsi
 	gDPPipeSync(D_8005BB2C++);
 }
 
-// CURRENT(820)
+// CURRENT(535)
 // AI - Interior entry point: resets state, loads building, sets player spawn
+// Two commutative-operand-order fixes landed (switch cases 0 and 1: the (unk1A/2) result
+// is the LEFT operand of the +). Residual is the D_80047B70 second check: the ROM emits a
+// branch-likely (bnel) with the else-path constant in the delay slot and hoists its lui
+// into the outer beqz delay slot; our shape yields a plain bnez. All other rows are
+// encoding aliases (li/addiu zero, or/move) - structural delta is 0 instructions.
 #ifdef NON_MATCHING
 void func_80071F08_159FC8(void) {
 	s32 i;
@@ -6885,7 +6872,7 @@ void func_80071F08_159FC8(void) {
 				D_800E6A78.unkE = 0x4000;
 				D_800E6A78.unk4C = D_800E66A8[D_800E65EC].unk2;
 				
-				D_800E6A78.unk54 = (D_800E65BC[value].unk1A / 2) + D_800E66A8[D_800E65EC].unk6 + 0xF;
+				D_800E6A78.unk54 = D_800E66A8[D_800E65EC].unk6 + (D_800E65BC[value].unk1A / 2) + 0xF;
 				return;
 
 			case 2:
@@ -6898,7 +6885,7 @@ void func_80071F08_159FC8(void) {
 			case 1:
 				D_800E6A78.unkE = 0;
 				
-				D_800E6A78.unk4C = (D_800E65BC[value].unk1A / 2) + D_800E66A8[D_800E65EC].unk2 + 0xF;
+				D_800E6A78.unk4C = D_800E66A8[D_800E65EC].unk2 + (D_800E65BC[value].unk1A / 2) + 0xF;
 				D_800E6A78.unk54 = D_800E66A8[D_800E65EC].unk6;
 				return;
 
@@ -7135,8 +7122,7 @@ void func_8007279C_15A85C(void)
 	}
 }
 
-#ifdef NON_MATCHING
-// AI - Main interior game loop: rendering, room selection, building exit
+// Main interior game loop: rendering, room selection, building exit
 void func_8007290C_15A9CC(void)
 {
 	s32 selectionActive;
@@ -7217,7 +7203,7 @@ void func_8007290C_15A9CC(void)
 
 		if ((D_800E6694 != 0) && (D_800E65A8 & 0x200)) {
 			index = D_800E65D4;
-			bitWord = (s32 *)((u8 *)D_80047F40 + ((index / 32) * 4));
+			bitWord = &D_80047F40[index / 32];
 			*bitWord |= 1 << (index % 32);
 			func_8007313C_15B1FC();
 			func_8007C8BC_16497C();
@@ -7244,7 +7230,7 @@ void func_8007290C_15A9CC(void)
 	}
 
 	index = D_800E65D4;
-	bitWord = (s32 *)((u8 *)D_80047F40 + ((index / 32) * 4));
+	bitWord = &D_80047F40[index / 32];
 	*bitWord |= 1 << (index % 32);
 	func_800736C4_15B784();
 	func_8007313C_15B1FC();
@@ -7302,9 +7288,7 @@ void func_8007290C_15A9CC(void)
 	gameplayMode = 1;
 	D_80068080 = 7;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_8007290C_15A9CC.s")
-#endif
+
 
 // jtbl_800A4A88_18CB48
 // https://decomp.me/scratch/hiUtd
@@ -7394,35 +7378,23 @@ void func_80073058_15B118(void)
 	}
 }
 
-#ifdef NON_MATCHING
-// AI - Persists the visited-room bitmask to global state
+// Persists the visited-room bitmask to global state
 void func_8007313C_15B1FC(void) {
-	Unk800E66A8 *entry;
-	s32 count;
-	s32 var_v0;
-
-	count = D_800E668C;
-	entry = D_800E66A8;
-	if (count > 0) {
-		s16 *temp_a3 = &D_80047D40[buildingInteriorToLoadId];
-		var_v0 = 0;
-		do {
-			if (D_800E65BC[entry->unk0].unk44 & 2) {
-				entry->unk2E &= ~1;
-			}
-			if (entry->unk2E & 1) {
-				*temp_a3 |= 1 << var_v0;
-			} else {
-				*temp_a3 &= ~(1 << var_v0);
-			}
-			var_v0++;
-			entry++;
-		} while (var_v0 < count);
+	s32 i;
+	u8 type;
+	for (i = 0; i < D_800E668C; i++) {
+		type = D_800E66A8[i].unk0;
+		if (D_800E65BC[type].unk44 & 2) {
+			D_800E66A8[i].unk2E &= ~1;
+		}
+		if (D_800E66A8[i].unk2E & 1) {
+			D_80047D40[buildingInteriorToLoadId] |= 1 << i;
+		} else {
+			D_80047D40[buildingInteriorToLoadId] &= ~(1 << i);
+		}
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_8007313C_15B1FC.s")
-#endif
+
 
 // AI - Handles special building exit teleports to different map locations
 void func_80073200_15B2C0(void) {
@@ -7463,106 +7435,26 @@ void func_80073200_15B2C0(void) {
 // AI - Empty stub function
 void func_80073434_stub(void) {}
 
-#ifdef NON_MATCHING
-/* CURRENT(1240) */
-// AI - Restores saved room state (animation offsets, positions)
 void func_8007343C_15B4FC(void) {
-	Unk158330SrcState *src;
-	Unk158330SrcState *srcEnd;
-	Unk158330DstState *dst;
-	f32 tempF4;
-	f32 tempF6;
-	f32 tempF8;
-	f32 tempF10;
-	f32 tempF16;
-	f32 tempF18;
-	u8 tempT6;
-	u8 tempT7;
-	u8 tempT8;
-	u8 tempT9;
-	u8 *srcBase;
+	s32 i;
 
-	dst = (Unk158330DstState *) D_800E66A8;
-	src = (Unk158330SrcState *) &D_80047B70;
-	srcEnd = (Unk158330SrcState *) &D_80047D30;
-	do {
-		tempF4 = src->unk04;
-		tempF6 = src->unk08;
-		tempF8 = src->unk0C;
-		tempF10 = src->unk10;
-		tempF16 = src->unk14;
-		tempF18 = src->unk18;
-		dst->unk14 = tempF4;
-		dst->unk18 = tempF6;
-		dst->unk1C = tempF8;
-		dst->unk20 = tempF10;
-		dst->unk24 = tempF16;
-		dst->unk28 = tempF18;
+	for (i = 0; i < 16; i++) {
+		D_800E66A8[i].unk14 = D_80047B70.objects[i].unk0;
+		D_800E66A8[i].unk18 = D_80047B70.objects[i].unk4;
+		D_800E66A8[i].unk1C = D_80047B70.objects[i].unk8;
+		D_800E66A8[i].unk20 = D_80047B70.objects[i].unkC;
+		D_800E66A8[i].unk24 = D_80047B70.objects[i].unk10;
+		D_800E66A8[i].unk28 = D_80047B70.objects[i].unk14;
+		D_800E66A8[i].unk10 = D_80047B70.objects[i].unk18;
+	}
 
-		tempF18 = src->unk34;
-		tempF16 = src->unk30;
-		tempF10 = src->unk2C;
-		tempF8 = src->unk28;
-		tempF6 = src->unk24;
-		tempF4 = src->unk20;
-		dst->unk58 = tempF18;
-		dst->unk54 = tempF16;
-		dst->unk50 = tempF10;
-		dst->unk4C = tempF8;
-		dst->unk48 = tempF6;
-		dst->unk44 = tempF4;
-
-		tempF4 = src->unk3C;
-		tempF6 = src->unk40;
-		tempF8 = src->unk44;
-		tempF10 = src->unk48;
-		tempF16 = src->unk4C;
-		tempF18 = src->unk50;
-		dst->unk74 = tempF4;
-		dst->unk78 = tempF6;
-		dst->unk7C = tempF8;
-		dst->unk80 = tempF10;
-		dst->unk84 = tempF16;
-		dst->unk88 = tempF18;
-
-		tempF18 = src->unk6C;
-		tempF16 = src->unk68;
-		tempF10 = src->unk64;
-		tempF8 = src->unk60;
-		tempF6 = src->unk5C;
-		tempF4 = src->unk58;
-		tempT7 = src->unk38;
-		tempT8 = src->unk54;
-		tempT9 = src->unk70;
-		tempT6 = src->pad1C[0];
-
-		src = (Unk158330SrcState *) ((u8 *) src + 0x70);
-		dst = (Unk158330DstState *) ((u8 *) dst + 0xC0);
-
-		dst[-1].unkB8 = tempF18;
-		dst[-1].unkB4 = tempF16;
-		dst[-1].unkB0 = tempF10;
-		dst[-1].unkAC = tempF8;
-		dst[-1].unkA8 = tempF6;
-		dst[-1].unkA4 = tempF4;
-		dst[-1].unkA0 = tempT7;
-		dst[-1].unkD0 = tempT8;
-		dst[-1].unk102 = tempT9;
-		dst[-1].unk132 = tempT6;
-	} while (src != srcEnd);
-
-	srcBase = (u8 *) &D_80047B70;
-	D_800E6A78.unkE = *(s32 *) (srcBase + 0x1C4);
-	D_800E6A78.unk4C = *(f32 *) (srcBase + 0x1C8);
-	D_800E6A78.unk54 = *(f32 *) (srcBase + 0x1CC);
+	D_800E6A78.unkE = D_80047B70.unk1C4;
+	D_800E6A78.unk4C = D_80047B70.unk1C8;
+	D_800E6A78.unk54 = D_80047B70.unk1CC;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_8007343C_15B4FC.s")
-#endif
 
-// CURRENT(810)
+
 // AI - Saves current room state for later restoration
-#ifdef NON_MATCHING
 void func_8007356C_15B62C(void) {
 	s32 i;
 
@@ -7574,7 +7466,7 @@ void func_8007356C_15B62C(void) {
 		D_80047B70.objects[i].unkC = D_800E66A8[i].unk20;
 		D_80047B70.objects[i].unk10 = D_800E66A8[i].unk24;
 		D_80047B70.objects[i].unk14 = D_800E66A8[i].unk28;
-		D_80047B70.objects[i].unk18 = D_800E66A8[i].unk10;
+		D_80047B70.objects[i].unk18 = (u16)D_800E66A8[i].unk10;
 		D_80047B70.objects[i].unk19 = D_800E66A8[i].unk2E;
 	}
 
@@ -7582,9 +7474,7 @@ void func_8007356C_15B62C(void) {
 	D_80047B70.unk1C8 = D_800E6A78.unk4C;
 	D_80047B70.unk1CC = D_800E6A78.unk54;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_8007356C_15B62C.s")
-#endif
+
 
 // AI - Resets temporary room entry state
 void func_800736C4_15B784(void) {
@@ -8253,25 +8143,17 @@ void func_80074D18_15CDD8(void) {
 	}
 }
 
-// CURRENT(218)
-#ifdef NON_MATCHING
 // AI - Spawns torches for a specific building interior (Level 4, building 0x20)
 void func_80074D98_15CE58(s32 arg0) {
-	Unk800E66A8 *entry;
-	s16 xPlus;
-	s16 xMinus;
-	s16 zPlus;
-	s16 zMinus;
 	s32 tempX;
-	s32 tempZ;
 	s32 y;
+	s32 tempZ;
 
 	if (currentLevel != 4) {
 		return;
 	}
 
-	entry = &D_800E66A8[arg0];
-	if ((entry->unk0 != 0x18) || (buildingInteriorToLoadId != 0x20)) {
+	if ((D_800E66A8[arg0].unk0 != 0x18) || (buildingInteriorToLoadId != 0x20)) {
 		return;
 	}
 
@@ -8279,22 +8161,16 @@ void func_80074D98_15CE58(s32 arg0) {
 		return;
 	}
 
-	tempX = entry->unk2 - 0x60;
-	tempZ = entry->unk6 - 0x60;
-	y = (s32) (((Unk8007C698Npc *) entry)->unk24 + (f32) (entry->unk4 - 0x60) + 165.0f);
-	xPlus = tempX + 0x14;
-	zPlus = tempZ + 0x14;
-	xMinus = tempX - 0x14;
-	zMinus = tempZ - 0x14;
+	tempX = D_800E66A8[arg0].unk2 - 0x60;
+	tempZ = D_800E66A8[arg0].unk6 - 0x60;
+	y = (s32) ((f32) (D_800E66A8[arg0].unk4 - 0x60) + D_800E66A8[arg0].unk24 + 165.0f);
 
-	((s32 *) &D_8008DE78_175F38)[0] = func_80084EEC_16CFAC(xPlus, y, zPlus, 0xC8, 0, 0xC8, 0, 0, 0x78, 0, 0x32, 0x64);
-	((s32 *) &D_8008DE78_175F38)[1] = func_80084EEC_16CFAC(xMinus, y, zMinus, 0xC8, 0, 0xC8, 0, 0, 0x78, 0, 0x32, 0x64);
-	((s32 *) &D_8008DE78_175F38)[2] = func_80084EEC_16CFAC(xPlus, y, zMinus, 0xC8, 0, 0xC8, 0, 0, 0x78, 0, 0x32, 0x64);
-	((s32 *) &D_8008DE78_175F38)[3] = func_80084EEC_16CFAC(xMinus, y, zPlus, 0xC8, 0, 0xC8, 0, 0, 0x78, 0, 0x32, 0x64);
+	D_8008DE50_175F10.room.torchHandles[0] = func_80084EEC_16CFAC((s16) (tempX + 0x14), y, (s16) (tempZ + 0x14), 0xC8, 0, 0xC8, 0, 0, 0x78, 0, 0x32, 0x64);
+	D_8008DE50_175F10.room.torchHandles[1] = func_80084EEC_16CFAC((s16) (tempX - 0x14), y, (s16) (tempZ - 0x14), 0xC8, 0, 0xC8, 0, 0, 0x78, 0, 0x32, 0x64);
+	D_8008DE50_175F10.room.torchHandles[2] = func_80084EEC_16CFAC((s16) (tempX + 0x14), y, (s16) (tempZ - 0x14), 0xC8, 0, 0xC8, 0, 0, 0x78, 0, 0x32, 0x64);
+	D_8008DE50_175F10.room.torchHandles[3] = func_80084EEC_16CFAC((s16) (tempX - 0x14), y, (s16) (tempZ + 0x14), 0xC8, 0, 0xC8, 0, 0, 0x78, 0, 0x32, 0x64);
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_80074D98_15CE58.s")
-#endif
+
 
 #ifdef NON_MATCHING
 // AI - Renders 3D room objects with visibility culling and texture offsets
@@ -8650,11 +8526,7 @@ void func_8007568C_15D74C(void) {
 				(s32)(D_800E6650.y * 65536.0f), (s32)(D_800E6650.z * 65536.0f), 0, D_800E6634, 0, i, 1, 0x40);
 		}
 
-		gSPNumLights(D_8005BB2C++, 2);
-
-		gSPLight(D_8005BB2C++, (Light *)&D_8008DE58_175F18, 1);
-		gSPLight(D_8005BB2C++, (Light *)D_8008DE68_175F28, 2);
-		gSPLight(D_8005BB2C++, (Light *)D_8008DE50_175F10, 3);
+		gSPSetLights2(D_8005BB2C++, D_8008DE50_175F10.lights);
 	}
 }
 #else
@@ -8706,83 +8578,66 @@ void func_80076538_15E5F8(s32 arg0) {
 	func_80073714_15B7D4(5, 5, var_v1 - 0x60, 2, var_t0 - 0x60, 0xFA, 0xFA, 0);
 }
 
-// CURRENT(1438)
-#ifdef NON_MATCHING
 // AI - Renders door/room transition rectangles
 void func_80076678_15E738(s32 arg0) {
-	s16 temp_t0;
-	s16 temp_t1;
-	s32 var_v1;
+	s32 temp_t0;
+	s32 temp_t1;
 	s32 sp4C;
 	s32 sp48;
 	s32 sp44;
 	s32 sp40;
 	s32 sp3C;
 	s32 sp38;
+	s32 objIdx;
 
+	objIdx = D_800E66A8[arg0].unk0;
 	temp_t0 = D_800E66A8[arg0].unk2;
 	temp_t1 = D_800E66A8[arg0].unk6;
 
-	if (D_800E66A8[arg0].unk8 == 0) {
-		Unk80070F7CObj *temp_v1;
-
-		var_v1 = D_800E66A8[arg0].unk0 * 0x48;
-		temp_v1 = (Unk80070F7CObj *)((u8 *)D_800E65BC + var_v1);
-		sp4C = temp_v1->unk18;
-		sp48 = temp_v1->unk1A;
-		sp44 = temp_v1->unk36;
-		sp40 = temp_v1->unk38;
-		sp3C = temp_v1->unk3A;
-		sp38 = temp_v1->unk3B;
-	} else if (D_800E66A8[arg0].unk8 == 1) {
-		Unk80070F7CObj *temp_v1;
-
-		var_v1 = D_800E66A8[arg0].unk0 * 0x48;
-		temp_v1 = (Unk80070F7CObj *)((u8 *)D_800E65BC + var_v1);
-		sp4C = temp_v1->unk1A;
-		sp48 = temp_v1->unk18;
-		sp44 = temp_v1->unk38;
-		sp40 = -temp_v1->unk36;
-		sp3C = temp_v1->unk3B;
-		sp38 = temp_v1->unk3A;
-	} else if (D_800E66A8[arg0].unk8 == 2) {
-		Unk80070F7CObj *temp_v1;
-
-		var_v1 = D_800E66A8[arg0].unk0 * 0x48;
-		temp_v1 = (Unk80070F7CObj *)((u8 *)D_800E65BC + var_v1);
-		sp4C = temp_v1->unk18;
-		sp48 = temp_v1->unk1A;
-		sp44 = -temp_v1->unk36;
-		sp40 = -temp_v1->unk38;
-		sp3C = temp_v1->unk3A;
-		sp38 = temp_v1->unk3B;
-	} else if (D_800E66A8[arg0].unk8 == 3) {
-		Unk80070F7CObj *temp_v1;
-
-		var_v1 = D_800E66A8[arg0].unk0 * 0x48;
-		temp_v1 = (Unk80070F7CObj *)((u8 *)D_800E65BC + var_v1);
-		sp4C = temp_v1->unk1A;
-		sp48 = temp_v1->unk18;
-		sp44 = -temp_v1->unk38;
-		sp40 = temp_v1->unk36;
-		sp3C = temp_v1->unk3B;
-		sp38 = temp_v1->unk3A;
-	} else {
-		var_v1 = D_800E66A8[arg0].unk0 * 0x48;
+	switch (D_800E66A8[arg0].unk8) {
+		case 0:
+			sp4C = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk18;
+			sp48 = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk1A;
+			sp44 = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk36;
+			sp40 = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk38;
+			sp3C = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk3A;
+			sp38 = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk3B;
+			break;
+		case 1:
+			sp4C = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk1A;
+			sp48 = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk18;
+			sp44 = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk38;
+			sp40 = -((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk36;
+			sp3C = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk3B;
+			sp38 = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk3A;
+			break;
+		case 2:
+			sp4C = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk18;
+			sp48 = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk1A;
+			sp44 = -((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk36;
+			sp40 = -((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk38;
+			sp3C = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk3A;
+			sp38 = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk3B;
+			break;
+		case 3:
+			sp4C = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk1A;
+			sp48 = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk18;
+			sp44 = -((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk38;
+			sp40 = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk36;
+			sp3C = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk3B;
+			sp38 = ((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx].unk3A;
+			break;
+		default:
+			break;
 	}
 
 	func_80073714_15B7D4(sp4C, sp48, temp_t0 - 0x60, 7, temp_t1 - 0x60, 0, 0xFA, 0);
 
-	if (((Unk80070F7CObj *)((u8 *)D_800E65BC + var_v1))->unk40 & 0x400000) {
+	if (D_800E65BC[objIdx].unk40 & 0x400000) {
 		func_80073714_15B7D4(sp3C, sp38, (temp_t0 + sp44) - 0x60, 0xA, (temp_t1 + sp40) - 0x60, 0, 0, 0xFA);
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_80076678_15E738.s")
-#endif
 
-#ifdef NON_MATCHING
-/* CURRENT(2112) */
 // AI - Renders selection highlight for interactive room objects
 void func_800768B8_15E978(s32 arg0) {
 	s32 sp34;
@@ -8793,49 +8648,47 @@ void func_800768B8_15E978(s32 arg0) {
 	s16 temp_t1;
 	u16 temp_a3;
 	Unk80070F7CObj *temp_v0;
-	Unk800E66A8 *temp_v1;
+	s32 objIdx;
 
-	temp_v1 = &D_800E66A8[arg0];
-	temp_v0 = &((Unk80070F7CObj *) D_800E65BC)[temp_v1->unk0];
+	objIdx = D_800E66A8[arg0].unk0;
+	temp_v0 = &((Unk80070F7CObj *)(s32)D_800E65BC)[objIdx];
 	temp_a3 = temp_v0->unk1A;
 	temp_t0 = temp_v0->unk32;
 	temp_t1 = temp_v0->unk34;
 
-	switch (temp_v1->unk8) {
+	switch (D_800E66A8[arg0].unk8) {
 		case 0:
+			sp34 = D_800E66A8[arg0].unk2 + temp_t0;
+			sp30 = D_800E66A8[arg0].unk6 + ((s32) temp_a3 / 2) + 0xF;
 			sp2C = temp_t1;
-			sp34 = temp_v1->unk2 + temp_t0;
-			sp30 = temp_v1->unk6 + ((s32) temp_a3 / 2) + 0xF;
 			sp28 = 0xF;
 			break;
 
 		case 1:
+			sp30 = D_800E66A8[arg0].unk6 - temp_t0;
+			sp34 = D_800E66A8[arg0].unk2 + ((s32) temp_a3 / 2) + 0xF;
 			sp2C = 0xF;
 			sp28 = temp_t1;
-			sp30 = temp_v1->unk6 - temp_t0;
-			sp34 = temp_v1->unk2 + ((s32) temp_a3 / 2) + 0xF;
 			break;
 
 		case 2:
+			sp34 = D_800E66A8[arg0].unk2 - temp_t0;
 			sp2C = temp_t1;
+			sp30 = (D_800E66A8[arg0].unk6 - ((s32) temp_a3 / 2)) - 0xF;
 			sp28 = 0xF;
-			sp34 = temp_v1->unk2 - temp_t0;
-			sp30 = (temp_v1->unk6 - ((s32) temp_a3 / 2)) - 0xF;
 			break;
 
 		case 3:
+			sp30 = D_800E66A8[arg0].unk6 + temp_t0;
+			sp34 = (D_800E66A8[arg0].unk2 - ((s32) temp_a3 / 2)) - 0xF;
 			sp2C = 0xF;
 			sp28 = temp_t1;
-			sp30 = temp_v1->unk6 + temp_t0;
-			sp34 = (temp_v1->unk2 - ((s32) temp_a3 / 2)) - 0xF;
 			break;
 	}
 
 	func_80073714_15B7D4(sp2C, sp28, sp34 - 0x60, 5, sp30 - 0x60, 0xFA, 0, 0);
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_800768B8_15E978.s")
-#endif
+
 
 // CURRENT(1928)
 #ifdef NON_MATCHING
@@ -9265,9 +9118,10 @@ void func_8007774C_15F80C(s32 arg0, s32 arg1) {
 
 // jtbl_800A4AE8_18CBA8
 #ifdef NON_MATCHING
+// CURRENT(170)
 // AI - Removes/despawns objects from a room based on type
 void func_80077A5C_15FB1C(s32 arg0, s32 arg1) {
-	switch (*(s16 *) ((u8 *) &D_800E65BC[arg1] + 0xC)) {
+	switch (D_800E65BC[arg1].unkC) {
 		case 1:
 			func_80086E90_16EF50(D_800E66B3[arg0 * 0x30]);
 			break;
@@ -9279,6 +9133,11 @@ void func_80077A5C_15FB1C(s32 arg0, s32 arg1) {
 			break;
 		case 4:
 			func_80089794_171854(D_800E66B3[arg0 * 0x30]);
+			break;
+		case 5:
+		case 6:
+		case 7:
+		case 8:
 			break;
 	}
 }
@@ -9671,9 +9530,7 @@ void func_800784B8_160578(void) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_800784B8_160578.s")
 #endif
 
-// CURRENT(240)
 // AI - Handles room selection confirmation and building exit logic
-#ifdef NON_MATCHING
 void func_800787E8_1608A8(u8 arg0, u8 arg1) {
 	s32 type;
 
@@ -9703,12 +9560,9 @@ void func_800787E8_1608A8(u8 arg0, u8 arg1) {
 		}
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_800787E8_1608A8.s")
-#endif
-// CURRENT(140)
+
+static void func_80078994_stub(void) {}
 // AI - Remaps button directions based on room orientation
-#ifdef NON_MATCHING
 u8 func_8007899C_160A5C(s32 arg0, s32 arg1) {
 	u8 ret;
 
@@ -9721,40 +9575,32 @@ u8 func_8007899C_160A5C(s32 arg0, s32 arg1) {
 			ret |= 2;
 		}
 		if (arg0 & 8) {
-			ret = (ret | 1) & 0xFF;
+			ret = ret | 1;
 		}
 		if (arg0 & 1) {
-			ret = (ret | 4) & 0xFF;
+			ret = ret | 4;
 		}
 		if (arg0 & 2) {
-			ret = (ret | 8) & 0xFF;
+			ret = ret | 8;
 		}
 		break;
 	case 2: {
-		u8 mask2;
-
-		mask2 = arg0;
-		mask2 &= 4;
-		if (mask2) {
+		if (arg0 & 4) {
 			ret |= 8;
 		}
 		if (arg0 & 8) {
-			ret = (ret | 4) & 0xFF;
+			ret = ret | 4;
 		}
 		if (arg0 & 1) {
-			ret = (ret | 2) & 0xFF;
+			ret = ret | 2;
 		}
 		if (arg0 & 2) {
-			ret = (ret | 1) & 0xFF;
+			ret = ret | 1;
 		}
 		break;
 	}
 	case 3: {
-		u8 mask3;
-
-		mask3 = arg0;
-		mask3 &= 4;
-		if (mask3) {
+		if (arg0 & 4) {
 			ret |= 1;
 		}
 		if (arg0 & 8) {
@@ -9772,9 +9618,7 @@ u8 func_8007899C_160A5C(s32 arg0, s32 arg1) {
 
 	return ret;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_8007899C_160A5C.s")
-#endif
+
 
 // jtbl_800A4B5C_18CC1C
 #ifdef NON_MATCHING
@@ -10543,17 +10387,16 @@ void func_8007A618_1626D8(void) {
 	D_800E65A8 &= ~4;
 }
 
-#ifdef NON_MATCHING
 // AI - Checks if a specific event building has been visited
 s32 func_8007A634_1626F4(s32 arg0) {
 	s16 var_v0;
-	s32 three;
+	u32 three;
 
 	three = 3;
 	if (arg0 == 0x14) {
 		var_v0 = 0;
 		do {
-			if ((buildingInteriorToLoadId == D_8009CE14_184ED4[currentLevel * 3 + var_v0 - 3]) &&
+			if ((buildingInteriorToLoadId == D_8009CE14_184ED4.byLevel[currentLevel - 1][var_v0]) &&
 				(D_80048026 & (1 << (currentLevel * three + var_v0 + 0x1D)))) {
 				return 1;
 			}
@@ -10562,21 +10405,18 @@ s32 func_8007A634_1626F4(s32 arg0) {
 	}
 	return 0;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_8007A634_1626F4.s")
-#endif
 
-#ifdef NON_MATCHING
+
 // AI - Checks if a second event building has been visited
 s32 func_8007A6DC_16279C(s32 arg0) {
 	s16 var_v0;
-	s32 three;
+	u32 three;
 
 	three = 3;
 	if (arg0 == 0x13) {
 		var_v0 = 0;
 		do {
-			if ((buildingInteriorToLoadId == D_8009CE34_184EF4[currentLevel * 3 + var_v0 - 3]) &&
+			if ((buildingInteriorToLoadId == D_8009CE34_184EF4.byLevel[currentLevel - 1][var_v0]) &&
 				(D_80048028 & (1 << (currentLevel * three + var_v0 + 0x1D)))) {
 				return 1;
 			}
@@ -10585,57 +10425,40 @@ s32 func_8007A6DC_16279C(s32 arg0) {
 	}
 	return 0;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_8007A6DC_16279C.s")
-#endif
 
-#ifdef NON_MATCHING
-// AI - Marks an event building as visited
+
+// CURRENT(95) - r57 hoist-table-element-address lever (was 540 with the sum-3 spelling)
 void func_8007A784_162844(s32 arg0) {
-	s16 var_v0;
-
+	s16 i;
 	if (arg0 == 0x14) {
-		var_v0 = 0;
+		i = 0;
 		do {
-			if (buildingInteriorToLoadId == D_8009CE14_184ED4[currentLevel * 3 + var_v0 - 3]) {
-				D_80048026 |= 1 << (currentLevel + currentLevel + currentLevel + var_v0 + 0x1D);
+			if (buildingInteriorToLoadId == D_8009CE14_184ED4.byLevel[currentLevel - 1][i]) {
+				D_80048026 |= 1 << (currentLevel * 3 + i + 0x1D);
 				return;
 			}
-			var_v0++;
-		} while (var_v0 < 3);
+			i++;
+		} while (i < 3);
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_8007A784_162844.s")
-#endif
 
-// CURRENT(105)
+
+// CURRENT(95)
 // AI - Marks a second event building as visited
-#ifdef NON_MATCHING
-void func_8007A818_1628D8(s32 arg0)
-{
-	s16 var_v0;
-	int new_var;
-	int new_var2;
-	if (arg0 == 0x13)
-	{
-		var_v0 = 0;
-		new_var = currentLevel * 3;
-		do
-		{
-			if (buildingInteriorToLoadId == D_8009CE34_184EF4[(new_var + var_v0) - 3])
-			{
-				new_var2 = ((currentLevel << 2) - currentLevel) + var_v0;
-				D_80048028 |= 1 << (new_var2 + 0x1D);
+void func_8007A818_1628D8(s32 arg0) {
+	s16 i;
+	if (arg0 == 0x13) {
+		i = 0;
+		do {
+			if (buildingInteriorToLoadId == D_8009CE34_184EF4.byLevel[currentLevel - 1][i]) {
+				D_80048028 |= 1 << (currentLevel * 3 + i + 0x1D);
 				return;
 			}
-			var_v0++;
-		} while (var_v0 < 3);
+			i++;
+		} while (i < 3);
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_8007A818_1628D8.s")
-#endif
+
 
 // CURRENT(1498)
 // AI - Handles room interaction events and mission triggers
@@ -10873,69 +10696,55 @@ void func_8007B1E0_1632A0(s32 arg0)
 }
 
 // jtbl_800A4B9C_18CC5C
-// CURRENT(465)
 // AI - Handles mission-related room events
-#ifdef NON_MATCHING
 s32 func_8007B2F0_1633B0(s32 arg0) {
 	s32 roomId;
-	s16 *interiorFlagsPtr;
-	u32 ret;
 	s32 switchValue;
+	u32 ret;
 
 	ret = 1;
-	switchValue = D_800E66A8[arg0].unk2C & 0xE0;
-	switchValue >>= 5;
 	roomId = ((D_800E66A8[arg0].unk2C & 0x1C) >> 2) + 0x38;
+	switchValue = (D_800E66A8[arg0].unk2C & 0xE0) >> 5;
 
 	switch (switchValue) {
-		case 0:
+		case 2:
 			if (func_8000726C_7E6C(roomId) != 0) {
 				func_800073B8_7FB8(roomId);
 			} else {
 				func_800072CC_7ECC(roomId);
 			}
-			interiorFlagsPtr = &D_80047970[buildingInteriorToLoadId];
+			break;
+
+		case 0:
+			func_800072CC_7ECC(roomId);
+			ret = func_8007B51C_1635DC(roomId); 
 			break;
 
 		case 1:
-			func_800072CC_7ECC(roomId);
-			ret = func_8007B51C_1635DC(roomId);
-			interiorFlagsPtr = &D_80047970[buildingInteriorToLoadId];
-			break;
-
-		case 2:
 			func_800073B8_7FB8(roomId);
-			interiorFlagsPtr = &D_80047970[buildingInteriorToLoadId];
 			break;
 
 		case 3:
-			interiorFlagsPtr = &D_80047970[buildingInteriorToLoadId];
-			if (!(*interiorFlagsPtr & (1 << D_800E662C))) {
+			if (!(D_80047970[buildingInteriorToLoadId] & (1 << D_800E662C))) {
 				func_800072CC_7ECC(roomId);
-				interiorFlagsPtr = &D_80047970[buildingInteriorToLoadId];
 			}
 			break;
 
 		case 4:
-			interiorFlagsPtr = &D_80047970[buildingInteriorToLoadId];
-			if (!(*interiorFlagsPtr & (1 << D_800E662C))) {
+			if (!(D_80047970[buildingInteriorToLoadId] & (1 << D_800E662C))) {
 				func_800073B8_7FB8(roomId);
-				interiorFlagsPtr = &D_80047970[buildingInteriorToLoadId];
 			}
 			break;
 
 		default:
 			osSyncPrintf(D_800A49EC_18CAAC);
-			interiorFlagsPtr = &D_80047970[buildingInteriorToLoadId];
 			break;
 	}
 
-	*interiorFlagsPtr = *interiorFlagsPtr | (1 << arg0);
+	D_80047970[buildingInteriorToLoadId] = D_80047970[buildingInteriorToLoadId] | (1 << arg0);
 	return ret;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/158330/func_8007B2F0_1633B0.s")
-#endif
+
 
 // AI - Handles special mission logic for Level 4 building 0x20
 s32 func_8007B51C_1635DC(s32 arg0) {
@@ -10954,10 +10763,10 @@ s32 func_8007B51C_1635DC(s32 arg0) {
 				func_800072CC_7ECC(2);
 				func_800073B8_7FB8(1);
 				D_800E6628 &= ~8;
-				func_80086F24_16EFE4(D_8008DE78_175F38.unk2);
-				func_80086F24_16EFE4(D_8008DE78_175F38.unk6);
-				func_80086F24_16EFE4(D_8008DE78_175F38.unkA);
-				func_80086F24_16EFE4(D_8008DE78_175F38.unkE);
+				func_80086F24_16EFE4(D_8008DE78_175F38.halves.unk2);
+				func_80086F24_16EFE4(D_8008DE78_175F38.halves.unk6);
+				func_80086F24_16EFE4(D_8008DE78_175F38.halves.unkA);
+				func_80086F24_16EFE4(D_8008DE78_175F38.halves.unkE);
 			}
 		}
 		return 0;

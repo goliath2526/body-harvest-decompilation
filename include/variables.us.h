@@ -1,7 +1,23 @@
+#ifdef LIBULTRA_REFERENCE
+#ifndef LIBULTRA_VARIABLES_US_H
+#define LIBULTRA_VARIABLES_US_H
+#include "structs.us.h"
+extern OSTime osClockRate;
+extern s32 osViClock;
+extern OSPiHandle __Dom1SpeedParam;
+extern OSPiHandle __Dom2SpeedParam;
+extern u32 __osFinalrom;
+extern __osExceptionVector __osExceptionPreamble[];
+extern __osExceptionVector __ptExceptionPreamble[];
+#endif
+#else
 #ifndef VARIABLES_US_H
 #define VARIABLES_US_H
 
 #include "PR/sched.h"
+
+extern const s16 D_801416B0_150660[4][2];
+extern const s16 D_801416C0_150670[4][2];
 
 // Overlay entry point (shared RAM address 0x80070270 for all gameplay
 // overlays).  Declared as a data array here; TUs that genuinely call it as a
@@ -17,8 +33,8 @@ extern u8 D_040AAE40[];
 extern u16 D_040B1A40[];
 extern u8 D_1001B50[];
 extern u8 D_10031E0[];
-extern u8 D_1003990[];
-extern u8 D_1007A70[];
+extern u8 D_1003990[][16]; // 16-byte rows of eight 16x16 IA8 animation frames
+extern u8 D_1007A70[][512];
 extern u16 D_1009A70[];
 extern u8 D_1009C70[];
 extern u8 D_100ACB0[];
@@ -41,7 +57,7 @@ extern u8 D_100DE00[];
 extern u8 D_100DE80[];
 extern u8 D_100E080[];
 extern u16 D_100E280[];
-extern u8 D_100E480[];
+extern u8 D_100E480[][0x80];
 extern u8 D_100E880[];
 extern u8 D_1010880[];
 extern u8 D_1010A80[];
@@ -127,6 +143,9 @@ extern u8 D_5041480[];
 extern u8 D_5041680[];
 extern u8 D_5041880[];
 extern u8 D_50445A0[];
+extern Gfx D_5046250[];
+extern Gfx D_5046470[];
+extern Gfx D_50468F0[];
 extern u8 D_5047470[];
 extern u8 D_50474F0[];
 extern u8 D_50494F0[];
@@ -188,7 +207,7 @@ extern s32 D_80031410;
 extern s32 D_80031414;
 extern f32 D_80031418;
 extern f32 D_8003141C;
-extern s32 D_80031420; // "game state"
+extern s32 D_80031420; // AI - the saved options word: bits 0-1 blood setting, bit 2 aim option, bits 3-4 music volume, bits 5-6 sound effect volume; see GameStateFlags (read)
 extern s32 D_80031420_32020;
 extern s32 D_80031424[];
 extern s32 D_80031450_32050;
@@ -200,6 +219,7 @@ extern s32 D_800314C8_320C8;
 extern OSMesg D_800314CC;
 extern OSMesg D_800314CC_320CC;
 extern Vp D_800314D0_320D0[];
+extern Vp D_314D0[];
 extern u8 *D_800314F0_320F0[];
 extern u8 *D_80031508_32108[];
 extern u8 *D_80031520_32120[];
@@ -223,6 +243,8 @@ extern Unk80031620 D_80031620_32220[];
 extern s16 D_80031634_32234[];
 extern s32 D_80031636[];
 extern u16 D_80031648_32248;
+extern u16 D_80031648_32248_W;
+extern u16 D_80031648_32248_Reset;
 extern s16 D_80031650_32250[];
 extern UnkE830ModeEntry D_80031A90[];
 extern Vtx D_800316E0_322E0[];
@@ -292,8 +314,8 @@ extern f32 D_800323BC_32FBC[];
 extern f32 D_80032430_33030[];
 extern f32 D_80032A78_33678[];
 extern f32 D_80032D88_33988; // alias of D_80032A78_33678[0xC4]
-extern WeaponLevelSpec D_80032EB8_33AB8[][21]; // base one level before vehicle audio settings
-extern WeaponLevelSpec D_800330B0_33CB0[][21];
+extern VehicleAudioSpec D_80032EB8_33AB8[][21]; // base one level before vehicle audio settings
+extern VehicleAudioSpec D_800330B0_33CB0[][21];
 extern s16 D_80033A68_34668[][16];
 extern s16 D_80033A74_34674[];
 extern s16 D_80033A88_34688[][16];
@@ -307,10 +329,7 @@ extern s8 D_80033C70_34870[];
 extern u8 D_80033C80_34880;
 extern u8 D_80033C80_34880_W; // write alias preserving the matching compiler access pattern
 extern s8 D_80033C84_34884[];
-extern u8 D_80033C88_34888;
-extern u8 D_80033C88_34888_W; // write alias preserving the matching compiler access pattern
 extern s16 D_80033C90_34890;
-extern s16 D_80033C94_34894;
 extern Float4 D_80033C9C_3489C;
 extern f32 D_80033CAC_348AC[];
 extern u8 D_80033CC0_348C0[6][250];
@@ -324,8 +343,8 @@ extern u8 D_80034453_35053[];
 extern s32 D_8003445C_3505C;
 extern u8 *D_80034460_35060;
 extern u8 *D_80034464_35064;
-extern s32 D_80034468_35068;
-extern s32 D_8003446C_3506C;
+extern u8 *D_80034468_35068;
+extern u8 *D_8003446C_3506C;
 extern s32 D_80034470_35070;
 extern s32 D_80034474_35074;
 extern s32 D_80034478_35078;
@@ -345,6 +364,7 @@ extern NameRef D_800344B4_350B4[]; // English string table
 extern NameRef D_80034C44_35844[]; // French string table
 extern NameRef D_80034D0C_3590C[]; // German string table
 extern s32 D_80034574_35174[];
+extern MessageEntry D_800344B0_350B0[];
 extern u64 D_80035610_36210;
 extern OSViMode D_800356D0_362D0;
 extern OSViMode D_80035B30_36730;
@@ -458,25 +478,10 @@ extern const char D_800370D4_37CD4[]; /* osSyncPrintf format string */
 extern const char D_80037100_37D00[];
 extern const f32 D_80037120_37D20[];
 extern const f32 D_80037124_37D24[];
-extern const f32 D_80037128_37D28[];
-extern const f32 D_8003712C_37D2C[];
-extern const f32 D_80037130_37D30[];
-extern const f64 D_80037138_37D38[];
-extern const f32 D_80037450_38050[];
-extern const f32 D_80037454_38054[];
 extern const f32 D_80037578_38178[];
 extern const f64 D_80037580_38180[];
 extern const f64 D_80037600_38200[];
 extern const f64 D_80037610_38210[];
-extern const f64 D_80037620_38220[];
-extern const f64 D_80037628_38228[];
-extern const f64 D_80037630_38230[];
-extern const f64 D_80037638_38238[];
-extern const f64 D_80037640_38240[];
-extern const f64 D_80037648_38248[];
-extern const f32 D_80037650_38250[];
-extern const f32 D_80037654_38254[];
-extern const f32 D_80037658_38258[];
 extern const char D_80037660_38260[]; /* osSyncPrintf format string */
 extern const char D_8003767C_3827C[]; /* osSyncPrintf format string */
 extern const char D_80037694_38294[]; /* osSyncPrintf format string */
@@ -595,16 +600,6 @@ extern const char D_800382C8_38EC8[]; /* osSyncPrintf format string */
 extern const f32 D_800382F0_38EF0[];
 extern const f64 D_800382F8_38EF8[];
 extern const f32 D_80038300_38F00[];
-extern const f32 D_80038324_38F24[];
-extern const f32 D_80038328_38F28[];
-extern const f32 D_8003832C_38F2C[];
-extern const f64 D_80038330_38F30[];
-extern const f32 D_80038338_38F38[];
-extern const f32 D_8003833C_38F3C[];
-extern const f32 D_80038340_38F40[];
-extern const f64 D_80038348_38F48[];
-extern const f32 D_80038350_38F50[];
-extern const f64 D_80038358_38F58[];
 extern const char D_800383B0_38FB0[];
 extern const char D_800383BC_38FBC[];
 extern const char D_800383C8_38FC8[];
@@ -743,7 +738,7 @@ extern const Unk8014DD50 D_8003B850_3C450[14];
 extern const Unk8014DD50 D_8003B930_3C530[9];
 extern const Unk8014DD50 D_8003B9C0_3C5C0[18];
 extern const Unk8014DD50 D_8003BAE0_3C6E0[30];
-extern const AlienWaveEntry D_8003BCC0_3C8C0[48][12];
+extern const AlienWaveEntry D_8003BCC0_3C8C0[48][12]; // AI - the wave table; wave 0x1F holds a single type 0x1A alien, the Processor (see ALIEN_WAVE_TYPE_PROCESSOR; read from the code)
 extern const AlienSpawnEntry D_8003CEC0_3DAC0[8]; // Boss alien parts spawn points?
 extern const u16 D_8003D000_3DC00[];
 extern const u16 D_8003D800_3E400[];
@@ -786,9 +781,11 @@ extern OSMesg D_800433C0;
 extern OSThread D_800433C8;
 extern Unk80047578 D_80047578;
 extern s32 D_80047584;
+extern s8 D_8004758A;
+extern s8 D_8004758B;
 extern OSContPad currentControllerStates[4]; // 0x80047588
 extern OSContPad D_800475A0[4]; // When button is held these values sometimes reset to 0 next frame?
-extern OSContPad D_800475B8[4];
+extern OSContPad D_800475B8[4]; // AI - rawPadBuffer: the pad the SI thread filled last, buttons in the high halfword then stick X and Y (measured)
 extern OSContPad D_800475D0;
 extern u16 D_800475D8[4]; // Controller button states
 extern u16 previousControllerButtonStates[4]; // 0x800475E0
@@ -819,6 +816,8 @@ extern s32 D_800476AC;
 extern s32 D_800476B0;
 extern s32 D_800476C0;
 extern Unk800476C8 D_800476C8[2];
+extern s32 D_800476C8_words[16]; // Word view of the same matrix scratch buffer.
+extern s32 D_800476F0; // Scratch matrix entry at byte offset 0x28.
 extern Unk800476C8 D_80047708;
 extern s16 D_80047710;
 extern s16 D_80047712;
@@ -830,6 +829,8 @@ extern s16 D_8004771E;
 extern s16 D_80047720;
 extern s16 D_80047722;
 extern s16 D_80047724;
+extern s16 D_80047726;
+extern s16 D_80047728;
 extern s32 D_8004772C;
 extern s32 D_80047730;
 extern s32 D_80047734;
@@ -846,7 +847,7 @@ extern s16 D_80047948; // Current selected weapon slot?
 extern s16 D_8004794A;
 extern u8 D_8004794C;
 extern s16 D_8004794E;
-extern s16 D_80047950;
+extern s16 D_80047950; // AI - cameraViewYaw: the direction the camera looks in, read by the terrain and object culls (measured)
 extern f32 D_80047954;
 extern f32 D_80047958;
 extern f32 D_8004795C;
@@ -912,7 +913,7 @@ extern s32 D_80048194;
 extern u8 D_800481BD[][0x50]; /* AI - alienInstances parent byte, one entry per instance */
 extern s16 D_800481A4; // 0x800481A4 = alienInstances[0].unk0C
 extern u8 D_800481CE; // 0x800481CE = alienInstances[0].unk36
-extern AlienInstance alienInstances[0xFE]; // 0x80048198
+extern AlienInstance alienInstances[0xFF]; // 0x80048198
 extern s32 D_8004D148; // is Snared cheat disabled
 extern s32 D_8004D14C; // AI - Mission active/completion flag (set to 0x73 on complete)
 extern s32 D_8004D150; // AI - Mission completed set bitmask/pointer
@@ -936,7 +937,7 @@ extern s8 D_8004D342; // AI - Dialogue condition counter (initialized to 0)
 extern MissionGameCondition D_8004D348[]; // AI - Game condition entries (9 bytes each, max 255)
 extern u8 D_8004D350[]; // AI - Overlaps D_8004D348, game condition data
 extern s32 D_8004DC40; // AI - Mission state (-1 = uninitialized)
-extern BitFlags64 D_8004DC48; // "keys"
+extern BitFlags64 D_8004DC48; // AI - missionFlags: bit n is set once the mission it names is done (measured)
 extern Flags2x32 D_8004DC50;
 extern u32 D_8004DC54; // same address as D_8004DC50.unk4
 extern s16 D_8004DC58; // counter used for some events like Greece suburbs fire and plane training
@@ -953,8 +954,9 @@ extern f32 D_8004DCB8;
 extern s16 D_8004DCBC;
 extern f32 D_8004DCC0;
 extern VehicleInstance vehicleInstances[0x80]; // 8004DCD0
+extern VehicleInstance D_8004E798;
 extern s32 D_80050AD0;
-extern s32 D_80050AD4;
+extern s32 D_80050AD4; // AI - the pause menu's chosen item, also used as the selected weapon slot (stored in AAA70.c and 173B60.c); 101840.c turns 3, 0xD and 0xC into modes 0, 0x10 and 8 (read from the code)
 extern BuildingInstance buildingInstances[0xFF]; // 0x80050AD8
 extern u32 D_80051458;
 extern u32 D_800521F0;
@@ -970,7 +972,7 @@ extern s32 D_8005254C;
 extern s32 D_80052550;
 extern s16 D_80052554; // value seems generally used for bridges being animated in Greece (lowering or being destroyed)
 extern s32 D_80052558;
-extern u8 D_80052560[];
+extern BuildingCollisionVolume D_80052560[];
 extern u8 D_80052A7C[];
 extern s32 D_80052A88;
 extern s32 D_80052A8C;
@@ -997,9 +999,10 @@ extern Unk80052B2C D_80052AE8;
 extern s16 D_80052B1C;
 extern VehicleInstance* D_80052B20;
 extern Unk80052B2C* D_80052B2C;
+extern VehicleInstance *D_80052B34_Read;
 extern VehicleInstance* D_80052B34; // Ptr to active vehicle instance
-extern s32 D_80052B38;
-extern s32 D_80052B3C;
+extern s32 D_80052B38; // CPU frame preparation time: elapsed time from the scheduler starting a frame until the gameplay thread signals that its work is complete, before graphics-task submission.
+extern s32 D_80052B3C; // Graphics-task completion latency: elapsed time from just after graphics-task submission until the scheduler receives its completion message.
 extern Unk80052B40 D_80052B40;
 extern s16 D_80052B44;
 extern Unk80052B48 D_80052B48;
@@ -1062,19 +1065,47 @@ extern s32 D_8005BB3C;
 extern s32 D_8005BB40;
 extern s32 D_8005BB48[]; // ptr to framebuffer A
 extern s32 D_8005BB4C[]; // ptr to framebuffer B
-extern s32 D_8005BB50;
+#ifdef CORE_FD80_BSS
+u64 D_8005BB50;
+#else
+extern u64 D_8005BB50;
+#endif
 extern s32 D_8005BB54;
-extern s32 D_8005BF58;
+#ifdef CORE_FD80_BSS
+u64 D_8005BF58;
+#else
+extern u64 D_8005BF58;
+#endif
 extern s32 D_8005BF5C;
-extern void *D_8005C760;
+#ifdef CORE_FD80_BSS
+u64 D_8005C760;
+#else
+extern u64 D_8005C760;
+#endif
 extern s32 D_8005C764;
-extern u8 D_8005CF68[];
+#ifdef CORE_FD80_BSS
+u64 D_8005CF68;
+#else
+extern u64 D_8005CF68;
+#endif
 extern s32 D_8005CF6C;
-extern u8 D_80064F70[];
+#ifdef CORE_FD80_BSS
+u64 D_80064F70;
+#else
+extern u64 D_80064F70;
+#endif
 extern s32 D_80064F74;
-extern s32 D_80065F78;
+#ifdef CORE_FD80_BSS
+u64 D_80065F78;
+#else
+extern u64 D_80065F78;
+#endif
 extern s32 D_80065F7C;
-extern u8 D_80066780[];
+#ifdef CORE_FD80_BSS
+u64 D_80066780;
+#else
+extern u64 D_80066780;
+#endif
 extern s32 D_80066784;
 extern OSThread D_80067388;
 extern OSThread D_80067388;
@@ -1109,7 +1140,11 @@ extern f32 D_80068094;
 extern f32 D_80068098;
 extern s32 D_8006809C;
 extern OSSched D_800680A0;
-extern s32 D_80068328;
+#ifdef CORE_FD80_BSS
+u64 D_80068328;
+#else
+extern u64 D_80068328;
+#endif
 extern s32 D_8006832C;
 extern OSIoMesg D_8006A330[];
 extern OSMesg D_8006A7E0[];
@@ -1198,7 +1233,7 @@ extern f32 D_8008DE04_175EC4;
 // AI - Interior lighting/room transition table
 extern s32 D_8008DE08_175EC8[];
 // AI - Interior lighting data block (contains ambient/light entries D_8008DE58, D_8008DE68, D_8008DE78)
-extern u8 D_8008DE50_175F10[];
+extern InteriorLightData D_8008DE50_175F10;
 // AI - Ambient light color (overlaps D_8008DE50_175F10)
 extern u8 D_8008DE58_175F18;
 // AI - Light list (overlaps D_8008DE50_175F10)
@@ -1220,10 +1255,8 @@ extern unsigned long D_800938A0_63D50_u32[0x40];
 extern u8 D_80093DA0_64250[0x400];
 extern unsigned long D_80093DA0_64250_u32[0x36];
 extern u8 D_80094278_64728[0x28];
-extern Ambient D_800942A0_64750;
-extern Light D_800942A8_64758;
-extern u16 D_800942B8_64768[];
-extern u16 D_800942C0_64770[];
+extern Lights1 D_800942A0_64750;
+extern Lights1 D_800942B8_64768;
 extern Gfx *D_800942D0_64780;
 extern u32 D_800942D4_64784;
 extern Gfx* D_800942D8_64788;
@@ -1253,6 +1286,7 @@ extern s32 D_80094854_64D04;
 extern u8 D_80094858_64D08;
 extern s32 D_8009485C_64D0C;
 extern s32 D_80094860_64D10;
+extern s32 D_80094860_64D10_W;
 extern u32 D_80094864_64D14;
 extern s32 D_80094868_64D18[];
 extern s32 D_80094894_64D44[];
@@ -1284,6 +1318,7 @@ extern u8 D_80094944_64DF4;
 extern s32 D_80094948_64DF8;
 extern u8 D_8009494C_64DFC;
 extern f32 D_80094950_64E00;
+extern f32 D_80094950[1];
 extern f32 D_80094954_64E04;
 extern Mtx D_80094958_64E08;
 extern s32 D_80094998_64E48;
@@ -1294,13 +1329,12 @@ extern Unk80052B40 D_800949C0;
 extern Unk80052B40 D_800949C0_64E70;
 extern Unk80052B40 D_800949C8;
 extern Unk80052B40 D_800949C8_64E78;
-extern s32 D_800949D0_64E80;
 extern u8 D_800949D4;
 extern u8 D_800949D4_64E84;
 extern s32 D_800949D8_64E88[];
 extern s32 D_800949EC_64E9C[];
 extern s32 D_80094A00_64EB0[];
-extern s32 D_80094A1C_64ECC[];
+extern Frontend52690Entry D_80094A1C_64ECC[];
 extern Unk80052B40 D_80094A6C_64F1C;
 extern Unk80052B40 D_80094A74_64F24;
 extern Unk80052B40 D_80094A7C_64F2C;
@@ -1348,9 +1382,9 @@ extern Unk9C804 D_8009C804_1848C4[];
 // AI - Room map/layout data (per-room tile map, 0x1E bytes per currentLevel)
 extern u8 D_8009CD7C_184E3C[];
 // AI - Event building interior IDs (first set) that count as visited for missions
-extern s16 D_8009CE14_184ED4[];
+extern InteriorPrimaryEventBuildings D_8009CE14_184ED4;
 // AI - Second event building interior IDs that count as visited for missions
-extern s16 D_8009CE34_184EF4[];
+extern InteriorEventBuildings D_8009CE34_184EF4;
 // AI - 32x32 8-bit intensity texture (radial gradient), used by player rendering
 extern u8 D_8009CE60_184F20[];
 // AI - Table of display-list pointers for each player character/vehicle type (indexed by D_800E6A70)
@@ -1422,7 +1456,6 @@ extern s8 D_800A2690_18A750[];
 extern u8 D_800A2698_18A758[];
 extern s32 D_800A269C_18A75C[];
 extern u8 D_800A26A0_18A760;
-extern u8 D_800A26A4_18A764;
 extern char D_800A26B0_18A770[];
 extern u16 D_800A2EB0_18AF70[];
 extern char D_800A2FB0_18B070[];
@@ -1434,7 +1467,8 @@ extern u8 D_800A427C_18C33C[];
 extern char *D_800A428C_18C34C[];
 extern char *D_800A42C8_18C388[];
 extern char *D_800A4304_18C3C4[];
-extern s32 D_800A4340_18C400;
+extern s32 D_800A4340_18C400; // AI - interiorMenuCursor: index into the interior menu's slot table (read)
+extern s32 D_800A4340_18C400_W;
 extern s8 D_800A4343_18C403;
 extern s32 D_800A4344_18C404;
 extern s16 D_800A4348_18C408;
@@ -1442,6 +1476,7 @@ extern Unk800A4354 D_800A4354_18C414;
 extern Unk800A4354 D_800A435C_18C41C;
 extern Unk800A4354 D_800A4364_18C424;
 extern u16 D_800A436C_18C42C;
+extern u16 D_800A436C_18C42C_W;
 extern s16 D_800A4370_18C430;
 extern f64 D_800A4F28_18CFE8;
 extern f64 D_800A4F30_18CFF0;
@@ -1453,8 +1488,9 @@ extern u8 D_800AA440_7A8F0[];
 extern u8 D_800AA640[];
 extern u32 D_800AA640_7AAF0[];
 extern Mtx D_800AA648_7AAF8;
-extern s8 D_800AA694[];
-extern u8 D_800AA724[];
+extern u8 D_800AA688_7AB38[];
+extern Unk800AA694Entry D_800AA694[];
+extern u8 D_800AA724[][4];
 extern u8* D_800AA76C[];
 extern s16 D_800AA7B4_7AC64[];
 extern s16 D_800AA7B8_7AC68[];
@@ -1482,6 +1518,8 @@ extern u8 D_800D6D88;
 extern u8 D_800D6D89;
 extern u8 D_800D6D8A;
 extern s32 D_800D6D8C;
+extern u8 D_800D6D90[];
+extern s32 D_800D6D98[];
 extern s8 D_800D6D92;
 extern s32 D_800D6DA0;
 extern u8 D_800D6DA8[];
@@ -1534,15 +1572,18 @@ extern Unk800801BCEntry D_800D7B10[];
 extern f32 D_800D8510;
 extern s32* D_800D8514;
 extern s32 D_800D8518;
-extern s8 D_800D851C;
+extern u8 D_800D851C;
 extern s32 D_800D8520;
-extern s8 D_800D8524;
+extern u8 D_800D8524;
 extern f32 D_800D8528;
 extern Unk80080588Entry1C D_800D8530;
 extern FrontendStreamSlot* D_800D8550[];
 extern FrontendStreamSlot D_800D8578[];
 extern s32 D_800D88E8;
 extern s32 D_800DE068;
+extern Unk800476C8 D_800DE070[2];
+extern s32 D_800DE070_words[16];
+extern s32 D_800DE098;
 extern Unk800311A0 D_800DE0B0;
 extern u8 D_800DE0B6;
 extern u8 D_800DE0B7;
@@ -1554,7 +1595,7 @@ extern u8 D_800DE0BC;
 extern u8 D_800DE0BD;
 extern u8 D_800DE0BE;
 extern u8 D_800DE0BF;
-extern f32 D_800DE0C0[];
+extern CameraBasis D_800DE0C0;
 extern f32 D_800DE0CC[];
 extern f32 D_800DE0D8[];
 extern u8 D_800DE0E4[];
@@ -1590,7 +1631,7 @@ extern s8 D_800E1992;
 extern u8 D_800E1D68;
 extern u8 D_800E1D69;
 extern u8 D_800E1D6A;
-extern u8 D_800E1D6B;
+extern s8 D_800E1D6B;
 extern u8 D_800E1D6C;
 extern u8 D_800E1D70[];
 extern s32 D_800E6460;
@@ -1600,7 +1641,7 @@ extern f32 D_800E659C;
 extern f32 D_800E65A0;
 extern f32 D_800E65A4;
 // AI - Interior state flags / mode bits (building entered, loading, etc.)
-extern s32 D_800E65A8;
+extern s32 D_800E65A8; // AI - interiorStateFlags: bit 2 is the START menu open, 0x40000 the communicator pose (measured)
 extern s32 D_800E65AC;
 extern s32 D_800E65B0;
 extern s32 D_800E65B4;
@@ -1716,8 +1757,8 @@ extern f32 D_800E73B0;
 extern Vec3f D_800E73B8;
 extern Vec3f D_800E73C8;
 extern s32 D_800E73D4;
-extern s16 D_800E73D8;
-extern s16 D_800E73DA;
+extern u16 D_800E73D8;
+extern u16 D_800E73DA;
 extern s16 D_800E73DC;
 extern u8 D_800E73DE;
 extern u8 D_800E73DF;
@@ -1787,9 +1828,9 @@ extern s16 D_800FCA7A;
 extern s16 D_800FCA7C;
 extern s16 D_800FCA7E;
 extern s32 D_800FCA80;
-extern s32 D_800FCA84;
+extern s32 D_800FCA84; // AI - interiorMenuJustOpened: 1 on the tick the menu opens, so the opening START press is not also a choice (read)
 extern s16 D_800FCA90;
-extern s16 D_800FCA92;
+extern s16 D_800FCA92; // AI - interiorMenuPhase: 0xFF when the interior menu opens, counting down to 0x1E as it closes (measured)
 extern u8 D_800FCAD8;
 extern u16 D_800FCB1E;
 extern s16 D_800FCF20;
@@ -1864,16 +1905,14 @@ extern s32 D_8013D580;
 extern s32 D_8013D580_14C530;
 extern Unk80052B40 D_8013D588;
 extern Unk80052B40 D_8013D588_14C538;
-extern u32 D_8013D590_14C540;
-extern s16 D_8013D592_14C542;
-extern s16 D_8013D596_14C546;
+extern ScannerPalette D_8013D590_14C540;
 extern s16 D_8013D5B4_14C564;
 extern s16 D_8013D5B8_14C568;
 extern s16 D_8013D5BC_14C56C;
 extern s16 D_8013D5C0_14C570[];
-extern s16 D_8013D5D0_14C580;
-extern s16 D_8013D5D4_14C584;
-extern s16 D_8013D5D8_14C588;
+extern SignedWord D_8013D5D0_14C580;
+extern SignedWord D_8013D5D4_14C584;
+extern SignedWord D_8013D5D8_14C588;
 extern s32 D_8013D5DC_14C58C;
 extern s32 D_8013D5E0_14C590;
 extern Vtx D_8013D5E8[4];
@@ -1888,28 +1927,23 @@ extern s32 D_8013D734_14C6E4;
 extern s16 D_8013D738_14C6E8[];
 extern Unk80052B40 D_8013D744_14C6F4;
 extern Unk80052B40 D_8013D74C_14C6FC;
-extern u16 D_8013D754_14C704;
 extern s32 D_8013D758_14C708;
 extern s32 D_8013D75C_14C70C;
 extern s32 D_8013D760_14C710;
 extern s32 D_8013D764_14C714;
 extern u8 D_8013D768_14C718;
-extern s32 D_8013D76C_14C71C;
-extern s32 D_8013D770_14C720;
-extern s32 D_8013D774_14C724;
-extern s16 D_8013D786_14C736[];
+extern s16 D_8013D786_14C736[][8];
 extern u8 D_8013D894_14C844; // Beacon warp destination
 extern s32 D_8013D8C0_14C870[];
 extern Unk_8013D91C D_8013D91C[6];
-extern Ambient D_8013D958_14C908;
-extern Light D_8013D960_14C910;
-extern Ambient D_8013D970_14C920;
-extern Light D_8013D978_14C928;
+extern Lights1 D_8013D958_14C908;
+extern Lights1 D_8013D970_14C920;
 extern u8 D_8013D9AC_14C95C; // used as a timer during human meter game over sequence, maybe lighting related
 extern u8 D_8013D9B0_14C960;
 extern s32 D_8013D9B4_14C964;
 extern u8 D_8013DAE0_14CA90; /* particle/effect count */
 extern u8 D_8013DAE4_14CA94; /* particle/effect free index */
+extern u32 D_8013DC80_14CC30[28];
 extern Unk80154082 D_8013DF80_14CF30;
 extern u8 D_8013DF84_14CF34[];
 extern u8 D_8013DFA8_14CF58[][3];
@@ -1938,11 +1972,14 @@ extern s32 D_8013FD7C_14ED2C;
 extern Unk8013FDA8Entry D_8013FDA8_14ED58[];
 extern u8 D_80140768[];
 extern WeaponSpecEntry D_80140768_14F718[];
-extern u8 D_801407F4_14F7A4[];
-extern u8 D_80140AA4_14FA54[];
+extern RoadTileInfo D_801407F4_14F7A4[];
+extern EffectRgb D_80140AA4_14FA54;
+extern u8 D_80140AA8_14FA58[8];
 extern AlienInstance *D_80140AB0_14FA60[];
-extern s32 D_80140AC4_14FA74;
+extern AlienInstance *D_80140AC4_14FA74;
 extern s32 D_80140AC8_14FA78;
+extern Lights1 D_80140C30_14FBE0;
+extern TextAnimationScale D_80140C68_14FC18;
 extern u8 D_80140C70[4];
 extern u8 D_80140C74[4];
 extern s32 D_80140C78;
@@ -1955,6 +1992,22 @@ extern s32 D_80140C94;
 extern s32 D_80140C98;
 extern s32 D_80140C9C;
 extern s32 D_80140CA0;
+extern u32 D_80140CC0_14FC70;
+extern s32 D_80140CDC_14FC8C;
+
+/* Distinct write views preserve folded state stores in func_80131280_140230. */
+extern s32 D_80140CB4_W;
+extern s32 D_80140CB8_W;
+extern s32 D_80140CBC_W;
+extern s32 D_80140CC0_W;
+extern s32 D_80140CC4_W;
+extern s32 D_80140CC8_W;
+extern s32 D_80140CC8_W_BUTTON;
+extern s32 D_80140CCC_W;
+extern s32 D_80140CD0_W;
+extern s32 D_80140CD4_W_BUTTON;
+extern s32 D_80140CDC_W_DEC;
+extern s32 D_80140CDC_W_RESET;
 extern Struct_80140D00 D_80140D00_14FCB0;
 extern Struct_80140D10 D_80140D10_14FCC0;
 extern u8 D_80140D17_14FCC7[];
@@ -1964,8 +2017,8 @@ extern u8 D_80140D2C_ReadPair[];
 extern u8 D_80140D2C_ReadTriple[];
 extern u8 D_80140D30_14FCE0[16];
 extern s16 D_80140D40_14FCF0[];
-extern u8 D_80140D68_14FD18[];
-extern u8 D_80140D74_14FD24[];
+extern u8 D_80140D68_14FD18[][3];
+extern u8 D_80140D74_14FD24[][3];
 extern u8 D_80140DA8[];
 extern u8 D_80140DC0[];
 extern char D_80140DD8[];
@@ -2021,6 +2074,7 @@ extern BuildingInstance D_80145E98;
 extern s16 D_8014619A;
 extern Unk80146212 D_80146212_1551C2[];
 extern s16 D_80146492_155442[];
+extern const WeaponEntry_80129864 D_801464C8_155478[];
 extern s8 D_8014667F_15562F[];
 extern Unk80146688 D_80146688_155638[][0x20];
 extern Unk80147090Entry_8012B26C D_80147090_156040[];
@@ -2166,8 +2220,8 @@ extern s32 D_80149408;
 extern s16 D_8014940E;
 extern s16 D_80149430;
 extern s16 D_80149432;
-extern s16 D_80149434;
-extern s16 D_80149436;
+extern s16 D_80149434; // AI - loadWindowCenterX: centre X of the 19x19 terrain window, copied each frame from the camera record +0x3C (measured)
+extern s16 D_80149436; // AI - loadWindowCenterZ: centre Z of the same window, copied from the camera record +0x3E (measured)
 extern s16 D_80149440;
 extern u8 D_80149441;
 extern u32 D_80149444;
@@ -2180,7 +2234,7 @@ extern s32 D_8014945C;
 extern s32 isCheatingEnabled; // 80149460
 extern s32 D_80149470; // AI - Mission counter (incremented per mission parsed)
 extern s16 D_80149474; // AI - Current mission ID (set by flag-clear command, 0xFF = none)
-extern s32 D_80149478[16]; // AI - Mission callback function pointers (max 16)
+extern s32 D_80149478[16]; // AI - Mission callback function pointers (max 16); the game runs every non-zero entry each frame (measured: writing 0x800734AC, the fly cheat's function, into a free slot made the left stick fly Adam, and Z cleared the slot again)
 extern s32 D_801494B4; // AI - Mission callback active flag / callback count
 extern u8* D_801494B8; // AI - Mission data stream pointer
 extern u8 D_801494BC; // AI - Current byte from mission data stream
@@ -2230,16 +2284,16 @@ extern u8 D_8014D507;
 extern u8 D_8014D508;
 extern u8 D_8014D509;
 extern u8 D_8014D50A;
-extern u8 D_8014D510[];
-extern u8 D_8014D550[];
+extern u8 D_8014D510[]; // AI - the active-object list: indices of the aliens with ALIEN_FLAG_UNKB set, at most 0x40, D_8014ECCC of them in use (read from the code)
+extern LookAt D_8014D550[];
 extern Unk8014DD50 D_8014DD50[];
 extern Unk8014DD5C D_8014DD5C[];
 extern Unk8014DD50 D_8014E4D0[];
-extern s16 D_8014E4D6[];
+extern s16 D_8014E4D6[][8];
 extern s8 D_8014EC50[];
-extern s32 D_8014ECC8;
+extern s32 D_8014ECC8; // AI - decremented each time func_80079910_888C0 removes an alien (read from the code)
 extern s32 D_8014ECC8_W;
-extern u32 D_8014ECCC;
+extern u32 D_8014ECCC; // AI - number of entries in use in D_8014D510 (read from the code)
 extern s32 D_8014ECD0;
 extern s32 D_8014ECD4;
 extern s32 D_8014ECD8;
@@ -2286,7 +2340,7 @@ extern s16 D_8014EDD8;
 extern u16 D_8014EDDA;
 extern u16 D_8014EDDC;
 extern u16 D_8014EDDE;
-extern u8 D_8014EDE0[];
+extern ScannerTexture D_8014EDE0;
 extern s16 D_8014F1E0;
 extern f32 D_8014F1E4;
 extern f32 D_8014F1E8;
@@ -2301,8 +2355,8 @@ extern s8 D_8014F203;
 extern s32 D_8014F204;
 extern s32 D_8014F208;
 extern u32 D_8014F20C;
-extern s32 D_8014F210[0x20][8];
-extern s32 D_8014F5F0[8];
+extern u32 D_8014F210[0x20][8];
+extern u32 D_8014F5F0[8];
 extern s32 D_8014F610;
 extern Unk8014F618 D_8014F618;
 extern s8 D_8014F67E;
@@ -2322,6 +2376,7 @@ extern PowerupItem D_8014F6D0[0x10]; // pool with 16 slots for pickup items like
 extern PowerupItem D_8014F7DE; // False symbol - end of D_8014F6D0. Replace with D_8014F6D0
 extern s32 D_8014F7F0;
 extern s32 D_8014F7F4;
+extern Unk80052B40 D_8014F7F8;
 extern s16 D_8014F7FA;
 extern u8 D_8014F7FE;
 extern s32 D_8014F800;
@@ -2356,7 +2411,7 @@ extern s16 D_8014F848;
 extern f32 D_8014F84C;
 extern f32 D_8014F850;
 extern s32 D_8014F854;
-extern u8 D_8014F857;
+extern u8 D_8014F857; // AI - tileCullEnabled: the per-tile terrain cull runs only when this is 1 (read)
 extern s8 D_8014F898;
 extern s8 D_8014F899;
 extern u16 D_8014F89A;
@@ -2365,7 +2420,7 @@ extern u8 D_8014F89D;
 extern s16 (*D_8014F8A0)[256]; /* pointer to world tile data (256x256 s16 array) */
 extern Unk800B753CEntry D_8014F8A8[];
 extern u16 D_8014FD28;
-extern u16 D_8014FD2A;
+extern u16 D_8014FD2A; // AI - cullConeAngle: the full horizontal angle of the cull view cone, 0x10000 to a turn (measured)
 extern Unk8014FD30Type D_8014FD30; // Current stage shield wall bounds (3 bounding boxes: 1 main + 2 sub-regions)
 extern u8 D_8014FD48[];
 extern u16 D_8014FDC8;
@@ -2377,19 +2432,21 @@ extern u8 D_80152740[];
 extern s16 D_80152B7C;
 extern Unk80152B80 D_80152B80[15]; /* particle/effect array */
 extern s16 D_80152C90;
-extern s16 D_80152C96;
-extern Unk80152CA0Entry D_80152CA0[];
+extern s16 D_80152C96; // AI - number of entries in D_80152CA0 (measured: 0, then 1 after the invincibility cheat's shield was added)
+extern Unk80152CA0Entry D_80152CA0[]; // AI - the shield list, 3 bytes per entry; the invincibility cheat adds one and sets VEHICLE_FLAG_SHIELDED on the player
 extern LaserEntry D_80152D00[64]; /* laser/beam effect pool (0x600 bytes) */
-extern LaserEntryPair D_80153300; /* one past end of D_80152D00 */
+extern Unk800E614CFxSlot D_80153300[4];
+extern Unk800E614CFxSlot D_80153300_slotView[4]; /* Same storage; separate compiler address view. */
 extern Unk800E614CFxSlot D_801538C4;
 extern u8 D_80153AB0; // Nuke in progress?
-extern Vec3f D_80153AB8;
+extern CameraBasis D_80153AB8;
 extern Vec3f D_80153AC4;
 extern Vec3f D_80153AD0;
 extern Unk80153AE0Entry D_80153AE0[];
+extern EffectRgb D_8013E330_14D2E0[6];
 extern u8 D_80153B80;
 extern u8 D_80153B84;
-extern s8 D_80153B87;
+extern u8 D_80153B87;
 extern s16 D_80153B88;
 extern Vec3f D_80153B90;
 extern Vec3f D_80153BA0;
@@ -2408,6 +2465,9 @@ extern u8 D_80153BCC;
 extern s8 D_80153BCD;
 extern s8 D_80153BCE;
 extern Unk800311A0 D_80153BD0[];
+extern u8 D_8013E408_14D3B8;
+extern VehicleSpawnOffset D_8013DB10_14CAC0[4][23];
+extern s8 D_80154080;
 extern Unk80154082 D_80154082;
 extern Unk801541F8Entry D_80154088[]; // Special effects
 extern Unk8015408EEntry D_8015408E[];
@@ -2455,7 +2515,8 @@ extern s16 D_80156EDA;
 extern volatile s16 D_80156EDA_Draw;
 extern Unk800311A0 D_80156EDC;
 extern Unk800311A0 D_80156EE4;
-extern u8 D_8013DFF4_14CFA4[0x78];
+extern EffectParticleConfig D_8013DFF4_14CFA4[15];
+extern u32 D_8013E0C0_14D070[15];
 extern u8 D_8013E06C_14D01C[0x3C];
 extern UnkFC8E8Entry D_80156EF0[];
 extern u8 D_80157530;
@@ -2482,12 +2543,16 @@ extern s16 D_80157588;
 extern s16 D_8015758A;
 extern s16 D_8015758C;
 extern s16 D_8015758E;
-extern s16 D_80157590; // outside camera status
+extern s16 D_80157590; // AI - cullDisabled: non-zero makes the culls report everything visible (read in func_800B960C_C85BC); it held 3 during the Greece opening cutscene and 0 after, so it is not a boolean (measured)
+#ifdef OUTSIDE_F7870_BSS
+s32 D_801575A0;
+void *D_801575A4;
+#else
 extern s32 D_801575A0;
 extern void *D_801575A4;
+#endif
 extern Gfx* D_801575A8;
 extern Gfx* D_801575AC;
-extern s32 D_801575B0;
 extern s16 D_801575C0;
 extern s16 D_801575C2;
 extern f32 D_801575C4;
@@ -2497,6 +2562,9 @@ extern s32 D_801575D0;
 extern s32 D_801575D4;
 extern s32 D_801575D8;
 extern s32 D_801575DC;
+extern s32 D_8013FC14_14EBC4[9];
+extern s32 D_8013FC38_14EBE8[9];
+extern s32 D_8013FC5C_14EC0C[9];
 extern Unk801575E0 D_801575E0;
 extern s16 D_801575E4;
 extern s32 D_801575F8;
@@ -2594,7 +2662,7 @@ extern u8 D_80157FF8;
 extern UnkF9230ShadowWalker D_80158000[];
 extern UnkF9230Func8010065CEntry D_80158B90[];
 extern s16 D_80158BC8[];
-extern u8 D_80158BD0[];
+extern u8 D_80158BD0[]; // AI - vehicleLockCategory: one byte per vehicle slot; 0 always enterable, 2 never, the rest wait on a mission flag (measured)
 extern u8 D_80158C42;
 extern s8 D_80158C43;
 extern s8 D_80158C49;
@@ -2609,7 +2677,7 @@ extern VehicleInstance *D_80158E64;
 extern s16 D_80158E68[2];
 extern VehicleInstance* D_80158E6C;
 extern u8 D_80158E70[3];
-extern s32 D_80158E74;
+extern VehicleInstance *D_80158E74;
 extern VehicleInstance *D_80158E78;
 extern VehicleInstance *D_80158E7C;
 extern u8 D_80158E80[];
@@ -2634,6 +2702,7 @@ extern InputStruct_8012B150 D_80159028;
 extern s32 D_80159048;
 extern s16 D_8015904C;
 extern InputStruct_8012B150 D_80159050[];
+extern Vec3f D_80159188;
 extern f32 D_80159194;
 extern f32 D_80159198;
 extern f32 D_8015919C;
@@ -2663,8 +2732,7 @@ extern f32 D_801591F0;
 extern s16 D_801591F4;
 extern OutputStruct_8012B150 D_801591F8;
 extern s32 D_8015920C;
-extern s16 D_80159218;
-extern s16 D_8015921C;
+extern Vec3s D_80159218;
 extern s16 D_80159220[];
 extern s16 D_80159226;
 extern Unk8003E290Entry *D_8015922C;
@@ -2672,6 +2740,7 @@ extern s16 D_80159230;
 extern s16 D_80159232;
 extern s16 D_80159234;
 extern s16 D_80159236;
+extern s16 D_80159244;
 extern f32 D_80159238;
 extern f32 D_8015923C;
 extern s16 D_80159242;
@@ -2692,9 +2761,9 @@ extern u16 D_80159274;
 extern s16 D_80159278;
 extern s16 D_8015927A;
 extern u8 D_8015927C;
-extern s16 D_8015927E;
-extern s16 D_80159280;
-extern s16 D_80159282;
+extern u16 D_8015927E;
+extern u16 D_80159280;
+extern u16 D_80159282;
 extern f32 D_80159284;
 extern f32 D_80159288;
 extern f32 D_8015928C;
@@ -2703,10 +2772,10 @@ extern f32 D_80159294;
 extern f32 D_80159298;
 extern s16 D_8015929C;
 extern s16 D_8015929E;
-extern u8 D_801592A0;
-extern u8 D_801592B0;
+extern LookAt D_801592A0;
 extern Mtx D_801592C0;
 extern s32 D_80159300;
+extern s16 D_80159306;
 extern s16 D_80159304;
 extern s16 D_80159308;
 extern s16 D_8015930A;
@@ -2726,11 +2795,11 @@ extern s16 D_801593A8[0x20];
 extern s16 D_801593E8;
 extern s16 D_801593EA;
 extern s16 D_801593EC;
+extern s16 D_801593EC_Write;
 extern UnkF9230Func80102FA4Point D_801593F0[];
 extern UnkF9230Func80102FA4Point D_80159420[];
 extern UnkF9230Func80102FA4Point D_801594E0[];
 extern s32 D_80159510[];
-extern s32 D_80159D10;
 extern f32 D_80159D14;
 extern f32 D_80159D18;
 extern f32 D_80159D1C;
@@ -2750,9 +2819,9 @@ extern f32 D_80159D50;
 extern f32 D_80159D54;
 extern f32 D_80159D58;
 extern VehicleInstance *D_80159D5C;
-extern Unk8010ED84Pos *D_80159D60;
+extern VehicleInstance *D_80159D60;
 extern VehicleType *D_80159D64;
-extern Unk8010ED84Data *D_80159D68;
+extern VehicleType *D_80159D68;
 extern s32 D_80159D6C;
 extern s32 D_80159D70;
 extern f32 D_80159D78[8]; // X corner offsets (vehicle 1: 0-3, vehicle 2: 4-7)
@@ -2829,7 +2898,7 @@ extern s32 D_8015F9EC;
 extern s16 D_8015F9F0;
 extern s16 D_8015F9F8[8][4];
 extern s16 D_8015FA38;
-extern Unk8015FA40Entry D_8015FA40[];
+extern Unk8015FA40Entry D_8015FA40[24];
 extern Unk8015FAD0 D_8015FAD0[0x19];
 extern Unk8015FAD0 D_8015FF50;
 extern s16 D_8015FAEE;
@@ -2861,20 +2930,30 @@ extern f32 D_80160124;
 extern f32 D_80160128;
 extern f32 D_8016012C;
 extern f32 D_80160130;
-extern f32 D_80160134;
-extern f32 D_80160138;
+extern CameraInterpolationStep D_80160134;
+extern CameraInterpolationStep D_80160138;
 extern s32 D_8016013C;
 extern s32 D_80160140;
 extern s16 D_80160144;
 extern s16 D_80160146;
-extern s16 D_80160148;
-extern s8 D_8016014A; // Vehicle camera rotation amount (0-7)
+extern s16 D_80160148; // AI - cameraRotationVelocity: on-foot camera turn from C-LEFT and C-RIGHT, ramps 320 to 1024 (measured)
+extern s8 D_8016014A; // AI - vehicleCameraViewIndex 0-7: one C-LEFT or C-RIGHT tap is one step (measured)
 extern s32 D_8016014C;
 extern s32 D_80160154;
 extern s32 D_80160158;
 extern s16 D_8016015C;
-extern s8 D_8016015E;
+extern u8 D_8016015E;
+extern const CameraFadeScale D_80145680_154630;
+extern const CameraFadeScale D_80145688_154638;
+extern const CameraFadeScale D_801456E8_154698;
+extern const CameraFadeScale D_801456F0_1546A0;
 extern s8 D_8016015F;
+extern u8 D_80140CF8_14FCA8;
+extern u8 D_80140CF8_Set;
+extern u8 D_80140CF8_Reset;
+extern s16 D_80140CFC_14FCAC;
+extern s16 D_80140CFC_Reset;
+extern s16 D_80140CFC_Decrement;
 extern s32 D_80160160;
 extern s16 D_80160164;
 extern s16 D_80160166;
@@ -2889,10 +2968,10 @@ extern s16 D_80160184;
 extern s32 D_80160188;
 extern s32 D_8016018C;
 extern s32 D_80160190;
-extern f32 D_80160194;
+extern f32 D_80160194; // AI - viewEyeQuarterUnits: the eye in quarter world units, what guLookAt is given (read)
 extern f32 D_80160198;
 extern f32 D_8016019C;
-extern f32 D_801601A0;
+extern f32 D_801601A0; // AI - viewTargetQuarterUnits: the look-at point in quarter world units (read)
 extern f32 D_801601A4;
 extern f32 D_801601A8;
 extern HudWeaponItem hudWeaponItems[7]; // 0x801601B0
@@ -2928,15 +3007,18 @@ extern u8 D_8021F250[];
 extern u16 D_8021FA30[][0x10]; // Terrain objects 0x1f20 total size
 extern u8 D_80221A30[][0x40]; // Terrain object groups 0x1000 total size
 extern u32 D_80222A30[]; // terrain object model pointers
-extern s32 D_80222A70; // current water height
+extern s32 D_80222A70; // AI - waterLevel: 448 in Greece; a swimming player's Y stays at it (measured)
 extern s16 D_80222A72;
-extern Unk80222A78 D_80222A78[0xD0]; // trigger array (does this actually start at 70 or 74?)
+extern Unk80222A78 D_80222A78[0xD0]; // AI - trigger array (does it start at 70 or 74?): a kind 3 entry fires its callback once alienInstances[unk8] has ALIEN_FLAG_UNKL or ALIEN_FLAG_DESPAWNING set, i.e. the alien is dead or dying; see trigger.c (read)
 extern s32 D_80223778;
 extern AlienWaveInstance D_80223780[0xC0]; // Alien Wave Instances 80223780
 extern u8 D_80224680; // missions?
 extern u8 D_80224E80[];
 extern u8 D_80254E80[]; // Tile palette data
 extern AlienType alienTypes[0x30]; // 80256680
+extern AlienType D_802566E8; // aliases alienTypes[1]
+extern AlienType D_80256750; // aliases alienTypes[2]
+extern AlienType D_80256DD0; // aliases alienTypes[18]
 extern u16 D_8025668C[]; // 8025668C (aliases alienTypes[0].unkC)
 extern u16 D_802566BA[]; // 802566BA
 extern s32 D_80256DEC;
@@ -2949,9 +3031,10 @@ extern s32 D_80258390; // English sign strings
 extern s32 D_80258F90; // English sign string offsets (accessed as u16[] via D_8006C550)
 extern BuildingType buildingTypes[0x20]; // 0x80259090
 extern u8 D_80259470[];
-extern Unk80259490 D_80259490; // vehicle instances as loaded from ROM, how is different from 8004DCD0?
+extern Unk80259490 D_80259490[128]; // vehicle instances as loaded from ROM, how is different from 8004DCD0?
 extern u8 D_80259D7E[];
 extern Unk80259D90 D_80259D90[0x97];
+extern s16 D_8013BB14_14AAC4[46];
 extern u8 D_8025CCC0[];
 extern u8 D_8025D800;
 extern u8 D_8025EC40;
@@ -2962,8 +3045,8 @@ extern u8 D_8025F780;
 extern u8 D_80260500[];
 extern u8 D_80260700[128][128]; // Landscape colors
 extern TerrainPaletteColor D_80264700[256]; // Landscape palettes
-extern u8 D_80264B00[];
-extern u8 D_80265880[];
+extern u8 D_80264B00[6][24][24];
+extern u16 D_80265880[256];
 extern u8 D_80265A80[];
 extern u8 D_80266E80[];
 extern s16 D_80267080[];
@@ -2975,7 +3058,7 @@ extern Gfx D_802C9480[];
 extern Gfx D_802C9EA8[];
 extern u8 D_802CA8D0;
 extern u8 D_802D48CF;
-extern u8 D_802D48D0;
+extern u16 D_802D48D0[0x26];
 extern u16 D_802D4AD0[256];
 extern void (*D_802DDBF4_196704[])(void);
 extern Unk8014DD50 *D_802DDC88_196798;
@@ -3065,7 +3148,7 @@ extern Unk8014DD50 D_802E0520_25FC60[];
 extern Unk8014DD50 D_802E0580_25FCC0[];
 extern Unk8014DD50 D_802E05E0_25FD20[];
 extern Unk8014DD50 *D_802E0640_25FD80[5];
-extern volatile u32 D_802E0654_25FD94;
+extern Unk80154082 D_802E0654_25FD94;
 extern Unk8014DD50 D_802E0658_25FD98[];
 extern Unk8014DD50 *D_802E0698_25FDD8[1];
 extern Unk8014DD50 D_802E069C_25FDDC[];
@@ -3100,7 +3183,7 @@ extern Unk8014DD50 *D_802E07EC_25FF2C[3];
 extern Unk8014DD50 *D_802E0870_1F9580;
 extern Unk8014DD50 *D_802E0874_1F9584;
 extern s8 D_802E0878_1F9588[];
-extern u8 D_802E0884_1F9594[];
+extern EffectRgb D_802E0884_1F9594[];
 extern Unk8014DD50 D_802E0890_1F95A0[];
 extern Unk8014DD50 *D_802E0948_260088[3];
 extern s32 D_802E099C_2600DC;
@@ -3148,18 +3231,24 @@ extern const char D_802E0D84_1F9A94[];
 extern const char D_802E0DA8_1F9AB8[];
 extern const f64 D_802E0DB0_2604F0[];
 extern const f64 D_802E0DB8_2604F8[];
+extern const f64 D_802E0DC0_260500[];
 extern const char D_802E0DC0_1F9AD0[];
 extern const f32 D_802E0DC8_260508[];
-extern const f32 D_802E0DCC_26050C[];
-extern const f32 D_802E0DD0_260510[];
+extern const FloatConstant D_802E0DCC_26050C;
+extern const FloatConstant D_802E0DD0_260510;
 extern const char D_802E0DE8_1F9AF8[];
 extern void (*D_802E0DF0_2C3220[])(void);
-extern const f64 D_802E0DF8_260538[];
+extern const ShadowGeometryConstant D_802E0DF8_260538;
 extern const f32 D_802E0E00_260540[];
 extern const char D_802E0E04_1F9B14[];
 extern const f32 D_802E0E04_260544[];
 extern const f32 D_802E0E08_260548[];
 extern const f32 D_802E0E0C_26054C[];
+extern const f32 D_802E0E10_260550[];
+extern const f32 D_802E0E14_260554[];
+extern const f32 D_802E0E18_260558[];
+extern const f32 D_802E0E1C_26055C[];
+extern const f32 D_802E0E20_260560[];
 extern const char D_802E0E10_1F9B20[];
 extern const char D_802E0E18_1F9B28[];
 extern const char D_802E0E24_1F9B34[];
@@ -3169,7 +3258,7 @@ extern s16 D_802E0E32;
 extern s16 D_802E0E34; // used for delay timer to start school cutscene in America 1 
 extern const char D_802E0E3C_1F9B4C[];
 extern u8 D_802E0E44;
-extern char D_802E0E48;
+extern s32 D_802E0E48;
 extern const char D_802E0E50_1F9B60[];
 extern const char D_802E0E58_1F9B68[];
 extern const char D_802E0E60_1F9B70[];
@@ -3181,7 +3270,7 @@ extern UnkPos16_8012B26C D_802E0E9C_2C32CC[5];
 extern const u32 jtbl_802E0E90_1F9BA0[];
 extern const f64 D_802E0EA8_1F9BB8[];
 extern const f64 D_802E0EB0_1F9BC0[];
-extern s32 D_802E0EBC_2C32EC[];
+extern s32 D_802E0EBC_2C32EC[4][2];
 extern u32 D_802E0EDC_2C330C;
 extern u32 D_802E0EE0_2C3310;
 extern Unk8014DD50 D_802E0EE4_2C3314[15];
@@ -3199,11 +3288,6 @@ extern const f64 D_802E0F10_1F9C20[];
 extern const f64 D_802E0F18_1F9C28[];
 extern const u32 jtbl_802E0F20_1F9C30[];
 extern const f64 D_802E0F58_1F9C68[];
-extern const f64 D_802E0F60_1F9C70[];
-extern const f64 D_802E0F68_1F9C78[];
-extern const f64 D_802E0F70_1F9C80[];
-extern const f32 D_802E0F78_1F9C88[];
-extern const f64 D_802E0F80_1F9C90[];
 extern const f32 D_802E0F88_1F9C98[];
 extern const f32 D_802E0F8C_1F9C9C[];
 extern s16 D_802E0FB0;
@@ -3229,7 +3313,7 @@ extern Unk8014DD50 D_802E1438_2C3868[4];
 extern Unk8014DD50 *D_802E1478_2C38A8[2];
 extern Unk8014DD50 D_802E1480_2C38B0[12];
 extern Unk8014DD50 *D_802E1540_2C3970[4];
-extern u32 D_802E1550_2C3980;
+extern u8 D_802E1550_2C3980[4];
 extern Unk8014DD50 D_802E1554_2C3984[66];
 extern Unk8014DD50 *D_802E1974_2C3DA4[11];
 extern Unk8014DD50 D_802E1DA0_2C3DD0[54];
@@ -3260,7 +3344,6 @@ extern s32 D_802E2764_2C4B94;
 extern Unk8014DD50 D_802E2768_2C4B98;
 extern Unk8014DD50 D_802E2778_2C4BA8;
 extern Unk8014DD50 *D_802E2788_2C4BB8[1];
-extern s16 D_802E278C_2C4BBC;
 extern Unk8014DD50 D_802E2790_2C4BC0[97];
 extern Unk8014DD50 *D_802E2DA0_2C51D0[12];
 extern Unk8014DD50 D_802E2DD0_2C5200[4];
@@ -3272,34 +3355,10 @@ extern Unk8014DD50 D_802E2E48_2C5278;
 extern Unk8014DD50 D_802E2E58_2C5288;
 extern Unk8014DD50 D_802E2E68_2C5298;
 extern Unk8014DD50 D_802E2E78_2C52A8;
-extern const char D_802E2E90_2C52C0[];
-extern const char D_802E2EB0_2C52E0[];
-extern const char D_802E2EC8_2C52F8[];
-extern const char D_802E2EDC_2C530C[];
-extern const char D_802E2EE8_2C5318[];
-extern const char D_802E2EF8_2C5328[];
-extern const char D_802E2F04_2C5334[];
-extern const char D_802E2F14_2C5344[];
-extern const char D_802E2F34_2C5364[];
-extern const char D_802E2F3C_2C536C[];
-extern const u32 jtbl_802E2F58_2C5388[11];
 extern const u32 jtbl_802E2FA8_2C53D8[5];
 extern const u32 jtbl_802E2FBC_2C53EC[7];
 extern const u32 jtbl_802E2FF8_2C5428[5];
 extern const u32 jtbl_802E300C_2C543C[13];
-extern const f32 D_802E2F84_2C53B4[];
-extern const f64 D_802E2F88_2C53B8[];
-extern const f64 D_802E2F90_2C53C0[];
-extern const f64 D_802E2F98_2C53C8[];
-extern const f64 D_802E2FA0_2C53D0[];
-extern const f64 D_802E2FD8_2C5408[];
-extern const f64 D_802E2FE0_2C5410[];
-extern const f64 D_802E2FE8_2C5418[];
-extern const f64 D_802E2FF0_2C5420[];
-extern const f64 D_802E3040_2C5470[];
-extern const f64 D_802E3048_2C5478[];
-extern const f32 D_802E3050_2C5480[];
-extern const f32 D_802E3054_2C5484[];
 extern const f64 D_802E3070_2C54A0[];
 extern const f64 D_802E3078_2C54A8[];
 extern const f64 D_802E3080_2C54B0[];
@@ -3307,9 +3366,8 @@ extern const f64 D_802E3088_2C54B8[];
 extern s32 D_802E3094;
 extern s32 D_802E3098;
 extern s16 D_802E309C;
-extern u8 D_802E30A0;
+extern s16 D_802E30A0[0x26];
 extern s32 D_802E30EC;
-extern s32 D_802E30F0;
 extern s16 D_802E30F4;
 extern s32 D_802E30F8;
 extern u8 D_802E30FB;
@@ -3319,14 +3377,14 @@ extern s32 D_802E4E80_328FD0;
 extern void (*D_802E4E84_328FD4[21])(void);
 extern Unk802E4ED8_entry D_802E4ED8_329028[9];
 extern s32 D_802E4F44_329094[9];
-extern s32 D_802E4F68_3290B8;
-extern s32 D_802E4F6C_3290BC;
-extern volatile s32 D_802E4F70_3290C0;
-extern volatile s32 D_802E4F74_3290C4;
-extern s32 D_802E4F78_3290C8;
-extern s32 D_802E4F7C_3290CC;
-extern s32 D_802E4F80_3290D0;
-extern s32 D_802E4F84_3290D4;
+extern EffectRgb D_802E4F68_3290B8;
+extern SignedWord D_802E4F6C_3290BC;
+extern EffectRgb D_802E4F70_3290C0;
+extern SignedWord D_802E4F74_3290C4;
+extern EffectRgb D_802E4F78_3290C8;
+extern SignedWord D_802E4F7C_3290CC;
+extern EffectRgb D_802E4F80_3290D0;
+extern SignedWord D_802E4F84_3290D4;
 extern s32 D_802E4F88_3290D8[];
 extern s16 D_802E4FB4_329104[];
 extern s16 D_802E5058_3291A8[];
@@ -3338,6 +3396,7 @@ extern Unk8014DD50 *D_802E52D0_329420[2];
 extern Unk8014DD50 *D_802E54B8_329608[5];
 extern Unk8014DD50 *D_802E566C_3297BC[7];
 extern Unk8014DD50 *D_802E5DB8_329F08[14];
+extern Unk8014DD50 *D_802E5EC8_32A018[];
 extern Unk8014DD50 *D_802E67D0_32A920[];
 extern s32 D_802E6810_32A960;
 extern f32 D_802E6814_32A964;
@@ -3438,7 +3497,7 @@ extern u8 D_955300[];
 extern u8 D_963A70[];
 extern u8 D_963A70_2[];
 extern Gfx D_A002120[];
-extern u8 D_A003F40;
+extern Gfx D_A003F40[];
 extern Unk8014DD50 *D_802E67D0_32A920[];
 extern Gfx D_A014AD8[];
 extern u8 D_A01E340[];
@@ -3882,7 +3941,7 @@ extern const char D_800AE468_7E918[];
 extern const char D_800AE49C_7E94C[];
 extern const char D_800AE4C8_7E978[];
 extern const u32 jtbl_800AE4E0_7E990[];
-extern const f64 D_800AE518_7E9C8[];
+extern const ShadowGeometryConstant D_800AE518_7E9C8;
 extern const f64 D_800AE520_7E9D0[];
 extern const u32 jtbl_800AE528_7E9D8[];
 extern const u32 jtbl_800AE694_7EB44[];
@@ -3955,15 +4014,8 @@ extern const char D_800AEC24_7F0D4[];
 extern const char D_800AEC2C_7F0DC[];
 extern const char D_800AEC34_7F0E4[];
 extern const f32 D_800AEC3C_7F0EC[];
-extern const f64 D_800AEC40_7F0F0[];
-extern const f64 D_800AEC48_7F0F8[];
-extern const f64 D_800AEC50_7F100[];
 extern const f64 D_800AEC58_7F108[];
 extern const f64 D_800AEC60_7F110[];
-extern const f64 D_800AEC68_7F118[];
-extern const f64 D_800AEC70_7F120[];
-extern const f64 D_800AEC78_7F128[];
-extern const f64 D_800AEC80_7F130[];
 extern const u32 jtbl_800AEC88_7F138[];
 extern const u32 jtbl_800AECB4_7F164[];
 extern const f64 D_800AECE0_7F190[];
@@ -3997,37 +4049,13 @@ extern Unk8014DD50 D_802E6E30_32AF80[32];
 extern const f32 D_80036C88_37888_R;
 extern const f32 D_80037120_37D20_R;
 extern const f32 D_80037124_37D24_R;
-extern const f32 D_80037128_37D28_R;
-extern const f32 D_8003712C_37D2C_R;
-extern const f32 D_80037130_37D30_R;
-extern const f64 D_80037138_37D38_R;
-extern const f32 D_80037450_38050_R;
-extern const f32 D_80037454_38054_R;
 extern const f32 D_80037578_38178_R;
 extern const f64 D_80037580_38180_R;
 extern const f64 D_80037600_38200_R;
 extern const f64 D_80037610_38210_R;
-extern const f64 D_80037628_38228_R;
-extern const f64 D_80037630_38230_R;
-extern const f64 D_80037638_38238_R;
-extern const f64 D_80037640_38240_R;
-extern const f64 D_80037648_38248_R;
-extern const f32 D_80037650_38250_R;
-extern const f32 D_80037654_38254_R;
-extern const f32 D_80037658_38258_R;
 extern const f32 D_800382F0_38EF0_R;
 extern const f64 D_800382F8_38EF8_R;
 extern const f32 D_80038300_38F00_R;
-extern const f32 D_80038324_38F24_R;
-extern const f32 D_80038328_38F28_R;
-extern const f32 D_8003832C_38F2C_R;
-extern const f64 D_80038330_38F30_R;
-extern const f32 D_80038338_38F38_R;
-extern const f32 D_8003833C_38F3C_R;
-extern const f32 D_80038340_38F40_R;
-extern const f64 D_80038348_38F48_R;
-extern const f32 D_80038350_38F50_R;
-extern const f64 D_80038358_38F58_R;
 extern const f32 D_80039830_3A430_R;
 
 extern s16 D_8013DAFC_14CAAC[2];
@@ -4048,3 +4076,132 @@ extern TerrainLightTint D_8013DA84_14CA34[5];
 extern EffectRgb D_8013E40C_14D3BC;
 
 extern Gfx D_5033E00[];
+
+
+extern RingPaletteTable D_8013E108_14D0B8;
+
+extern const f32 D_80144020_152FD0[1];
+
+extern const f32 D_80144024_152FD4[1];
+
+extern const f64 D_80144028_152FD8[1];
+
+extern const InteriorAngleScale D_800A4A00_18CAC0;
+
+
+extern const f64 D_801451B8_154168[1];
+extern const char D_801453B0_154360[];
+extern const ShadowGeometryConstant D_801449E0_153990;
+extern const ShadowGeometryConstant D_801449F0_1539A0;
+extern const ShadowGeometryConstant D_801449F8_1539A8;
+extern const ShadowGeometryConstant D_80144A00_1539B0;
+extern const ShadowGeometryConstant D_80144A08_1539B8;
+extern const ShadowGeometryConstant D_80144A10_1539C0;
+extern const ShadowGeometryConstant D_80144A18_1539C8;
+extern const f32 D_801449E8_153998[1];
+
+extern const ShadowGeometryConstant D_80144A80_153A30;
+extern const ShadowGeometryConstant D_80144D70_153D20;
+extern const ShadowGeometryConstant D_80144CF8_153CA8;
+extern const ShadowGeometryConstant D_80144D00_153CB0;
+
+
+
+extern s32 D_800A4340_Menu1;
+extern s32 D_800A4340_Menu2;
+extern s32 D_800A4340_Menu3;
+extern s32 D_800A4340_Menu4;
+extern s16 D_800FCA92_W;
+extern s32 D_800A4344_18C404_W;
+
+extern s32 D_800A4340_Nav1;
+extern s32 D_800A4340_Nav2;
+extern s32 D_800A4340_Nav3;
+
+
+extern s16 D_800FCA92_Lang0;
+extern s16 D_800FCA92_Lang1;
+extern s16 D_800FCA92_Lang2;
+
+extern s32 D_800A4340_DrawCompare;
+extern s32 D_800A4340_DrawAfterCall;
+
+
+/* Map rendering constants. */
+extern const f32 D_801424A8_151458[1];
+extern const f64 D_801424B0_151460[1];
+extern const f64 D_801424B8_151468[1];
+extern const f64 D_801424C0_151470[1];
+extern const f64 D_801424C8_151478[1];
+extern const f64 D_801424D0_151480[1];
+extern const f64 D_801424D8_151488[1];
+extern const f32 D_801424E0_151490[1];
+extern const f64 D_801424E8_151498[1];
+extern const f64 D_801424F0_1514A0[1];
+extern const f64 D_801424F8_1514A8[1];
+extern const f64 D_80142500_1514B0[1];
+extern const f64 D_80142508_1514B8[1];
+extern s16 D_80258062;
+extern f32 D_8004DCC4;
+extern f32 D_8004DCC8;
+
+/* Distinct views preserve IDO's gear-state loads and stores at branch joins. */
+extern s16 D_801409EC_Read;
+extern s16 D_801409F0_Read;
+
+extern s16 D_801409EC_Update;
+extern s16 D_801409F0_Update;
+
+extern s16 D_801409EC_Shift;
+extern s16 D_801409F0_Shift;
+
+extern s16 D_801409EC_Next;
+extern s16 D_801409F0_Next;
+
+extern s16 D_801409F0_Begin;
+
+extern const u32 jtbl_80144CE0_153C90[];
+extern const ShadowGeometryConstant D_80144CF8_153CA8;
+extern const ShadowGeometryConstant D_80144D00_153CB0;
+extern const f64 D_80144D08_153CB8[1];
+extern const f64 D_80144D10_153CC0[1];
+extern const ShadowGeometryConstant D_80144D50_153D00;
+extern const ShadowGeometryConstant D_80144D58_153D08;
+extern const ShadowGeometryConstant D_80144D60_153D10;
+extern const f64 D_80144D68_153D18[1];
+extern const ShadowGeometryConstant D_80144D70_153D20;
+extern const f64 D_80144D78_153D28[1];
+extern const f64 D_80144D80_153D30[1];
+extern const f64 D_80144D88_153D38[1];
+extern const f32 D_80144D90_153D40[1];
+extern const ShadowGeometryConstant D_80144D98_153D48;
+extern const f64 D_80144DA0_153D50[1];
+extern const ShadowGeometryConstant D_80144DA8_153D58;
+extern const ShadowGeometryConstant D_80144DB0_153D60;
+extern const f64 D_80144DB8_153D68[1];
+
+extern LevelBeaconData D_8013D898_14C848;
+extern BeaconColor D_8013D8B0_14C860;
+
+extern u8 D_80160058_W;
+extern u8 D_8016006C_W;
+extern s32 D_80160070_INIT;
+extern u32 D_80140CB0_W_BUTTON;
+extern u8 D_8016006C_RESET;
+extern s32 D_80160070_FIRST;
+extern s32 D_80160070_LIMIT;
+extern u8 D_8016006D_W;
+
+
+extern const ShadowGeometryConstant D_802E0DD8_260518;
+extern const ShadowGeometryConstant D_802E0DE0_260520;
+extern const ShadowGeometryConstant D_802E0DE8_260528;
+extern const ShadowGeometryConstant D_802E0DF0_260530;
+
+/* Trailing constant placeholders in the CFE30 smoke-spawner fallback. */
+extern const f32 D_80144018_152FC8[1];
+extern const f32 D_8014401C_152FCC[1];
+extern const f32 D_80144020_152FD0[1];
+extern const f32 D_80144024_152FD4[1];
+extern const f64 D_80144028_152FD8[1];
+#endif /* LIBULTRA_REFERENCE */

@@ -1,13 +1,14 @@
 #include <ultra64.h>
 #include "common.h"
+#include "version_shift.h"
 
 // AI - Lens flare glow texture pointers indexed by flare type (D_800FB6A2)
 u32 D_800A2620_18A6E0[28] = {
-	0x00000000, 0x0100F080, 0x800A1A20, 0x00000000,
+	0x00000000, 0x0100F080, OVERLAY_PTR(0x800A1A20), 0x00000000,
 	0x00000000, 0x00000000, 0x00000000, 0x00000000,
 	0x00000000, 0x00000000, 0x00000000, 0x01010480,
-	0x800A1E20, 0x800A2220, 0x800A1220, 0x800A1620,
-	0x0100EC80, 0x800A0A20, 0x800A0E20, 0x00000000,
+	OVERLAY_PTR(0x800A1E20), OVERLAY_PTR(0x800A2220), OVERLAY_PTR(0x800A1220), OVERLAY_PTR(0x800A1620),
+	0x0100EC80, OVERLAY_PTR(0x800A0A20), OVERLAY_PTR(0x800A0E20), 0x00000000,
 	0x00000000, 0x00000000, 0x00000000, 0x00000000,
 	0x00000000, 0x00000000, 0x00000000, 0x00000000,
 };
@@ -29,12 +30,6 @@ s32 D_800A269C_18A75C[1] = {
 
 // AI - Lens flare active flag
 u8 D_800A26A0_18A760 = 0;
-
-// AI - Lens flare animation frame counter
-u8 D_800A26A4_18A764 = 0;
-
-// AI - Unnamed padding before the UI sound tables
-u8 pad_18A768[8] = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 
 // ============================================================
 // 16AF30 rodata
@@ -74,16 +69,14 @@ const f64 D_800A5478_18D538[1] = {255.0};
 const f64 D_800A5480_18D540[1] = {255.0};
 
 const u32 jtbl_800A5488_18D548[] = {
-	0x80086DDC, 0x80086DEC, 0x80086DFC, 0x80086E0C, 0x80086E1C, 0x80086E2C, 0x80086E3C, 0x80086E4C, 
-	0x80086E5C,
+	OVERLAY_PTR(0x80086DDC), OVERLAY_PTR(0x80086DEC), OVERLAY_PTR(0x80086DFC), OVERLAY_PTR(0x80086E0C), OVERLAY_PTR(0x80086E1C), OVERLAY_PTR(0x80086E2C), OVERLAY_PTR(0x80086E3C), OVERLAY_PTR(0x80086E4C), 
+	OVERLAY_PTR(0x80086E5C),
 };
 
 const u32 jtbl_800A54AC_18D56C[] = {
-	0x8008B3B0, 0x8008B3C0, 0x8008B3D0, 0x8008B3E0, 0x8008B3F0, 0x8008B400, 0x8008B438, 0x8008B410, 
-	0x8008B420,
+	OVERLAY_PTR(0x8008B3B0), OVERLAY_PTR(0x8008B3C0), OVERLAY_PTR(0x8008B3D0), OVERLAY_PTR(0x8008B3E0), OVERLAY_PTR(0x8008B3F0), OVERLAY_PTR(0x8008B400), OVERLAY_PTR(0x8008B438), OVERLAY_PTR(0x8008B410), 
+	OVERLAY_PTR(0x8008B420),
 };
-
-const f64 D_800A54D0_18D590[1] = {1.2};
 
 // AI - 3x3 matrix-by-vector multiplication
 void func_80082E70_16AF30(f32 *arg0, Vec3f *arg1, Vec3f *arg2) {
@@ -552,8 +545,6 @@ void func_80083F08_16BFC8(s16 arg0, s16 arg1, s16 arg2, s8 arg3, s8 arg4, s8 arg
 	}
 }
 
-// CURRENT(80)
-#ifdef NON_MATCHING
 // AI - Create a particle burst with specified parameters
 void func_800840F0_16C1B0(s16 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4, u8 arg5, u8 arg6) {
 	u8 slot;
@@ -574,18 +565,18 @@ void func_800840F0_16C1B0(s16 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4, u8 ar
 
 		D_800FB6F8[slot].unkA = effect;
 		entry = &D_800FB7B0[effect];
-			count = arg5;
+		count = arg5;
 		arg5 += 0;
 
+		entry->unk2 = arg6;
 		entry->unk8 = arg0 * 4;
 		entry->unkA = arg1 * 4;
 		entry->unkC = arg2 * 4;
 		entry->unkE = 0xFF;
 		entry->unkF = 0xFF;
 		entry->unk10 = 0xFF;
-		entry->unk12 = 2;
-		entry->unk2 = arg6;
 		*(s16 *)&entry->unk14 = arg3;
+		entry->unk12 = 2;
 		entry->unk11 = arg4;
 
 		if (count >= 0x33) {
@@ -604,9 +595,6 @@ void func_800840F0_16C1B0(s16 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4, u8 ar
 		}
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/16AF30/func_800840F0_16C1B0.s")
-#endif
 
 // AI - Update effect state: movement, aging, and spawning sub-effects
 void func_80084258_16C318(u8 arg0) {
@@ -1659,15 +1647,7 @@ void func_80086FC4_16F084(s32 arg0) {
 	gDPPipeSync(D_8005BB2C++);
 	gDPSetCombineLERP(D_8005BB2C++, 0, 0, 0, SHADE, TEXEL0, 0, SHADE, 0, 0, 0, 0, SHADE, TEXEL0, 0, SHADE, 0);
 	gDPPipeSync(D_8005BB2C++);
-	gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 1, K0_TO_PHYS(&D_1007A70[sp28->unkC << 9]));
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP,
-		G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPLoadSync(D_8005BB2C++);
-	gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 0xFF, 0x400);
-	gDPPipeSync(D_8005BB2C++);
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_4b, 2, 0, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP,
-		G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, 31 << G_TEXTURE_IMAGE_FRAC, 31 << G_TEXTURE_IMAGE_FRAC);
+	gDPLoadTextureBlock_4b(D_8005BB2C++, K0_TO_PHYS(D_1007A70[sp28->unkC]), G_IM_FMT_I, 32, 32, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 
 	temp_f2 = sp30->unk2;
 	temp_a3 = (Unk89408Pos *)&sp30->unk8;
@@ -1821,65 +1801,31 @@ void func_80086FC4_16F084(s32 arg0) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/16AF30/func_80086FC4_16F084.s")
 #endif
 
-#ifdef NON_MATCHING
 // AI - Render slot type 1 effects: textured billboard quads
-void func_80087A40_16FB00(s32 arg0) {
-	u8 slot;
-	Vec3f *pos;
-	Unk84EECEffect *effectBase;
-	s8 **color;
-	f32 *scale;
-	u8 *alpha;
-	s16 effect;
-	s16 end;
-	s16 stride;
+void func_80087A40_16FB00(u8 arg0) {
+	s16 var_s1;
 
-	slot = arg0 & 0xFF;
-	effect = *(s16 *)(&D_800FB6FE + (slot * 0xC));
+	var_s1 = D_800FB6F8[arg0].unk6;
 
 	gDPPipeSync(D_8005BB2C++);
 	gDPSetCombineLERP(D_8005BB2C++, 0, 0, 0, SHADE, TEXEL0, 0, SHADE, 0, 0, 0, 0, SHADE, TEXEL0, 0, SHADE, 0);
 	gDPPipeSync(D_8005BB2C++);
-	gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 1, K0_TO_PHYS(D_100E080));
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 0, 0x0000, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP,
-		G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPLoadSync(D_8005BB2C++);
-	gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 255, 1024);
-	gDPPipeSync(D_8005BB2C++);
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_4b, 2, 0x0000, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP,
-		G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, 31 << G_TEXTURE_IMAGE_FRAC, 31 << G_TEXTURE_IMAGE_FRAC);
+	gDPLoadTextureBlock_4b(D_8005BB2C++, K0_TO_PHYS(D_100E080), G_IM_FMT_I, 32, 32, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 
 	D_800FB6E5 = 0x20;
 	D_800FB6E6 = 0x20;
 
-	if ((effect != -5) && (effect != -6)) {
-		pos = &D_800FB6D0;
-		effectBase = D_800FB7B0;
-		color = &D_800FB6DC;
-		scale = &D_800FB6E0;
-		alpha = &D_800FB6E4;
-		end = -6;
-		stride = 0x16;
-
-		do {
-			Unk84EECEffect *entry;
-
-			entry = (Unk84EECEffect *)((u8 *)effectBase + (effect * stride));
-			pos->x = entry->unk8;
-			*color = &entry->unkE;
-			*alpha = entry->unk11;
-			pos->y = entry->unkA;
-			pos->z = entry->unkC;
-			*scale = entry->unk2;
+	while ((var_s1 != -5) && (var_s1 != -6)) {
+		D_800FB6D0.x = (f32)D_800FB7B0[var_s1].unk8;
+		D_800FB6D0.y = (f32)D_800FB7B0[var_s1].unkA;
+		D_800FB6D0.z = (f32)D_800FB7B0[var_s1].unkC;
+		D_800FB6DC = &D_800FB7B0[var_s1].unkE;
+		D_800FB6E0 = (f32)D_800FB7B0[var_s1].unk2;
+		D_800FB6E4 = D_800FB7B0[var_s1].unk11;
 		func_8008A1D8_172298();
-			effect = entry->unk4;
-		} while ((effect != -5) && (effect != end));
+		var_s1 = D_800FB7B0[var_s1].unk4;
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/16AF30/func_80087A40_16FB00.s")
-#endif
 
 #ifdef NON_MATCHING
 // CURRENT(3405)
@@ -1941,18 +1887,7 @@ void func_80087E3C_16FEFC(void) {
 			entry = &D_800FB7B0[effect];
 		
 			gDPPipeSync(D_8005BB2C++);
-			gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 1,
-				K0_TO_PHYS(D_100E880 + (entry->unk12 << 7)));
-			gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 0, 0x0000, G_TX_LOADTILE, 0,
-				G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD,
-				G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-			gDPLoadSync(D_8005BB2C++);
-			gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 63, 2048);
-			gDPPipeSync(D_8005BB2C++);
-			gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_4b, 1, 0x0000, G_TX_RENDERTILE, 0,
-				G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD,
-				G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-			gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, 15 << G_TEXTURE_IMAGE_FRAC, 15 << G_TEXTURE_IMAGE_FRAC);
+			gDPLoadTextureBlock_4b(D_8005BB2C++, K0_TO_PHYS(D_100E880 + (entry->unk12 << 7)), G_IM_FMT_I, 16, 16, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 			gDPPipeSync(D_8005BB2C++);
 
 			dir.x = (D_8008DDF4_175EB4 * 4.0f) - entry->unk8;
@@ -1978,59 +1913,52 @@ void func_80087E3C_16FEFC(void) {
 #endif
 
 #ifdef NON_MATCHING
-// CURRENT(1724) - permuter: single-pointer form (s2 merged into s1), 2451 -> 1724
-// AI - Render slot type 4 effects: animated billboards with dual textures
+// CURRENT(40) - permuter campaign 987 -> 452 -> 40: sp9C.x/sp9C.y field reads re-expressed as
+// (&D_800FB7B0[var_t2])->unkN (matching sp9C.z, 987 -> 452), and the `var_t2 = D_800FB79A` load hoisted to
+// the first statement (452 -> 40; the target schedules it into the `lw`-delay slot at instruction 5).
+// Earlier in the campaign: 1724 -> 1456 -> 1236 -> 987 (see NOTES.md).
 void func_800881C0_170280(void)
 {
   Unk89834Pos *spAC;
+  s32 var_s6;
   Vec3f sp9C;
   s16 var_t2;
-  s32 var_s6;
-  Unk89834Pos *var_s3;
   Unk89834Pos *s1;
+  var_t2 = D_800FB79A;
   gDPPipeSync(D_8005BB2C++);
   gDPSetCombineLERP(D_8005BB2C++, 0, 0, 0, SHADE, TEXEL0, 0, SHADE, 0, 0, 0, 0, SHADE, TEXEL0, 0, SHADE, 0);
   D_800FB6E5 = 0x20;
   D_800FB6E6 = 0x20;
-  var_t2 = D_800FB79A;
   var_s6 = 0;
   if ((var_t2 != (-5)) && (var_t2 != (-6)))
   {
-    var_s3 = spAC;
+    if (!s1->unk4)
+    {
+    }
+    spAC = spAC;
     do
     {
       gDPPipeSync(D_8005BB2C++);
       if (var_s6 == 0)
       {
-        gDPSetTextureImage(D_8005BB2C++, 4, G_IM_SIZ_16b, 1, ((u32) D_100DA00) & 0x1FFFFFFF);
-        gDPSetTile(D_8005BB2C++, 4, G_IM_SIZ_16b, 0, 0x0000, 7, 0, 0 | 0x2, 0, 0, 0 | 0x2, 0, 0);
-        gDPLoadSync(D_8005BB2C++);
-        gDPLoadBlock(D_8005BB2C++, 7, 0, 0, 255, 1024);
-        gDPPipeSync(D_8005BB2C++);
-        gDPSetTile(D_8005BB2C++, 4, G_IM_SIZ_4b, 2, 0x0000, 0, 0, 0 | 0x2, 0, 0, 0 | 0x2, 0, 0);
-        gDPSetTileSize(D_8005BB2C++, 0, 0, 0, 31 << 2, 31 << 2);
+        gDPLoadTextureBlock_4b(D_8005BB2C++, ((u32) D_100DA00) & 0x1FFFFFFF, 4, 32, 32, 0, 0 | 0x2, 0 | 0x2, 0, 0, 0, 0);
         var_s6 = 1;
-        D_800FB6E4 = var_s3->unk9 - 0x28;
+        D_800FB6E4 = spAC->unk9 - 0x28;
       }
       else
       {
-        gDPSetTextureImage(D_8005BB2C++, 4, G_IM_SIZ_16b, 1, ((u32) D_100DC00) & 0x1FFFFFFF);
-        gDPSetTile(D_8005BB2C++, 4, G_IM_SIZ_16b, 0, 0x0000, 7, 0, 0 | 0x2, 0, 0, 0 | 0x2, 0, 0);
-        gDPLoadSync(D_8005BB2C++);
-        gDPLoadBlock(D_8005BB2C++, 7, 0, 0, 255, 1024);
-        gDPPipeSync(D_8005BB2C++);
-        gDPSetTile(D_8005BB2C++, 4, G_IM_SIZ_4b, 2, 0x0000, 0, 0, 0 | 0x2, 0, 0, 0 | 0x2, 0, 0);
-        gDPSetTileSize(D_8005BB2C++, 0, 0, 0, 31 << 2, 31 << 2);
+        gDPLoadTextureBlock_4b(D_8005BB2C++, ((u32) D_100DC00) & 0x1FFFFFFF, 4, 32, 32, 0, 0 | 0x2, 0 | 0x2, 0, 0, 0, 0);
         var_s6 = 0;
-        D_800FB6E4 = var_s3->unk9 + var_s3->unkA;
+        D_800FB6E4 = spAC->unk9 + spAC->unkA;
       }
       gDPPipeSync(D_8005BB2C++);
       s1 = &D_800FB7B0[var_t2];
       s1 = (Unk89834Pos *) (&s1->unk8);
-      var_s3 = s1;
-      sp9C.x = (D_800E7410.x * 4.0f) - ((f32) s1->unk8);
-      sp9C.y = (D_800E7410.y * 4.0f) - ((f32) s1->unkA);
-      sp9C.z = (D_800E7410.z * 4.0f) - ((f32) s1->unkC);
+      spAC = s1;
+      sp9C.x = (D_800E7410.x * 4.0f) - ((f32) (&D_800FB7B0[var_t2])->unk8);
+      sp9C.y = (D_800E7410.y * 4.0f) - ((f32) (&D_800FB7B0[var_t2])->unkA);
+      s1 = &D_800FB7B0[var_t2];
+      sp9C.z = (D_800E7410.z * 4.0f) - ((f32) (&D_800FB7B0[var_t2])->unkC);
       func_80083014_16B0D4(&sp9C, &sp9C);
       D_800FB6D0.x = ((f32) s1->unk0) + (sp9C.x * ((f32) s1->unkD));
       D_800FB6D0.y = ((f32) s1->unk2) + (sp9C.y * ((f32) s1->unkD));
@@ -2044,7 +1972,7 @@ void func_800881C0_170280(void)
     while ((var_t2 != (-5)) && (var_t2 != (-6)));
     if (var_t2 == (-6))
     {
-      spAC = var_s3;
+      spAC = spAC;
     }
   }
 }
@@ -2081,13 +2009,7 @@ void func_80088654_170714(void) {
 	effectIdx = D_800FB78E;
 	gSPClearGeometryMode(D_8005BB2C++, G_ZBUFFER | G_FOG);
 	gDPSetCombineLERP(D_8005BB2C++, 0, 0, 0, SHADE, TEXEL0, 0, SHADE, 0, 0, 0, 0, SHADE, TEXEL0, 0, SHADE, 0);
-	gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 1, K0_TO_PHYS(&D_100DE00));
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 0, 0x0000, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPLoadSync(D_8005BB2C++);
-	gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 255, 1024);
-	gDPPipeSync(D_8005BB2C++);
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_4b, 2, 0x0000, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, 31 << G_TEXTURE_IMAGE_FRAC, 31 << G_TEXTURE_IMAGE_FRAC);
+	gDPLoadTextureBlock_4b(D_8005BB2C++, K0_TO_PHYS(&D_100DE00), G_IM_FMT_I, 32, 32, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 
 	if ((effectIdx != -5) && (effectIdx != -6)) {
 		while ((effectIdx != -5) && (effectIdx != -6)) {
@@ -2187,71 +2109,32 @@ void func_80088654_170714(void) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/16AF30/func_80088654_170714.s")
 #endif
 
-#ifdef NON_MATCHING
 // AI - Render slot type 6 effects: shrinking sprites
 void func_80088B9C_170C5C(void) {
-	typedef struct {
-		s16 unk0;
-		s16 unk2;
-		s16 unk4;
-		s16 unk6;
-		s16 unk8;
-		s16 unkA;
-		s16 unkC;
-		s8 unkE;
-		s8 unkF;
-		s8 unk10;
-		u8 unk11;
-		u8 unk12;
-		u8 pad13[3];
-	} Unk84EECEffect;
-
 	s16 effect;
-	Vec3f *pos;
-	s8 **color;
-	f32 *scale;
-	Unk84EECEffect *effectBase;
 
 	D_800FB6E5 = 0x20;
 	D_800FB6E6 = 0x20;
 	effect = D_800FB782;
-	pos = &D_800FB6D0;
-	color = &D_800FB6DC;
-	scale = &D_800FB6E0;
-	effectBase = (Unk84EECEffect *)&D_800FB7B0;
 
 	gDPPipeSync(D_8005BB2C++);
 	gDPSetCombineLERP(D_8005BB2C++, 0, 0, 0, SHADE, TEXEL0, 0, SHADE, 0, 0, 0, 0, SHADE, TEXEL0, 0, SHADE, 0);
-	gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 1, K0_TO_PHYS(D_100E080));
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 0, 0x0000, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP,
-		G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPLoadSync(D_8005BB2C++);
-	gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 255, 1024);
-	gDPPipeSync(D_8005BB2C++);
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_4b, 2, 0x0000, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP,
-		G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, 31 << G_TEXTURE_IMAGE_FRAC, 31 << G_TEXTURE_IMAGE_FRAC);
+	gDPLoadTextureBlock_4b(D_8005BB2C++, K0_TO_PHYS(D_100E080), G_IM_FMT_I, 32, 32, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 
 	if ((effect != -6) && (effect != -5)) {
 		do {
-			Unk84EECEffect *entry;
-
 			gDPPipeSync(D_8005BB2C++);
-			entry = &effectBase[effect];
-			pos->x = entry->unk8;
-			pos->y = entry->unkA;
-			pos->z = entry->unkC;
-			*color = &entry->unkE;
-			*scale = entry->unk2;
-			D_800FB6E4 = entry->unk12;
+			D_800FB6D0.x = (f32)D_800FB7B0[effect].unk8;
+			D_800FB6D0.y = (f32)D_800FB7B0[effect].unkA;
+			D_800FB6D0.z = (f32)D_800FB7B0[effect].unkC;
+			D_800FB6DC = &D_800FB7B0[effect].unkE;
+			D_800FB6E0 = (f32)D_800FB7B0[effect].unk2;
+			D_800FB6E4 = D_800FB7B0[effect].unk12;
 			func_80089E54_171F14();
-			effect = entry->unk4;
+			effect = D_800FB7B0[effect].unk4;
 		} while ((effect != -6) && (effect != -5));
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/16AF30/func_80088B9C_170C5C.s")
-#endif
 
 // CURRENT(4471)
 // AI - Render slot type 6 effects with prim/env colors (glow effects)
@@ -2278,15 +2161,7 @@ void func_80088DFC_170EBC(s32 arg0) {
 
 	gDPPipeSync(D_8005BB2C++);
 	gDPSetCombineLERP(D_8005BB2C++, PRIMITIVE, ENVIRONMENT, TEXEL0, ENVIRONMENT, PRIMITIVE, 0, TEXEL0, 0, PRIMITIVE, ENVIRONMENT, TEXEL0, ENVIRONMENT, PRIMITIVE, 0, TEXEL0, 0);
-	gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_IA, G_IM_SIZ_16b, 1, K0_TO_PHYS(D_100D700));
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_IA, G_IM_SIZ_16b, 0, 0x0000, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP,
-		G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPLoadSync(D_8005BB2C++);
-	gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 127, 1024);
-	gDPPipeSync(D_8005BB2C++);
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_IA, G_IM_SIZ_8b, 2, 0x0000, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP,
-		G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, 15 << G_TEXTURE_IMAGE_FRAC, 15 << G_TEXTURE_IMAGE_FRAC);
+	gDPLoadTextureBlock(D_8005BB2C++, K0_TO_PHYS(D_100D700), G_IM_FMT_IA, G_IM_SIZ_8b, 16, 16, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 	gDPPipeSync(D_8005BB2C++);
 
 	if ((effect != -6) && (effect != -5)) {
@@ -2315,8 +2190,6 @@ void func_80088DFC_170EBC(s32 arg0) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/16AF30/func_80088DFC_170EBC.s")
 #endif
 
-// CURRENT(60)
-#ifdef NON_MATCHING
 // AI - Render a single textured triangle
 void func_80089148_171208(f32 *arg0, u8 *arg1, u16 arg2, u8 arg3) {
 	f32 sp4;
@@ -2326,12 +2199,18 @@ void func_80089148_171208(f32 *arg0, u8 *arg1, u16 arg2, u8 arg3) {
 	f32 temp_f16;
 	f32 temp_f18;
 
-	temp_f0 = D_800FB6A8[0] * (f32)arg2;
-	temp_f12 = D_800FB6A8[1] * (f32)arg2;
-	temp_f14 = D_800FB6A8[2] * (f32)arg2;
-	temp_f16 = D_800FB6A8[3] * (f32)arg2;
-	temp_f18 = D_800FB6A8[4] * (f32)arg2;
-	sp4 = D_800FB6A8[5] * (f32)arg2;
+	temp_f0 = (f32)arg2;
+	temp_f0 *= D_800FB6A8[0];
+	temp_f12 = (f32)arg2;
+	temp_f12 *= D_800FB6A8[1];
+	temp_f14 = (f32)arg2;
+	temp_f14 *= D_800FB6A8[2];
+	temp_f16 = (f32)arg2;
+	temp_f16 *= D_800FB6A8[3];
+	temp_f18 = (f32)arg2;
+	temp_f18 *= D_800FB6A8[4];
+	sp4 = (f32)arg2;
+	sp4 *= D_800FB6A8[5];
 
 	D_8005BB34->v.ob[0] = (s16)(s32)(arg0[0] + temp_f0);
 	D_8005BB34->v.ob[1] = (s16)(s32)(arg0[1] + temp_f12);
@@ -2372,9 +2251,6 @@ void func_80089148_171208(f32 *arg0, u8 *arg1, u16 arg2, u8 arg3) {
 	gSPVertex(D_8005BB2C++, K0_TO_PHYS(D_8005BB34 - 3), 3, 0);
 	gSP1Triangle(D_8005BB2C++, 0, 1, 2, 0);
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/16AF30/func_80089148_171208.s")
-#endif
 
 // CURRENT(3705)
 // AI - Spawn a child particle effect for rendering
@@ -2556,27 +2432,17 @@ void func_80089834_1718F4(u8 arg0) {
 	}
 }
 
-// CURRENT(192)
 // AI - Render slot type 7 effects: smoke/cloud sprites
-#ifdef NON_MATCHING
-void func_80089BCC_171C8C(s32 arg0) {
+void func_80089BCC_171C8C(u8 arg0) {
 	s16 var_s1;
 
-	var_s1 = D_800FB6F8[arg0 & 0xFF].unk6;
+	var_s1 = D_800FB6F8[arg0].unk6;
 	var_s1 = D_800FB7B0[var_s1].unk4;
 
 	gDPPipeSync(D_8005BB2C++);
 	gDPSetCombineLERP(D_8005BB2C++, 0, 0, 0, SHADE, TEXEL0, 0, SHADE, 0, 0, 0, 0, SHADE, TEXEL0, 0, SHADE, 0);
 	gDPPipeSync(D_8005BB2C++);
-	gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 1, K0_TO_PHYS(D_100E080));
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 0, 0x0000, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP,
-		G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPLoadSync(D_8005BB2C++);
-	gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 255, 1024);
-	gDPPipeSync(D_8005BB2C++);
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_4b, 2, 0x0000, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP,
-		G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, 31 << G_TEXTURE_IMAGE_FRAC, 31 << G_TEXTURE_IMAGE_FRAC);
+	gDPLoadTextureBlock_4b(D_8005BB2C++, K0_TO_PHYS(D_100E080), G_IM_FMT_I, 32, 32, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 
 	D_800FB6E5 = 0x20;
 	D_800FB6E6 = 0x20;
@@ -2592,9 +2458,6 @@ void func_80089BCC_171C8C(s32 arg0) {
 		var_s1 = D_800FB7B0[var_s1].unk4;
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/16AF30/func_80089BCC_171C8C.s")
-#endif
 
 // AI - Render an axis-aligned textured quad/billboard
 void func_80089E54_171F14(void) {
@@ -3152,20 +3015,16 @@ void func_8008B53C_1735FC(s16 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
 	D_800FB6A2 = arg4;
 }
 
-// CURRENT(1245)
 // AI - Render (animated billboard with texture)
-#ifdef NON_MATCHING
 void func_8008B594_173654(void) {
+	static u8 D_800A26A4_18A764 = 0;
 	s8 spA4[3];
-	s32 temp_t5;
 
-	if (D_800A26A0_18A760 != 0) {
-		D_800A26A0_18A760 = 0;
+	/* Consume the one-shot request in the condition to retain its shared address. */
+	if (D_800A26A0_18A760 && (D_800A26A0_18A760 = 0, 1)) {
 
 		D_800FB6E5 = 0x20;
 		D_800FB6E6 = 0x20;
-
-		temp_t5 = D_800A26A4_18A764;
 
 		gDPPipeSync(D_8005BB2C++);
 
@@ -3173,27 +3032,12 @@ void func_8008B594_173654(void) {
 
 		gDPPipeSync(D_8005BB2C++);
 
-		gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 1, K0_TO_PHYS((temp_t5 << 9) + (u32)&D_100BF00));
-
-		gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP,
-			G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-
-		gDPLoadSync(D_8005BB2C++);
-
-		gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 0xFF, 0x400);
+		gDPLoadTextureBlock_4b(D_8005BB2C++, K0_TO_PHYS(&D_100BF00[D_800A26A4_18A764 * 512]), G_IM_FMT_I, 32, 32, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 
 		gDPPipeSync(D_8005BB2C++);
 
-		gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_4b, 2, 0, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP,
-			G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-
-		gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, 31 << G_TEXTURE_IMAGE_FRAC, 31 << G_TEXTURE_IMAGE_FRAC);
-
-		gDPPipeSync(D_8005BB2C++);
-
-		temp_t5 = (temp_t5 + 1) & 0xFF;
-		D_800A26A4_18A764 = temp_t5;
-		if (temp_t5 == 4) {
+		D_800A26A4_18A764++;
+		if (D_800A26A4_18A764 == 4) {
 			D_800A26A4_18A764 = 0;
 		}
 
@@ -3208,7 +3052,7 @@ void func_8008B594_173654(void) {
 		spA4[2] = (func_800038E0_44E0() % 0x3C) + 0xC3;
 
 		D_800FB6DC = &spA4[0];
-		D_800FB6E0 = (f32)D_800FB6A0 * D_800A54D0_18D590[0];
+		D_800FB6E0 = (f32)D_800FB6A0 * 1.2;
 		D_800FB6E4 = 0xFF;
 
 		func_8008A1D8_172298();
@@ -3221,36 +3065,9 @@ void func_8008B594_173654(void) {
 
 		gDPSetTextureLUT(D_8005BB2C++, G_TT_RGBA16);
 
-		gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, (u32)&D_1010880);
+		gDPLoadTLUT_pal256(D_8005BB2C++, (u32)&D_1010880);
 
-		gDPTileSync(D_8005BB2C++);
-
-		gDPSetTile(D_8005BB2C++, G_IM_FMT_RGBA, G_IM_SIZ_4b, 0, 256, G_TX_LOADTILE, 0,
-			G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD,
-			G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
-
-		gDPLoadSync(D_8005BB2C++);
-
-		gDPLoadTLUTCmd(D_8005BB2C++, G_TX_LOADTILE, 0xFF);
-
-		gDPPipeSync(D_8005BB2C++);
-
-		gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_CI, G_IM_SIZ_16b, 1, K0_TO_PHYS(D_800A2620_18A6E0[D_800FB6A2]));
-
-		gDPSetTile(D_8005BB2C++, G_IM_FMT_CI, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP,
-			G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-
-		gDPLoadSync(D_8005BB2C++);
-
-		gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 0x1FF, 0x200);
-
-		gDPPipeSync(D_8005BB2C++);
-
-		gDPSetTile(D_8005BB2C++, G_IM_FMT_CI, G_IM_SIZ_8b, 4, 0, G_TX_RENDERTILE, 0,
-			G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD,
-			G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-
-		gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, 31 << G_TEXTURE_IMAGE_FRAC, 31 << G_TEXTURE_IMAGE_FRAC);
+		gDPLoadTextureBlock(D_8005BB2C++, K0_TO_PHYS(D_800A2620_18A6E0[D_800FB6A2]), G_IM_FMT_CI, G_IM_SIZ_8b, 32, 32, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 
 		gDPPipeSync(D_8005BB2C++);
 
@@ -3263,6 +3080,6 @@ void func_8008B594_173654(void) {
 		gDPSetTextureLUT(D_8005BB2C++, G_TT_NONE);
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/16AF30/func_8008B594_173654.s")
-#endif
+
+// AI - Unnamed padding before the UI sound tables
+u8 pad_18A768[8] = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };

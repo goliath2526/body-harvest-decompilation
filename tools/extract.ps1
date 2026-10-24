@@ -1,17 +1,18 @@
 param(
     [Parameter(Mandatory=$false)]
     [ValidateSet('us','eu', IgnoreCase=$true)]
-    [string]$Version = 'us'
+    [string]$Version = 'us',
+    [switch]$Docker
 )
 
-# Clean output directories before extracting new files
-if (Test-Path 'asm') {
-    Remove-Item -Recurse -Force 'asm'
-}
-if (Test-Path 'assets') {
-    Remove-Item -Recurse -Force 'assets'
+$ErrorActionPreference = 'Stop'
+if ($Docker) {
+    & docker exec bh-container test -f /bh/bh.$($Version.ToLower()).yaml
+    if ($LASTEXITCODE -ne 0) { throw 'bh-container is not mounted at the repository root. Restart it using StartContainer.ps1.' }
+    & docker exec bh-container make extract "VERSION=$($Version.ToLower())"
+    if ($LASTEXITCODE -ne 0) { throw "Docker extraction failed (exit $LASTEXITCODE)." }
+    return
 }
 
-$versionArg = $Version.ToLower()
-
-docker exec -it bh-container bash -c "make extract VERSION=$versionArg"
+. (Join-Path $PSScriptRoot 'windows-common.ps1')
+Invoke-NativeBuild -BuildArguments @('extract', '--version', $Version.ToLower())

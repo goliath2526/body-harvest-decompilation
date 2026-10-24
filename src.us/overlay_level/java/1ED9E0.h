@@ -5,22 +5,23 @@
 s32 func_802D51F8_1EDF08(void);
 void func_802D5508_1EE218(void);
 void func_802D5590_1EE2A0(void);
-void func_802D57F4_1EE504(void);
+
 void func_802D5ADC_1EE7EC(void);
 void func_802D5E98_1EEBA8(void);
 void func_802D5FE4_1EECF4(void);
 void func_802D6338_1EF048(void);
-void func_802D68F4_1EF604(void);
 void func_802D6E70_1EFB80();
 void func_802D7EAC_1F0BBC(u8);
 void func_802DA844_1F3554(u8);
 void func_802DD140_1F5E50(u8 arg0, u8 arg1);
 void func_802DF3C0_1F80D0(u8 arg0, s16 *arg1, s16 *arg2);
 void func_802DF8DC_1F85EC(u8 arg0, s32 arg1);
+void func_802DCE34_1F5B44(u8 arg0);
+void func_802D7980_1F0690(void);
 
 /* Alien type handlers defined in the java level overlay (1ED9E0.c). */
 void func_802D7B68_1F0878(u8 arg0);
-void func_802D7FCC_1F0CDC(s32 arg0);
+void func_802D7FCC_1F0CDC(u8 arg0);
 void func_802D8830_1F1540(u8 arg0);
 void func_802D89C4_1F16D4(u8 arg0);
 void func_802D8D14_1F1A24(u8 arg0);

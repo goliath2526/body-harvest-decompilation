@@ -11,3 +11,11 @@ Declare the three `u8` RGB outputs before the `s16` loop index to reproduce thei
 The palette is a `u16[256]` array. Correcting its declaration permits indexed access without byte pointer arithmetic. Explicit `(s32)` casts on the byte color values and lighting values were redundant and were removed; the full ROM still matched.
 
 Validation: `tools/make.ps1` reported `build/bh.us.z64: OK`; the function diff reported `CURRENT (0)`.
+
+### Siberia palette initialization
+
+func_802D4F1C_2B734C uses chained assignments such as D_800313E8 = D_80047743 = 0x2F to retain the destination byte address in a register. Separate assignments with equal constants instead keep the constant in that register and omit the address calculation. The palette loop requires three updates: assign the red shift, add the green shift, then add (blue - 12) << 1. Repeating the whole sum removes intermediate stores; multiplying the final difference by two distributes the subtraction and changes scheduling. A for loop, rather than an explicitly initialized do loop, places the zero initialization after the palette base addresses.
+
+### Java transition callback
+
+In `func_802D68F4_1EF604`, the three phase thresholds compare the timer before incrementing it. Reuse each packed-color word for the first interpolation result: this ends its original live range and keeps green and blue across the helper calls rather than caching and repeatedly extracting the whole color. Use indexed palette updates to avoid an extra saved pointer copy, and use a for loop to put the initial zero after the palette base setup and to order the halfword counter extension correctly. Scope the channel locals to each color conversion to restore the saved weight register.

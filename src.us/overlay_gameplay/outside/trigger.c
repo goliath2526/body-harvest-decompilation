@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "common.h"
+#include "version_shift.h"
 
 void func_800AE2C0_BD270(void) {
 	u8 i;
@@ -395,7 +396,7 @@ u8 func_800AEE5C_BDE0C(s16 arg0, s16 arg1, u8 waveType, u8 arg3)
 				return 0;
 			}
 			leaderGroup = &alienInstances[alienInstances[leaderId].unk25];
-			if (waveType == ALIEN_WAVE_TYPE_UNK1F) {
+			if (waveType == ALIEN_WAVE_TYPE_PROCESSOR) {
 				sp68.unk0 = 3;
 				sp68.unk8 = leaderId;
 				sp68.unkC = func_800AEC34_BDBE4;
@@ -921,7 +922,7 @@ u8 func_800B03CC_BF37C(u8 arg0, s16 arg1, s16 arg2)
 	parentAlien = &alienInstances[alienInstances[temp_v0].unk25];
 	*((s16 *)&parentAlien->unk24) = arg1;
 	*((s16 *)&parentAlien->unk26) = arg2;
-	D_80140AC4_14FA74 = (s32)&alienInstances[temp_v0];
+	D_80140AC4_14FA74 = &alienInstances[temp_v0];
 	osSyncPrintf("Add boss %d, %d\n", temp_v0, alienInstances[temp_v0].unk25);
 	D_80140AB0_14FA60[0] = &alienInstances[temp_v0];
 

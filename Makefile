@@ -1,5 +1,6 @@
 BASENAME  = bh
 VERSION  := us
+.DEFAULT_GOAL := default
 
 # Colors
 
@@ -14,6 +15,27 @@ CYAN    := \033[0;36m
 
 # Directories
 
+ifeq ($(VERSION),eu)
+BUILD_DIR = build.eu
+ASM_DIRS  = asm.eu \
+			asm.eu/libultra \
+			asm.eu/core \
+			asm.eu/data \
+			asm.eu/data/core \
+			asm.eu/data/libultra \
+			asm.eu/data/overlay_gameplay/frontend \
+			asm.eu/data/rsp
+BIN_DIRS  = assets.eu \
+			assets.eu/core \
+			assets.eu/overlay_level/greece \
+			assets.eu/overlay_level/java \
+			assets.eu/overlay_level/america \
+			assets.eu/overlay_level/siberia \
+			assets.eu/overlay_level/comet
+LD_SCRIPT = bh.eu.ld
+ASSET_DIR = assets.eu
+UNDEFINED_SYMS_AUTO = undefined_syms_auto.eu.txt
+else
 BUILD_DIR = build
 ASM_DIRS  = asm \
 			asm/libultra \
@@ -28,7 +50,14 @@ ASM_DIRS  = asm \
 			asm/data/rsp \
 			asm/data/overlay_gameplay/outside
 BIN_DIRS  = assets
+LD_SCRIPT = bh.ld
+ASSET_DIR = assets
+UNDEFINED_SYMS_AUTO = undefined_syms_auto.txt
+endif
 SRC_DIR   = src.$(VERSION)
+# Translation units shared by every version. Until the source tree loses its version suffix these are the ones in
+# src.us (bh.eu.yaml names them as ../src.us/...), so only a build of another version has to add them.
+COMMON_SRC_DIR = src.us
 
 SRC_DIRS  = $(SRC_DIR) \
 			$(SRC_DIR)/core \
@@ -43,13 +72,22 @@ SRC_DIRS  = $(SRC_DIR) \
 			$(SRC_DIR)/overlay_level/comet \
 			$(SRC_DIR)/data \
 			$(SRC_DIR)/bss
+# Single files of src.us (outside core) that a build of another version compiles too: the rest of their directory is not shared.
+# The list is shared_overlay_files.txt, which tools/native_build.py and the tools read as well.
+SHARED_OVERLAY_FILES = $(shell grep -v '^\#' shared_overlay_files.txt)
+SHARED_C_FILES = $(addprefix $(COMMON_SRC_DIR)/,$(SHARED_OVERLAY_FILES))
+# The directories of src.us whose GLOBAL_ASM pragmas name asm/nonmatchings/<dir>, which a PAL build reads from asm.eu/src.us/<dir>.
+SHARED_ASM_DIRS = core $(patsubst %/,%,$(sort $(dir $(SHARED_OVERLAY_FILES))))
+ifneq ($(VERSION),us)
+SRC_DIRS += $(COMMON_SRC_DIR)/core
+endif
 
 TOOLS_DIR = tools
 
 # Files
 
 S_FILES         = $(foreach dir,$(ASM_DIRS),$(wildcard $(dir)/*.s))
-C_FILES         = $(foreach dir,$(SRC_DIRS),$(wildcard $(dir)/*.c))
+C_FILES         = $(foreach dir,$(SRC_DIRS),$(wildcard $(dir)/*.c)) $(if $(filter-out us,$(VERSION)),$(SHARED_C_FILES))
 # H_FILES       = $(foreach dir,$(SRC_DIRS),$(wildcard $(dir)/*.h))
 BIN_FILES       = $(foreach dir,$(BIN_DIRS),$(wildcard $(dir)/*.bin))
 
@@ -169,14 +207,18 @@ LOOP_UNROLL    =
 
 MIPSISET       = -mips2 -32
 
-INCLUDE_CFLAGS = -I . -I include -I include/2.0I -I include/libc -I assets \
-				 -I src.$(VERSION) -I src.$(VERSION)/libultra/audio
+INCLUDE_CFLAGS = -I. -Iinclude -Iinclude/2.0I -Iinclude/libc -Iassets \
+				 -Isrc.$(VERSION) -Isrc.$(VERSION)/libultra/audio
+# The shared translation units include headers that live beside them in src.us (overlay_level/..., libultra/audio).
+ifneq ($(VERSION),us)
+INCLUDE_CFLAGS += -I$(COMMON_SRC_DIR) -I$(COMMON_SRC_DIR)/libultra/audio
+endif
 
 ASFLAGS        = -EB -mtune=vr4300 -march=vr4300 -mabi=32 -I include
 OBJCOPYFLAGS   = -O binary
 
 # Files requiring pre/post-processing
-GLOBAL_ASM_C_FILES := $(shell $(GREP) GLOBAL_ASM $(SRC_DIR) </dev/null 2>/dev/null)
+GLOBAL_ASM_C_FILES := $(shell $(GREP) GLOBAL_ASM $(SRC_DIR) $(if $(filter-out us,$(VERSION)),$(COMMON_SRC_DIR)/core $(SHARED_C_FILES)) </dev/null 2>/dev/null)
 GLOBAL_ASM_O_FILES := $(foreach file,$(GLOBAL_ASM_C_FILES),$(BUILD_DIR)/$(file).o)
 
 
@@ -187,6 +229,8 @@ DEFINES += -DVERSION_US
 endif
 ifeq ($(VERSION),eu)
 DEFINES += -DVERSION_EU
+# EU links core rodata as asm whose jump tables reference jlabels in other objects.
+ASFLAGS += --defsym GLOBAL_JLABELS=1
 endif
 
 VERIFY = verify
@@ -197,7 +241,7 @@ VERIFY = no_verify
 PROGRESS_NONMATCHING = --non-matching
 endif
 
-CFLAGS := -G0 -Xfullwarn -Xcpluscomm -signed -nostdinc -non_shared -Wab,-r4300_mul
+CFLAGS := -G0 -fullwarn -Xcpluscomm -signed -nostdinc -non_shared -Wab,-r4300_mul
 CFLAGS += $(DEFINES)
 # ignore compiler warnings about anonymous structs
 CFLAGS += -woff 649,838
@@ -207,15 +251,16 @@ CHECK_WARNINGS := -Wall -Wextra -Wno-format-security -Wno-unknown-pragmas -Wno-u
 # CHECK_WARNINGS += -Wdouble-promotion
 CC_CHECK := $(HOSTCC) $(HOSTCC_CHECK_FLAGS) -fsyntax-only -fno-builtin -fsigned-char -std=gnu90 $(CHECK_WARNINGS) $(INCLUDE_CFLAGS) $(DEFINES)
 
+-include $(SRC_DIR)/libultra/compiler_flags.mk
+
 GCC_FLAGS := $(INCLUDE_CFLAGS) $(DEFINES)
 GCC_FLAGS += -G0 -mno-shared -march=vr4300 -mfix4300 -mabi=32 -mhard-float
 GCC_FLAGS += -mdivide-breaks -fno-stack-protector -fno-common -fno-zero-initialized-in-bss -fno-PIC -mno-abicalls -fno-strict-aliasing -fno-inline-functions -ffreestanding -fwrapv
 GCC_FLAGS += -Wall -Wextra -Wno-missing-braces
 
 TARGET     = $(BUILD_DIR)/$(BASENAME).$(VERSION)
-LD_SCRIPT  = $(BASENAME).ld
 
-LD_FLAGS   = -T $(LD_SCRIPT) -T undefined_syms.$(VERSION).txt -T undefined_syms_auto.txt
+LD_FLAGS   = -T $(LD_SCRIPT) -T undefined_syms.$(VERSION).txt -T $(UNDEFINED_SYMS_AUTO)
 LD_FLAGS  += -Map $(TARGET).map --no-check-sections
 
 ifeq ($(VERSION),us)
@@ -226,7 +271,24 @@ LD_FLAGS_EXTRA  =
 endif
 
 ASM_PROCESSOR_DIR := $(TOOLS_DIR)/asm-processor
-ASM_PROCESSOR      = $(PYTHON) $(ASM_PROCESSOR_DIR)/asm_processor.py
+ASM_PROCESSOR      = $(PYTHON) $(ASM_PROCESSOR_DIR)/asm_processor.py --version $(VERSION)
+ifeq ($(VERSION),eu)
+# The shared source in src.us names its GLOBAL_ASM files under asm/nonmatchings/core; splat puts the EU extraction of
+# those segments under asm.eu/src.us/core, so the EU build reads them from there.
+ASM_PROCESSOR     += $(foreach d,$(SHARED_ASM_DIRS),--asm-root asm/nonmatchings/$(d)=asm.eu/src.us/$(d))
+endif
+# The asm-processor command line decides which version's .s files an object is built from. A stamp that is rewritten
+# only when that command line changes makes every GLOBAL_ASM object rebuild after a change of it (dropping --asm-root by
+# mistake, then restoring it), instead of keeping objects built from the other version's assembly.
+# The stamp is brought up to date while the Makefile is read, not by a rule: a rule that always runs (a FORCE
+# prerequisite) makes make -n list every GLOBAL_ASM object, and make -q report them out of date, on an idle tree.
+# A dry run (make -n) therefore also rewrites the stamp when the command line changed; the objects are then older
+# than the stamp, so the next real make rebuilds them.
+ASM_PROCESSOR_STAMP := $(BUILD_DIR)/.asm_processor.stamp
+ifndef PERMUTER
+ASM_PROCESSOR_STAMP_UPDATE := $(shell mkdir -p $(BUILD_DIR) && \
+	{ echo '$(ASM_PROCESSOR)' | cmp -s - $(ASM_PROCESSOR_STAMP) || echo '$(ASM_PROCESSOR)' > $(ASM_PROCESSOR_STAMP); })
+endif
 
 ### Optimisation Overrides
 # $(BUILD_DIR)/$(SRC_DIR)/main_1050.c.o: OPT_FLAGS := -O1
@@ -242,7 +304,7 @@ default: all
 all: dirs $(VERIFY)
 
 dirs:
-	$(foreach dir,$(SRC_DIRS) $(ASM_DIRS) $(BIN_DIRS),$(shell mkdir -p $(BUILD_DIR)/$(dir)))
+	$(foreach dir,$(SRC_DIRS) $(ASM_DIRS) $(BIN_DIRS) $(if $(filter-out us,$(VERSION)),$(dir $(SHARED_C_FILES))),$(shell mkdir -p $(BUILD_DIR)/$(dir)))
 
 tools: $(RNC64) $(LIBRNCU)
 
@@ -259,7 +321,7 @@ splat: $(SPLAT)
 
 extract: splat tools
 	$(PYTHON) $(SPLAT) $(BASENAME).$(VERSION).yaml
-	$(PYTHON) $(TOOLS_DIR)/fixup_tlut.py
+	$(PYTHON) $(TOOLS_DIR)/fixup_tlut.py $(ASSET_DIR)
 
 decompress: $(ALL_RNC_EXTRACTED)
 
@@ -268,23 +330,25 @@ compress: dirs $(ALL_RNC_COMPRESSED)
 	#cp $(BUILD_DIR)/assets/rnc*.bin assets/
 
 clean:
-	rm -rf build
+	rm -rf $(BUILD_DIR)
 
 distclean: clean
-	rm -rf asm
-	rm -rf assets
-	rm -f *auto.txt
+	rm -rf asm asm.eu
+	rm -rf assets assets.eu
+	rm -f *auto.txt undefined_syms_auto.*.txt
 	rm -f src.us/data/inc/*
 
 
 ### Recipes
 
-$(TARGET).elf: $(BASENAME).ld $(BUILD_DIR)/$(LIBULTRA) $(O_FILES) $(LANG_RNC_O_FILES) $(IMAGE_O_FILES) $(RNC_O_FILES)
+$(TARGET).elf: $(LD_SCRIPT) $(BUILD_DIR)/$(LIBULTRA) $(O_FILES) $(LANG_RNC_O_FILES) $(IMAGE_O_FILES) $(RNC_O_FILES)
 	@$(LD) $(LD_FLAGS) $(LD_FLAGS_EXTRA) -o $@
 	$(PRINT) "[$(PINK) linker $(NO_COL)]  $<\n"
 
 ifndef PERMUTER
-$(GLOBAL_ASM_O_FILES): $(BUILD_DIR)/%.c.o: %.c include/functions.$(VERSION).h include/variables.$(VERSION).h include/structs.$(VERSION).h
+$(GLOBAL_ASM_O_FILES): $(BUILD_DIR)/%.c.o: %.c include/functions.h include/variables.h include/structs.h \
+		include/functions.$(VERSION).h include/variables.$(VERSION).h include/structs.$(VERSION).h \
+		$(ASM_PROCESSOR_STAMP) $(ASM_PROCESSOR_DIR)/asm_processor.py
 	$(call RUN,$(CC_CHECK) $<)
 	$(PRINT) "[$(YELLOW) syntax $(NO_COL)] $<\n"
 	@$(ASM_PROCESSOR) $(OPT_FLAGS) $< > $(BUILD_DIR)/$<
@@ -299,6 +363,7 @@ $(BUILD_DIR)/%.c.o: %.c
 	$(call RUN,$(CC_CHECK) $<)
 	$(PRINT) "[$(YELLOW) syntax $(NO_COL)]  $<\n"
 	$(call RUN,$(CC) -c $(CFLAGS) $(OPT_FLAGS) $(LOOP_UNROLL) $(MIPSISET) -o $@ $<)
+	$(if $(filter -mips3,$(MIPSISET)),$(call RUN,$(PYTHON) tools/set_o32abi_bit.py $@))
 	$(PRINT) "[$(GREEN) ido5.3 $(NO_COL)]  $<\n"
 
 # use modern gcc or IDO for data
@@ -441,7 +506,12 @@ $(SPLAT):
 baserom.$(VERSION).z64:
 	$(error Place the BH ROM, named '$@', in the root of this repo and try again.)
 
+# The size-0 FUNC symbol check CI runs on the built ELF. Reads the ELF of VERSION from its own build directory, so a local
+# run cannot name the wrong path; when it fails it prints the command that accepts the new symbols.
+check-symbols: $(TARGET).elf
+	$(PYTHON) tools/check_elf_symbols.py $(TARGET).elf
+
 ### Settings
 .SECONDARY:
-.PHONY: all clean default
+.PHONY: all clean default check-symbols
 SHELL = /bin/bash -e -o pipefail

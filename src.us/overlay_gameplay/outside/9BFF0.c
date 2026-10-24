@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "common.h"
+#include "version_shift.h"
 #include "884C0.h"
 
 const char D_80141E80_150E30[] = "%s says I'm busy\n";						   // "%s says I'm busy\n"
@@ -7,7 +8,7 @@ const char D_80141E94_150E44[] = "nearest human %d @ %d,%d\n";				   // "nearest
 const char D_80141EB0_150E60[] = "Drone Hunter stops targeting building %d\n"; // "Drone Hunter stops targeting building %d\n"
 const f64 D_80141EE0_150E90[] = {0.9};
 const f64 D_80141EE8_150E98[] = {0.9};
-const f64 D_80141EF0_150EA0[] = {0.9};
+const ShadowGeometryConstant D_80141EF0_150EA0 = {0.9};
 const f64 D_80141EF8_150EA8[] = {65.0};
 const f64 D_80141F00_150EB0[] = {65.0};
 const f32 D_80141F08_150EB8[] = {12000.0f};
@@ -16,7 +17,7 @@ const f64 D_80141F18_150EC8[] = {1500.0};
 const f64 D_80141F20_150ED0[] = {9.424777962};
 const f64 D_80141F28_150ED8[] = {0.0};
 
-Unk8014DD50 *D_8013C610_14B5C0[] = {(Unk8014DD50 *)0x8013C5E0, (Unk8014DD50 *)0x8013C5B0};
+Unk8014DD50 *D_8013C610_14B5C0[] = {(Unk8014DD50 *)OVERLAY_PTR(0x8013C5E0), (Unk8014DD50 *)OVERLAY_PTR(0x8013C5B0)};
 
 u8 D_8013C618_14B5C8[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
@@ -249,10 +250,10 @@ u32 D_8013C6E0_14B690[] = {
 	0x0001000A,
 };
 
-Unk8014DD50 *D_8013C738_14B6E8 = (Unk8014DD50 *)0x8013C6D8;
+Unk8014DD50 *D_8013C738_14B6E8 = (Unk8014DD50 *)OVERLAY_PTR(0x8013C6D8);
 
 u32 D_8013C73C_14B6EC[] = {
-	0x8013C708,
+	OVERLAY_PTR(0x8013C708),
 	0x0000FFE2,
 	0x00000000,
 	0x0000F060,
@@ -280,8 +281,8 @@ u32 D_8013C73C_14B6EC[] = {
 };
 
 u32 D_8013C7A0_14B750[] = {
-	0x8013C740,
-	0x8013C770,
+	OVERLAY_PTR(0x8013C740),
+	OVERLAY_PTR(0x8013C770),
 	0x0000001E,
 	0x00000000,
 	0x00000FA0,
@@ -325,8 +326,8 @@ u32 D_8013C7A0_14B750[] = {
 };
 
 u32 D_8013C848_14B7F8[] = {
-	0x8013C7A8,
-	0x8013C7F8,
+	OVERLAY_PTR(0x8013C7A8),
+	OVERLAY_PTR(0x8013C7F8),
 	0x00000000,
 	0x00000000,
 	0x00000000,
@@ -425,7 +426,7 @@ u32 D_8013C848_14B7F8[] = {
 	0x0001000C,
 };
 
-u32 D_8013C9D0_14B980[3] = {0x8013C850, 0x8013C950, 0x8013C8D0};
+u32 D_8013C9D0_14B980[3] = {OVERLAY_PTR(0x8013C850), OVERLAY_PTR(0x8013C950), OVERLAY_PTR(0x8013C8D0)};
 
 Unk8014DD50 D_8013C9DC_14B98C = {0, 0, 0, 0, 0, 0, 0, 1, 7};
 Unk8014DD50 D_8013C9EC_14B99C = {0, 0, 0, 0, 0, 0, 0, 1, 6};
@@ -524,9 +525,9 @@ u32 D_8013CA24_14B9D4[] = {
 	0x01000006,
 };
 
-u32 D_8013CAE4_14BA94[2] = {0x8013CA44, 0x8013CAC4};
-u32 D_8013CAEC_14BA9C = 0x8013CA64;
-u32 D_8013CAF0_14BAA0[3] = {0x8013CA84, 0x8013CAA4, 0x8013CAC4};
+u32 D_8013CAE4_14BA94[2] = {OVERLAY_PTR(0x8013CA44), OVERLAY_PTR(0x8013CAC4)};
+u32 D_8013CAEC_14BA9C = OVERLAY_PTR(0x8013CA64);
+u32 D_8013CAF0_14BAA0[3] = {OVERLAY_PTR(0x8013CA84), OVERLAY_PTR(0x8013CAA4), OVERLAY_PTR(0x8013CAC4)};
 
 Unk80154082 D_8013CAFC_14BAAC = {0x00, 0x00, 0x00};
 u32 D_8013CB00_14BAB0[] = {
@@ -550,8 +551,8 @@ u32 D_8013CB20_14BAD0[] = {
 	0x00010007,
 };
 
-Unk8014DD50 *D_8013CB40_14BAF0 = (Unk8014DD50 *)0x8013CB00;
-u32 D_8013CB44_14BAF4 = 0x8013CB20;
+Unk8014DD50 *D_8013CB40_14BAF0 = (Unk8014DD50 *)OVERLAY_PTR(0x8013CB00);
+u32 D_8013CB44_14BAF4 = OVERLAY_PTR(0x8013CB20);
 Unk80154082 D_8013CB48_14BAF8 = {0xFF, 0xFF, 0xFF};
 u32 D_8013CB4C_14BAFC = 0x00000000;
 u32 D_8013CB50_14BB00[] = {
@@ -700,7 +701,7 @@ void func_8008D4A0_9C450(unsigned int arg0)
 // HCU - player capture
 void func_8008D634_9C5E4(u8 arg0)
 {
-	if (!(D_8004DCA8 & 2) && !(D_80052B34->unk20 & VEHICLE_FLAG_UNK8) && (D_80052B34->unk1A == 0) && (D_80159300 == 0))
+	if (!(D_8004DCA8 & 2) && !(D_80052B34->unk20 & VEHICLE_FLAG_SHIELDED) && (D_80052B34->unk1A == 0) && (D_80159300 == 0))
 	{
 		if (D_80048180 == 1)
 		{
@@ -779,7 +780,7 @@ void func_8008D71C_9C6CC(u32 arg0)
 			}
 		}
 	}
-	else if ((alienInstances[target].typeIndex == 0x19) && (!(alienInstances[target].unk20 & (ALIEN_FLAG_UNKM | ALIEN_FLAG_UNKL | ALIEN_FLAG_UNKG))))
+	else if ((alienInstances[target].typeIndex == 0x19) && (!(alienInstances[target].unk20 & (ALIEN_FLAG_DESPAWNING | ALIEN_FLAG_UNKL | ALIEN_FLAG_UNKG))))
 	{
 		alienInstances[arg0].unk20 |= ALIEN_FLAG_UNKF;
 		alienInstances[target].unk20 |= ALIEN_FLAG_UNKG;
@@ -799,7 +800,7 @@ s32 func_8008D978_9C928(u8 arg0)
 	u8 unk25 = inst->unk25;
 	if (unk25 != 0xFF)
 	{
-		if (alienInstances[unk25].unk20 & (ALIEN_FLAG_UNKL | ALIEN_FLAG_UNKM))
+		if (alienInstances[unk25].unk20 & (ALIEN_FLAG_UNKL | ALIEN_FLAG_DESPAWNING))
 		{
 			if ((*(inst = &alienInstances[alienInstances[unk25].unk25])).unk20 & ALIEN_FLAG_UNKE)
 			{
@@ -942,7 +943,7 @@ void func_8008DEF4_9CEA4(u8 arg0)
 	{
 		var_t0 = 4;
 	}
-	if (alienInstances[arg0].unk25 == 0xFF || (alienInstances[arg0].unk25 != 0xFF && alienInstances[alienInstances[arg0].unk25].unk20 & (ALIEN_FLAG_UNKM | ALIEN_FLAG_UNKL)))
+	if (alienInstances[arg0].unk25 == 0xFF || (alienInstances[arg0].unk25 != 0xFF && alienInstances[alienInstances[arg0].unk25].unk20 & (ALIEN_FLAG_DESPAWNING | ALIEN_FLAG_UNKL)))
 	{
 		func_80088760_97710(&alienInstances[arg0]);
 	}
@@ -1104,36 +1105,35 @@ s32 func_8008E478_9D428(u8 arg0)
 	return 0;
 }
 
-// CURRENT(2352)
-#ifdef NON_MATCHING
 // AI - Height-adjustment calculation for slopes
 s32 func_8008E524_9D4D4(u8 arg0, s32 arg1, u8 arg2)
 {
-	AlienInstance *inst;
 	s16 sp8E;
 	s16 sp8C;
 	s16 sp8A;
-	f32 f24;
 	f32 f26;
+	f32 f24;
+	AlienInstance *inst;
+	u16 heading;
 	s16 sp78;
 	s16 sp76;
 	s16 i;
 	u8 typeIndex;
-	s32 found;
+	s16 found;
 
-	inst = &alienInstances[arg0];
 	found = 0;
-	typeIndex = inst->typeIndex;
+	inst = &alienInstances[arg0];
+	typeIndex = alienInstances[arg0].typeIndex;
 
-	if (inst->unk12 == 0)
+	if (alienInstances[arg0].unk12 == 0)
 	{
 		return arg1;
 	}
 
-	f26 = (f32)(((f32)sins((u16)(inst->unk6 - 0x4000)) / 32768.0) * 256.0);
-	f24 = (f32)(((f32)coss((u16)(inst->unk6 - 0x4000)) / 32768.0) * -256.0);
+	f26 = (f32)(((f32)sins((u16)(alienInstances[arg0].unk6 - 0x4000)) / 32768.0) * 256.0);
+	f24 = (f32)(((f32)coss((u16)(alienInstances[arg0].unk6 - 0x4000)) / 32768.0) * -256.0);
 
-	if (inst->unk12 < 0)
+	if (alienInstances[arg0].unk12 < 0)
 	{
 		f26 = -f26;
 		f24 = -f24;
@@ -1142,30 +1142,30 @@ s32 func_8008E524_9D4D4(u8 arg0, s32 arg1, u8 arg2)
 	switch ((s16)(D_80052A8C % 3U))
 	{
 	case 0:
-		sp78 = (s16)(s32)(alienTypes[typeIndex].unk34 *
-							  ((f32)sins((u16)inst->unk6) / 32768.0) * 2 +
+		i = sins(alienInstances[arg0].unk6);
+		heading = alienInstances[arg0].unk6;
+		sp78 = (((f32)i / 32768.0) * alienTypes[typeIndex].unk34 * 2 +
 						  inst->unk0);
-		sp76 = (s16)(s32)(inst->unk4 - (alienTypes[typeIndex].unk34 *
-										((f32)coss((u16)inst->unk6) / 32768.0) * 2));
+		sp76 = (inst->unk4 - (((f32)coss(heading) / 32768.0) * alienTypes[typeIndex].unk34 * 2));
 		break;
 
 	case 1:
-		sp78 = inst->unk0;
-		sp76 = inst->unk4;
+		sp78 = alienInstances[arg0].unk0;
+		sp76 = alienInstances[arg0].unk4;
 		break;
 
 	case 2:
-		sp78 = (s16)(s32)(inst->unk0 - (alienTypes[typeIndex].unk34 *
-										((f32)sins((u16)inst->unk6) / 32768.0) * 2));
-		sp76 = (s16)(s32)(alienTypes[typeIndex].unk34 *
-							  ((f32)coss((u16)inst->unk6) / 32768.0) * 2 +
+		i = sins(alienInstances[arg0].unk6);
+		heading = alienInstances[arg0].unk6;
+		sp78 = (inst->unk0 - (((f32)i / 32768.0) * alienTypes[typeIndex].unk34 * 2));
+		sp76 = (((f32)coss(heading) / 32768.0) * alienTypes[typeIndex].unk34 * 2 +
 						  inst->unk4);
 		break;
 	}
 
 	for (i = (s16)arg2; i >= 0; i--)
 	{
-		func_8011E6FC_12D6AC((s16)(s32)(sp78 - (f26 * i)), (s16)(s32)(sp76 - (f24 * i)), &sp8C);
+		func_8011E6FC_12D6AC((sp78 - (f26 * i)), (sp76 - (f24 * i)), &sp8C);
 		if (sp8C < D_80222A70)
 		{
 			sp8C = (s16)D_80222A70;
@@ -1181,7 +1181,7 @@ s32 func_8008E524_9D4D4(u8 arg0, s32 arg1, u8 arg2)
 			sp8C = D_80052B34->unk2;
 		}
 
-		if (inst->unk2 < (sp8C + arg1))
+		if (alienInstances[arg0].unk2 < (sp8C + arg1))
 		{
 			found = 1;
 			sp8A = sp8C;
@@ -1195,9 +1195,7 @@ s32 func_8008E524_9D4D4(u8 arg0, s32 arg1, u8 arg2)
 
 	return (sp8C - sp8E) + arg1;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/9BFF0/func_8008E524_9D4D4.s")
-#endif
+
 
 // AI - Vertical velocity/gravity update
 void func_8008E978_9D928(u8 arg0, s32 arg1)
@@ -1368,7 +1366,6 @@ void func_8008F0BC_9E06C(u8 arg0, s32 arg1)
 	s32 sp48;
 	AlienInstance *sp30;
 	AlienType *sp2C;
-	AlienInstance *sp20;
 	s32 var_t1;
 	s16 var_t3;
 	s8 otherType;
@@ -1379,6 +1376,7 @@ void func_8008F0BC_9E06C(u8 arg0, s32 arg1)
 	s32 distZ;
 	s32 negZ;
 	s32 absZ;
+	s32 distance;
 	Unk80146688 *zone;
 
 	sp30 = &alienInstances[arg0];
@@ -1406,12 +1404,13 @@ void func_8008F0BC_9E06C(u8 arg0, s32 arg1)
 			sp5F = (u8)func_8011B6C0_12A670(sp30->unk0, sp30->unk4, (s16)(alienTypes[sp30->typeIndex].unk51 / 15), 1, 0x100C);
 			if (sp5F != 0xFF)
 			{
+				AlienInstance *sp20;
 				sp20 = &alienInstances[sp30->unk25];
 				otherType = sp20->unk3D;
 				if ((otherType == -1) || (otherType == (s8)buildingInstances[sp5F].unk11))
 				{
 					sp5E = sp30->unk25;
-					if (sp5F != sp30->unk38)
+					if (sp30->unk38 != sp5F)
 					{
 						func_800ACF9C_BBF4C(sp5F);
 					}
@@ -1449,10 +1448,13 @@ void func_8008F0BC_9E06C(u8 arg0, s32 arg1)
 			}
 
 			negZ = -distZ;
-			absZ = negZ;
 			if (negZ < distZ)
 			{
 				absZ = distZ;
+			}
+			else
+			{
+				absZ = negZ;
 			}
 
 			if (absZ < absX)
@@ -1465,7 +1467,7 @@ void func_8008F0BC_9E06C(u8 arg0, s32 arg1)
 				{
 					absX = negX;
 				}
-				distX = absX;
+				distance = absX;
 			}
 			else
 			{
@@ -1477,14 +1479,14 @@ void func_8008F0BC_9E06C(u8 arg0, s32 arg1)
 				{
 					negX = negZ;
 				}
-				distX = negX;
+				distance = negX;
 			}
 
-			if (distX < 0x23A)
+			if (distance < 0x23A)
 			{
 				sp5A = -0x180;
 			}
-			else if (distX >= 0x259)
+			else if (distance >= 0x259)
 			{
 				sp5A = 0x180;
 			}
@@ -1493,16 +1495,16 @@ void func_8008F0BC_9E06C(u8 arg0, s32 arg1)
 				sp5A = 0;
 			}
 
-			func_80087720_966D0(arg0, distX);
+			func_80087720_966D0(arg0, distance);
 			var_t3 = sp5A;
+			var_t1 = sp30->unk20;
 		}
 		else
 		{
 			func_8009170C_A06BC(arg0);
 			var_t3 = 0x180;
+			var_t1 = sp30->unk20;
 		}
-
-		var_t1 = sp30->unk20;
 	}
 
 	if ((var_t1 & 0x800) && (arg1 != 0) && (sp30->unk3D != -1))
@@ -1523,10 +1525,13 @@ void func_8008F0BC_9E06C(u8 arg0, s32 arg1)
 		}
 
 		negZ = -distZ;
-		absZ = negZ;
 		if (negZ < distZ)
 		{
 			absZ = distZ;
+		}
+		else
+		{
+			absZ = negZ;
 		}
 
 		if (absZ < absX)
@@ -1539,7 +1544,7 @@ void func_8008F0BC_9E06C(u8 arg0, s32 arg1)
 			{
 				absX = negX;
 			}
-			distX = absX;
+			distance = absX;
 		}
 		else
 		{
@@ -1551,14 +1556,17 @@ void func_8008F0BC_9E06C(u8 arg0, s32 arg1)
 			{
 				negX = negZ;
 			}
-			distX = negX;
+			distance = negX;
 		}
 
-		if ((zone->unk2 + 6) < distX)
+		if ((zone->unk2 + 6) < distance)
 		{
-			sp30->unk20 = var_t1 | (ALIEN_FLAG_UNKE | ALIEN_FLAG_TARGET_OBJ);
-			var_t1 = sp30->unk20 & ~ALIEN_FLAG_UNKC;
-			sp30->unk20 = var_t1;
+			if (1)
+			{
+				sp30->unk20 = var_t1 | (ALIEN_FLAG_UNKE | ALIEN_FLAG_TARGET_OBJ);
+			}
+			sp30->unk20 &= ~ALIEN_FLAG_UNKC;
+			var_t1 = sp30->unk20;
 			sp30->unk38 = sp30->unk25;
 		}
 	}
@@ -1583,10 +1591,13 @@ void func_8008F0BC_9E06C(u8 arg0, s32 arg1)
 		}
 
 		negZ = -distZ;
-		absZ = negZ;
 		if (negZ < distZ)
 		{
 			absZ = distZ;
+		}
+		else
+		{
+			absZ = negZ;
 		}
 
 		if (absZ < absX)
@@ -1599,7 +1610,7 @@ void func_8008F0BC_9E06C(u8 arg0, s32 arg1)
 			{
 				absX = negX;
 			}
-			distX = absX;
+			distance = absX;
 		}
 		else
 		{
@@ -1611,13 +1622,13 @@ void func_8008F0BC_9E06C(u8 arg0, s32 arg1)
 			{
 				negX = negZ;
 			}
-			distX = negX;
+			distance = negX;
 		}
 
-		if (distX < 2)
+		if (distance < 2)
 		{
-			var_t1 &= ~0x2020;
-			sp30->unk20 = var_t1;
+			sp30->unk20 = var_t1 & ~0x2020;
+			var_t1 = sp30->unk20;
 			sp30->unk38 = sp5E;
 		}
 	}
@@ -1646,11 +1657,13 @@ void func_8008F0BC_9E06C(u8 arg0, s32 arg1)
 		sp30->unk12 -= (s16)(sp2C->unk3E * sp48);
 	}
 }
+
+
+// AI - Set follow-target for companion aliens
 #else
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/9BFF0/func_8008F0BC_9E06C.s")
 #endif
 
-// AI - Set follow-target for companion aliens
 // Scout (flying mosquito bug type 0x03, also 0x0D and 0x22 in Siberia) behavior/targeting
 void func_8008F6C0_9E670(u8 arg0)
 {
@@ -1735,9 +1748,15 @@ void func_8008F8D4_9E884(u8 arg0, s16 arg1)
 #ifdef NON_MATCHING
 void func_8008F9E4_9E994(u8 arg0)
 {
+	s8 node1;
+	s8 node2;
+	s8 node3;
+	s8 node4;
+	s16 tmpA;
+	s32 tmpB;
+	s16 sp36;
 	s32 moved = 0;
 	s32 sp24;
-	s16 sp36;
 
 	if (((alienInstances[arg0].unk0 >> 8) != (alienInstances[arg0].unk2E >> 8)) || ((alienInstances[arg0].unk4 >> 8) != (alienInstances[arg0].unk32 >> 8)))
 	{
@@ -1748,18 +1767,11 @@ void func_8008F9E4_9E994(u8 arg0)
 
 	if (alienInstances[arg0].unk20 & ALIEN_FLAG_UNKD)
 	{
-		char tmpA;
-		s32 tmpB;
-		s8 node1;
-		s8 node2;
-		s8 node3;
-		s8 node4;
-
 		node1 = D_8014DD50[alienInstances[arg0].unkC].unkC;
-		tmpA = alienInstances[arg0].unkA;
 		node2 = D_8014DD50[node1].unkD;
-		tmpB = (s16)tmpA;
+		tmpA = alienInstances[arg0].unkA;
 		node3 = D_8014DD50[node2].unkD;
+		tmpB = tmpA;
 		node4 = D_8014DD50[node3].unkD;
 		sp36 = D_8014DD50[node4].unkD;
 
@@ -1772,7 +1784,7 @@ void func_8008F9E4_9E994(u8 arg0)
 			sp24 = alienTypes[alienInstances[arg0].typeIndex].unk58;
 		}
 
-		if ((tmpB < alienInstances[arg0].unkA) || (alienInstances[arg0].unk47 & 1))
+		if ((tmpB >= alienInstances[arg0].unkA) || (alienInstances[arg0].unk47 & 1))
 		{
 			if (!(alienInstances[arg0].unk20 & ALIEN_FLAG_UNKG))
 			{
@@ -1805,7 +1817,7 @@ void func_8008F9E4_9E994(u8 arg0)
 	}
 
 	func_800808F0_8F8A0(arg0, &alienInstances[arg0].unk8);
-	alienInstances[arg0].unk8 = (s16)(s32)(alienInstances[arg0].unk8 * D_80141EF0_150EA0[0]);
+	alienInstances[arg0].unk8 = (s16)(s32)(alienInstances[arg0].unk8 * D_80141EF0_150EA0.value);
 	alienInstances[arg0].unkE += alienInstances[arg0].unk8 / 8;
 	func_8008E978_9D928(arg0, func_8008E524_9D4D4(arg0, sp24, 2));
 	func_8008EF1C_9DECC(arg0);
@@ -1901,36 +1913,30 @@ s32 func_8008FE18_9EDC8(u8 arg0)
 	return 0;
 }
 
-// CURRENT(1067)
 // AI - Calculate spawn offset from path node
-#ifdef NON_MATCHING
-s32 func_8008FF54_9EF04(u8 arg0, s32 *arg1, s32 *arg2, s32 *arg3)
+void func_8008FF54_9EF04(u8 arg0, s32 *arg1, s32 *arg2, s32 *arg3)
 {
-	s32 padA;
-	s32 padB;
+	s16 root;
+	s16 child;
+	s32 angle;
 	s32 x;
 	s32 y;
 	s32 z;
-	s16 angle;
-	s16 trig;
 
-	x = D_8014DD50[D_8014DD50[alienInstances[arg0].unkC].unkC].unk0 + D_8014DD50[alienInstances[arg0].unkC].unk0;
-	y = D_8014DD50[alienInstances[arg0].unkC].unk2 + D_8014DD50[D_8014DD50[alienInstances[arg0].unkC].unkC].unk2;
-	z = D_8014DD50[D_8014DD50[alienInstances[arg0].unkC].unkC].unk4 + D_8014DD50[alienInstances[arg0].unkC].unk4;
+	root = alienInstances[arg0].unkC;
+	child = D_8014DD50[root].unkC;
+	x = D_8014DD50[root].unk0 + D_8014DD50[child].unk0;
+	y = D_8014DD50[root].unk2 + D_8014DD50[child].unk2;
+	z = D_8014DD50[root].unk4 + D_8014DD50[child].unk4;
+	angle = D_8014DD50[child].unkA;
 
-	angle = (u16)D_8014DD50[D_8014DD50[alienInstances[arg0].unkC].unkC].unkA;
+	y += ((-50.0 * ((f32)coss(angle) / 32768.0)) - (D_80141EF8_150EA8[0] * ((f32)sins(angle) / 32768.0)));
 
-	trig = sins(angle);
-	y = (s32)(y + ((-50.0 * ((f32)coss(angle) / 32768.0)) - (D_80141EF8_150EA8[0] * ((f32)trig / 32768.0))));
-
-	trig = coss(angle);
-	z = (s32)(z + ((D_80141F00_150EB0[0] * ((f32)trig / 32768.0)) + (-50.0 * ((f32)sins(angle) / 32768.0))));
+	z += ((-50.0 * ((f32)sins(angle) / 32768.0)) + (D_80141F00_150EB0[0] * ((f32)coss(angle) / 32768.0)));
 
 	func_80128428_1373D8(&alienInstances[arg0], (s16)x, (s16)y, (s16)z, arg1, arg2, arg3);
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/9BFF0/func_8008FF54_9EF04.s")
-#endif
+
 
 // CURRENT(2327)
 // AI - AI state machine for carried humans/companions
@@ -2073,7 +2079,7 @@ void func_8009012C_9F0DC(u32 arg0)
 				target = D_8014DD50[dz].unkC;
 				pathNodes[0] = dz;
 				pathNodes[1] = target;
-				//pathNodes[2] = D_8014DD50[target].unkD;
+				pathNodes[2] = D_8014DD50[target].unkD;
 				pathResult = func_80081F18_90EC8(arg0, 3, 8, pathNodes, &D_8013C9D0_14B980);
 			}
 
@@ -2217,9 +2223,6 @@ void func_80090C14_9FBC4(u8 arg0)
 	alienInstances[arg0].unk2A = targetAngle;
 }
 
-// CURRENT(1434)
-#ifdef NON_MATCHING
-// AI - Boss/Drone King AI state machine
 // Harvester/"Drone King" behavior and attacks
 void func_80090D0C_9FCBC(u8 arg0)
 {
@@ -2233,12 +2236,13 @@ void func_80090D0C_9FCBC(u8 arg0)
 	s32 pos1;
 	s32 pos0;
 	s16 tmp;
-	s32 parentFlags;
-	s32 parentTimer;
+	s32 pad1;
+	s32 pad2;
 	AlienInstance *parent;
 	Unk8014DD50 *route;
-	s16 new_var;
-	s8 new_var2;
+	s8 node0;
+	s8 node1;
+	s8 node2;
 
 	inst = &alienInstances[arg0];
 	typeIdx = inst->typeIndex;
@@ -2247,13 +2251,11 @@ void func_80090D0C_9FCBC(u8 arg0)
 
 	parent = &alienInstances[inst->unk25];
 	inst->unk20 |= ALIEN_FLAG_TARGET_PT | (ALIEN_FLAG_PLAYER | ALIEN_FLAG_UNKG);
-	parentTimer = parent->unk10_word - 1;
-	parentFlags = parent->unk20;
-	parent->unk10_word = parentTimer;
+	parent->unk10_word--;
 
-	if (((parentFlags << 11) << 4) < 0)
+	if ((parent->unk20 << 15) < 0)
 	{
-		if (parentTimer == 0)
+		if (parent->unk10_word == 0)
 		{
 			parent->unk10_word = 1;
 		}
@@ -2277,7 +2279,7 @@ void func_80090D0C_9FCBC(u8 arg0)
 		return;
 	}
 
-	else if ((parentFlags << 0xE) < 0)
+	else if ((parent->unk20 << 0xE) < 0)
 	{
 		if (parent->unk10_word == 0)
 		{
@@ -2318,17 +2320,19 @@ void func_80090D0C_9FCBC(u8 arg0)
 
 	if ((parent->unk10_word <= 0) || ((&alienInstances[arg0])->unk47 & 1))
 	{
-		(&alienInstances[arg0])->unk20 &= ~(((ALIEN_FLAG_PLAYER | ALIEN_FLAG_UNKG) | ((long long)ALIEN_FLAG_TARGET_PT)) | ALIEN_FLAG_AWAY);
+		(&alienInstances[arg0])->unk20 &= ~(((ALIEN_FLAG_PLAYER | ALIEN_FLAG_UNKG) | ALIEN_FLAG_TARGET_PT) | ALIEN_FLAG_AWAY);
 		parent->unk10_word = 0;
-	D_8014DD50[D_8014DD50[new_var2 = D_8014DD50[D_8014DD50[typeSlot].unkC].unkD].unkD].unk2 = -4;
+	node0 = D_8014DD50[typeSlot].unkC;
+		node1 = D_8014DD50[node0].unkD;
+		node2 = D_8014DD50[node1].unkD;
+		D_8014DD50[node2].unk2 = -4;
 		return;
 	}
 
 	//if player is close enough, choose lightning attack or green poop attack based on orientation?
 	if (func_80084E54_93E04(inst, D_80052B34) < 0x2EE)
 	{
-		new_var = inst->unkE;
-		tmp = new_var - inst->unk2A;
+		tmp = inst->unkE - inst->unk2A;
 		if (tmp >= 0)
 		{
 			pad0 = tmp;
@@ -2353,27 +2357,22 @@ void func_80090D0C_9FCBC(u8 arg0)
 		}
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/9BFF0/func_80090D0C_9FCBC.s")
-#endif
 
-// CURRENT(413)
-// Harvester/"Drone King" behavior/updates specs.unk48 levels 1-4
-#ifdef NON_MATCHING
+// AI - Hybrid boss/companion AI update
+// Harvester/"Drone King" behavior func - alienspecs unk48
 void func_80091220_A01D0(u8 arg0)
 {
 	AlienInstance *instance = &alienInstances[arg0];
 	AlienInstance *parent;
-	s16 padX;
-	s16 instanceValue[1];
-	s16 pad5C;
-	s16 output2[1];
-	s16 pad56;
-	s16 new_var;
-	s16 output1[1];
-	s16 pad52;
-	s16 output0[1];
-	instanceValue[-3] = instance->unkC;
+	s16 child;
+	s16 next;
+	s16 end;
+	s16 mask;
+	s16 node;
+	SignedWord x;
+	SignedWord y;
+	SignedWord z;
+	node = instance->unkC;
 	parent = &alienInstances[instance->unk25];
 	if (parent->unk10_word != 0)
 	{
@@ -2385,17 +2384,14 @@ void func_80091220_A01D0(u8 arg0)
 		if (instance->unk20 & ALIEN_FLAG_UNKP)
 		{
 			if ((instance->unk20 & ALIEN_FLAG_UNKG) == 0)
-		{
-				s8 nodeIdx;
-
+			{
 				parent->unk10_word = 0x190;
-				padX = instance->unkC;
-				instance->unk34 = 1;
 				instance->unk20 |= ALIEN_FLAG_UNKG;
-				nodeIdx = D_8014DD50[padX].unkC;
-				nodeIdx = D_8014DD50[nodeIdx].unkC;
-				nodeIdx = D_8014DD50[nodeIdx].unkD;
-				D_8014DD50[D_8014DD50[nodeIdx].unkD].unk2 = -0x7D00;
+				instance->unk34 = 1;
+				child = D_8014DD50[D_8014DD50[instance->unkC].unkC].unkC;
+				next = D_8014DD50[child].unkD;
+				end = D_8014DD50[next].unkD;
+				D_8014DD50[end].unk2 = -0x7D00;
 			}
 			else if ((instance->unk47 & 1) == 0)
 			{
@@ -2404,46 +2400,38 @@ void func_80091220_A01D0(u8 arg0)
 		}
 	}
 
-	pad52 = 3;
-	if ((instance->unk24 != 0) && ((D_80031420 & pad52) == pad52))
+	mask = 3;
+	if ((instance->unk24 != 0) && ((D_80031420 & mask) == mask))
 	{
 		if (((u32)D_80052A8C % ((func_800038E0_44E0() % 0x28) + 0x14)) == 0)
 		{
 			func_80128428_1373D8(
 				instance,
-				D_8014DD50[D_8014DD50[new_var = instanceValue[-pad52]].unkC].unk0,
-				D_8014DD50[D_8014DD50[new_var].unkC].unk2 - 0x14,
-				D_8014DD50[D_8014DD50[new_var].unkC].unk4 + 0x38,
-				&output2[-4],
-				&output1[-4],
-				&output0[-4]);
+				D_8014DD50[next = D_8014DD50[node].unkC].unk0,
+				D_8014DD50[next].unk2 - 0x14,
+				D_8014DD50[next].unk4 + 0x38,
+				&x.word,
+				&y.word,
+				&z.word);
 
 			if ((currentLevel != LEVEL_SIBERIA) || (D_80047F94 != 0))
 			{
 				func_800CA5EC_D959C(
-					((s16 *)&output2[-4])[1],
-					((s16 *)&output1[-4])[1],
-					((s16 *)&output0[-4])[1],
-					0, 0, 0, 0xA, pad52, 4, 0xFF, 0xFF, 0, 0, 0xFF);
+					x.halves.low,
+					y.halves.low,
+					z.halves.low,
+					0, 0, 0, 0xA, mask, 4, 0xFF, 0xFF, 0, 0, 0xFF);
 			}
 		}
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/9BFF0/func_80091220_A01D0.s")
-#endif
-// CURRENT(100)
 // AI - Building targeting / Drone Hunter AI
-#ifdef NON_MATCHING
 void func_80091470_A0420(u8 arg0)
 {
-	s32 new_var;
 	u8 parentIdx;
 	u8 found;
 	u8 buildingIdx;
-	AlienInstance *alien;
 	parentIdx = alienInstances[arg0].unk25;
-	alien = &alienInstances[arg0];
 	alienInstances[arg0].unk3A = 0xFF;
 	if (alienInstances[arg0].unk20 & ALIEN_FLAG_TARGET_PT)
 	{
@@ -2454,7 +2442,7 @@ void func_80091470_A0420(u8 arg0)
 		u8 buildingType;
 		u8 target;
 
-		buildingIdx = ((u8 *)&alienInstances[arg0].unk38)[1];
+		buildingIdx = (u8)alienInstances[arg0].unk38;
 		buildingType = buildingInstances[buildingIdx].unk11;
 		target = func_8011C338_12B2E8((s8 *)(&D_80146688_155638[currentLevel - 1][buildingType]), buildingIdx);
 		func_80080B44_8FAF4(arg0, target);
@@ -2464,15 +2452,14 @@ void func_80091470_A0420(u8 arg0)
 	if (alienInstances[parentIdx].unk20 & ALIEN_FLAG_UNKF)
 	{
 		func_80081BB0_90B60(arg0);
-		buildingIdx = ((u8 *)&alienInstances[parentIdx].unk38)[1];
+		buildingIdx = (u8)alienInstances[parentIdx].unk38;
 		if (buildingInstances[buildingIdx].hitPoints < (buildingTypes[buildingInstances[buildingIdx].buildingType].unk19 / 2))
 		{
 			osSyncPrintf(&D_80141EB0_150E60, buildingIdx);
 			found = (u8)func_8011B6C0_12A670(alienInstances[arg0].unk0, alienInstances[arg0].unk4, alienTypes[alienInstances[arg0].typeIndex].unk51 / 20, 1, 0x100C);
 			if (found != 0xFF)
 			{
-				new_var = found;
-				func_80080B44_8FAF4(arg0, new_var);
+				func_80080B44_8FAF4(arg0, (s32)found);
 				alienInstances[arg0].unk16 += buildingTypes[buildingInstances[found].buildingType].unk14 + 0xC8;
 				return;
 			}
@@ -2487,7 +2474,7 @@ void func_80091470_A0420(u8 arg0)
 		else
 		{
 			func_80080B44_8FAF4(arg0, buildingIdx);
-			alien->unk16 += buildingTypes[buildingInstances[buildingIdx].buildingType].unk14 + 0xC8;
+			alienInstances[arg0].unk16 += buildingTypes[buildingInstances[buildingIdx].buildingType].unk14 + 0xC8;
 		}
 	}
 	else
@@ -2496,9 +2483,6 @@ void func_80091470_A0420(u8 arg0)
 		return;
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/9BFF0/func_80091470_A0420.s")
-#endif
 
 // AI - Parent targeting helper
 void func_8009170C_A06BC(u8 arg0)
@@ -2657,9 +2641,7 @@ void func_80091A78_A0A28(u8 arg0)
 	alienInstances[arg0].unk2C = 0x64;
 }
 
-// CURRENT(40)
 // AI - Building attack/destruction
-#ifdef NON_MATCHING
 s32 func_80091AC0_A0A70(u8 arg0, s8 arg1, s8 arg2)
 {
 	AlienInstance *temp_s0;
@@ -2727,9 +2709,6 @@ s32 func_80091AC0_A0A70(u8 arg0, s8 arg1, s8 arg2)
 	func_80091A78_A0A28(arg0);
 	return 1;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/9BFF0/func_80091AC0_A0A70.s")
-#endif
 
 // AI - Movement AI with building attack
 // Goliath/"Spyder" behavior specs.unk4C
@@ -4055,9 +4034,7 @@ void func_80094BE0_A3B90(u8 arg0)
 	}
 }
 
-// CURRENT(609)
 // AI - Boss/mech animation sync
-#ifdef NON_MATCHING
 void func_80094DE0_A3D90(u8 arg0)
 {
 	s16 sp5E;
@@ -4070,27 +4047,29 @@ void func_80094DE0_A3D90(u8 arg0)
 	s32 sp40;
 	 s16 sp3E;
 	s16 sp38[2];
+	s16 sp36;
 	s16 sp34;
 	sp3E = alienInstances[arg0].typeIndex;
 	sp5E = alienInstances[arg0].unkC;
-	sp5C = (s8)D_8014DD50[sp5E].unkC;
-	sp58 = (s8)D_8014DD50[sp5C].unkC;
-	sp5A = (s8)D_8014DD50[sp58].unkD;
-	sp56 = (s8)D_8014DD50[sp5A].unkD;
+	sp5C = D_8014DD50[sp5E].unkC;
+	sp58 = D_8014DD50[sp5C].unkC;
+	sp5A = D_8014DD50[sp58].unkD;
+	sp56 = D_8014DD50[sp5A].unkD;
 	func_800808F0_8F8A0(arg0, &alienInstances[arg0].unkE);
-	D_8014DD50[sp5C].unk6 = -(D_8014DD50[sp5E].unk6 = alienInstances[arg0].unk6);
+	D_8014DD50[sp5E].unk6Unsigned = alienInstances[arg0].unk6;
+	D_8014DD50[sp5C].unk6 = -D_8014DD50[sp5E].unk6Unsigned;
 	func_80086164_95114(arg0, sp5C);
 	sp50[0] = 0x3C;
 	sp50[1] = -8;
 	sp50[2] = 0x70;
-	func_800A931C_B82CC((s8)sp5C, sp50, sp44);
-	sp50[0] = (s16)sp44[0];
-	sp50[1] = (s16)sp44[1];
-	sp50[2] = (s16)sp44[2];
-	func_800A931C_B82CC((s8)sp5E, sp50, sp44);
-	alienTypes[sp3E].unk20 = (s16)sp44[0];
-	alienTypes[sp3E].unk22 = (s16)sp44[1];
-	alienTypes[sp3E].unk24 = (s16)sp44[2];
+	func_800A931C_B82CC(sp5C, sp50, sp44);
+	sp50[0] = sp44[0];
+	sp50[1] = sp44[1];
+	sp50[2] = sp44[2];
+	func_800A931C_B82CC(sp5E, sp50, sp44);
+	alienTypes[sp3E].unk20 = sp44[0];
+	alienTypes[sp3E].unk22 = sp44[1];
+	alienTypes[sp3E].unk24 = sp44[2];
 	sp40 = func_80084E54_93E04(D_80052B34, &alienInstances[arg0]);
 	if (currentLevel == 1)
 	{
@@ -4112,9 +4091,9 @@ void func_80094DE0_A3D90(u8 arg0)
 		if (func_80087188_96138(arg0, 0, 0x28) != 0)
 		{
 			alienInstances[arg0].unk36 = 0;
-			alienInstances[arg0].unk1E = 6;
 			alienInstances[arg0].unk20 |= (ALIEN_FLAG_UNKG | ALIEN_FLAG_UNKE);
 			alienInstances[arg0].unk20 |= ALIEN_FLAG_UNKD;
+			alienInstances[arg0].unk1E = 6;
 		}
 	}
 	else
@@ -4146,9 +4125,6 @@ void func_80094DE0_A3D90(u8 arg0)
 		alienInstances[arg0].unk1E--;
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/9BFF0/func_80094DE0_A3D90.s")
-#endif
 
 // AI - Standard update wrapper
 void func_800950A8_A4058(u8 arg0)

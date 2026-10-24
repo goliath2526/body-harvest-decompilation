@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "common.h"
+#include "version_shift.h"
 
 const char D_80141F30_150EE0[] = "Max Speed";
 const char D_80141F3C_150EEC[] = "Min Speed";
@@ -90,22 +91,13 @@ const char D_801422EC_1512A4[] = "%@KEYS MENU";
 const char D_801422F8_1512B0[] = "%C";
 const char D_801422FC_1512B4[] = "%@%c";
 const char D_80142304_1512B8[] = "%C";
-const u32 jtbl_80142308_1512B8[] = {0x800953B0, 0x800953B8, 0x800953C0, 0x800953C8, 0x800953D0, 0x800953C0, 0x800953F8, 0x80095408};
-const f64 D_80142328_1512D8[] = {1000.0};
-const u32 jtbl_80142330_1512E0[] = {0x80095494, 0x80095494, 0x80095494, 0x80095494, 0x800954AC, 0x800954C4, 0x80095508, 0x00000000};
-const f64 D_80142350_151300[] = {180.0};
-const f64 D_80142358_151308[] = {32767.0};
-const u32 jtbl_80142360_151310[] = {0x80095798, 0x800957A4, 0x800957B0, 0x800957BC, 0x800957C8, 0x800957B0, 0x800957F4, 0x80095800};
-const f64 D_80142380_151330[] = {1000.0};
-const u32 jtbl_80142388_151338[] = {0x800958F0, 0x800958F8, 0x80095900, 0x80095908, 0x80095910, 0x80095900, 0x80095934, 0x00000000};
-const f64 D_801423A8_151358[] = {1000.0};
 
 u32 D_8013CB70_14BB20[] = {
 	0x00000000, 0x00000000, 0x01000001, 0x00000030,
 	0x00000000, 0x00000000, 0x01000003,
 };
-Unk8014DD50 *D_8013CB8C_14BB3C = (Unk8014DD50 *)0x8013CB4C;
-u32 D_8013CB90_14BB40 = 0x8013CB6C;
+Unk8014DD50 *D_8013CB8C_14BB3C = (Unk8014DD50 *)OVERLAY_PTR(0x8013CB4C);
+u32 D_8013CB90_14BB40 = OVERLAY_PTR(0x8013CB6C);
 u32 D_8013CB94_14BB44 = 0;
 u32 D_8013CB98_14BB48 = 0;
 u32 D_8013CB9C_14BB4C = 0;
@@ -118,321 +110,276 @@ s16 D_8013CBB4_14BB64 = 0;
 u32 D_8013CBB8_14BB68 = 0;
 u8 D_8013CBBC_14BB6C = 0;
 DebugPropEntry D_8013CBC0_14BB70[] = {
-	{(s32)0x80141F30, (s32)0x80257A00, (s32)0x80257A40, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80141F3C, (s32)0x80257A00, (s32)0x80257A42, {0xFF, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80141F48, (s32)0x80257A00, (s32)0x80257A3E, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80141F58, (s32)0x80257A00, (s32)0x80257A48, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80141F64, (s32)0x80257A00, (s32)0x80257A5A, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80141F74, (s32)0x80257A00, (s32)0x80257A66, {0xFF, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80141F80, (s32)0x80257A00, (s32)0x80257A52, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80141F8C, (s32)0x80257A00, (s32)0x80257A46, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80141F98, (s32)0x80257A00, (s32)0x80257A47, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80141FA4, (s32)0x80257A00, (s32)0x80257A3C, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80141FB0, (s32)0x80257A00, (s32)0x80257A50, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80141FC0, (s32)0x80257A00, (s32)0x80257A1C, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x63, 0x00, 0x04, 0x00, 0x00}, 0x00000003},
-	{(s32)0x80141FCC, (s32)0x80257A00, (s32)0x80257A28, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3E, 0x00, 0x04, 0x00, 0x00}, 0x00000003},
-	{(s32)0x80141FD8, (s32)0x80257A00, (s32)0x80257A20, {0xFF, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80141FE4, (s32)0x80257A00, (s32)0x80257A22, {0xFF, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80141FF0, (s32)0x80257A00, (s32)0x80257A24, {0xFF, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80141FFC, (s32)0x80257A00, (s32)0x80257A32, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80142004, (s32)0x80257A00, (s32)0x80257A3A, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x8014200C, (s32)0x80257A00, (s32)0x80257A57, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80142014, (s32)0x80257A00, (s32)0x80257A56, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80142020, (s32)0x80257A00, (s32)0x80257A0E, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80142030, (s32)0x80257A00, (s32)0x80257A10, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x8014203C, (s32)0x80257A00, (s32)0x80257A12, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80142048, (s32)0x80257A00, (s32)0x80257A5C, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80142054, (s32)0x80257A00, (s32)0x80257A5D, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80142060, (s32)0x80257A00, (s32)0x80257A44, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80142068, (s32)0x80257A00, (s32)0x80257A45, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80142070, (s32)0x80257A00, (s32)0x80257A14, {0xFF, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80142078, (s32)0x80257A00, (s32)0x80257A65, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80142084, (s32)0x80257A00, (s32)0x80257A6C, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0xE8, 0x00, 0x03, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80142090, (s32)0x80257A00, (s32)0x80257A6D, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000000},
-	{(s32)0x8014209C, (s32)0x80257A00, (s32)0x80257A16, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x03, 0x00, 0x00}, 0x00000000},
-	{(s32)0x801420AC, (s32)0x80047743, 0x00000000, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000000},
-	{(s32)0x801420B0, (s32)0x80047744, 0x00000000, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000000},
-	{(s32)0x801420B8, (s32)0x80047745, 0x00000000, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000000},
-	{(s32)0x801420C0, (s32)0x800313F4, 0x00000000, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000000},
-	{(s32)0x801420C8, (s32)0x800313F8, 0x00000000, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0xE8, 0x00, 0x04, 0x00, 0x00}, 0x00000002},
-	{(s32)0x801420D4, (s32)0x800313FC, 0x00000000, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0xE8, 0x00, 0x04, 0x00, 0x00}, 0x00000002},
-	{(s32)0x801420E0, (s32)0x8013D94C, 0x00000000, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000000},
-	{(s32)0x801420EC, (s32)0x8013D950, 0x00000000, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000000},
-	{(s32)0x801420F8, (s32)0x8013D954, 0x00000000, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80142104, (s32)0x8013D940, 0x00000000, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80142114, (s32)0x8013D944, 0x00000000, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80142124, (s32)0x8013D948, 0x00000000, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80142134, (s32)0x8013D948, 0x00000000, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x04, 0x00, 0x00}, 0x00000000},
-	{(s32)0x80142140, (s32)0x80047710, 0x00000000, {0xFF, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x8014214C, (s32)0x80047712, 0x00000000, {0xFF, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80142158, (s32)0x80047714, 0x00000000, {0xFF, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80142164, (s32)0x80047716, 0x00000000, {0xFF, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80142170, (s32)0x80047718, 0x00000000, {0xFF, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x8014217C, (s32)0x8004771A, 0x00000000, {0xFF, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80142188, (s32)0x8004771C, 0x00000000, {0xFF, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{(s32)0x80142194, (s32)0x8004771E, 0x00000000, {0xFF, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0x00, 0x03, 0x00, 0x00}, 0x00000002},
-	{0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0},
+	{D_80141F30_150EE0, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A40), 0, 32767, 4, 0, 0x00000002},
+	{D_80141F3C_150EEC, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A42), -32768, 0, 4, 0, 0x00000002},
+	{D_80141F48_150EF8, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A3E), 0, 255, 3, 0, 0x00000000},
+	{D_80141F58_150F08, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A48), 0, 32767, 3, 0, 0x00000002},
+	{D_80141F64_150F14, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A5A), 0, 255, 4, 0, 0x00000000},
+	{D_80141F74_150F24, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A66), -32768, 32767, 3, 0, 0x00000002},
+	{D_80141F80_150F30, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A52), 0, 255, 3, 0, 0x00000000},
+	{D_80141F8C_150F3C, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A46), 0, 255, 4, 0, 0x00000000},
+	{D_80141F98_150F48, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A47), 0, 255, 4, 0, 0x00000000},
+	{D_80141FA4_150F54, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A3C), 0, 32767, 3, 0, 0x00000002},
+	{D_80141FB0_150F60, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A50), 0, 255, 3, 0, 0x00000000},
+	{D_80141FC0_150F70, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A1C), 0, 99, 4, 0, 0x00000003},
+	{D_80141FCC_150F7C, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A28), 0, 62, 4, 0, 0x00000003},
+	{D_80141FD8_150F88, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A20), -32768, 32767, 3, 0, 0x00000002},
+	{D_80141FE4_150F94, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A22), -32768, 32767, 3, 0, 0x00000002},
+	{D_80141FF0_150FA0, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A24), -32768, 32767, 3, 0, 0x00000002},
+	{D_80141FFC_150FAC, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A32), 0, 32767, 3, 0, 0x00000002},
+	{D_80142004_150FB4, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A3A), 0, 32767, 3, 0, 0x00000002},
+	{D_8014200C_150FBC, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A57), 0, 255, 3, 0, 0x00000000},
+	{D_80142014_150FC4, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A56), 0, 255, 3, 0, 0x00000000},
+	{D_80142020_150FD0, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A0E), 0, 32767, 3, 0, 0x00000002},
+	{D_80142030_150FE0, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A10), 0, 32767, 3, 0, 0x00000002},
+	{D_8014203C_150FEC, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A12), 0, 32767, 3, 0, 0x00000002},
+	{D_80142048_150FF8, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A5C), 0, 255, 3, 0, 0x00000000},
+	{D_80142054_151004, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A5D), 0, 255, 3, 0, 0x00000000},
+	{D_80142060_151010, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A44), 0, 255, 3, 0, 0x00000000},
+	{D_80142068_151018, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A45), 0, 255, 3, 0, 0x00000000},
+	{D_80142070_151020, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A14), -32768, 32767, 3, 0, 0x00000002},
+	{D_80142078_151028, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A65), 0, 255, 3, 0, 0x00000000},
+	{D_80142084_151034, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A6C), 0, 1000, 3, 0, 0x00000000},
+	{D_80142090_151040, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A6D), 0, 255, 3, 0, 0x00000000},
+	{D_8014209C_15104C, (s32)OVERLAY_PTR(0x80257A00), (s32)OVERLAY_PTR(0x80257A16), 0, 3, 3, 0, 0x00000000},
+	{D_801420AC_15105C, (s32)OVERLAY_PTR(0x80047743), 0x00000000, 0, 255, 4, 0, 0x00000000},
+	{D_801420B0_151060, (s32)OVERLAY_PTR(0x80047744), 0x00000000, 0, 255, 4, 0, 0x00000000},
+	{D_801420B8_151068, (s32)OVERLAY_PTR(0x80047745), 0x00000000, 0, 255, 4, 0, 0x00000000},
+	{D_801420C0_151070, (s32)OVERLAY_PTR(0x800313F4), 0x00000000, 0, 255, 4, 0, 0x00000000},
+	{D_801420C8_151078, (s32)OVERLAY_PTR(0x800313F8), 0x00000000, 0, 1000, 4, 0, 0x00000002},
+	{D_801420D4_151084, (s32)OVERLAY_PTR(0x800313FC), 0x00000000, 0, 1000, 4, 0, 0x00000002},
+	{D_801420E0_151090, (s32)OVERLAY_PTR(0x8013D94C), 0x00000000, 0, 255, 4, 0, 0x00000000},
+	{D_801420EC_15109C, (s32)OVERLAY_PTR(0x8013D950), 0x00000000, 0, 255, 4, 0, 0x00000000},
+	{D_801420F8_1510A8, (s32)OVERLAY_PTR(0x8013D954), 0x00000000, 0, 255, 4, 0, 0x00000000},
+	{D_80142104_1510B4, (s32)OVERLAY_PTR(0x8013D940), 0x00000000, 0, 255, 4, 0, 0x00000000},
+	{D_80142114_1510C4, (s32)OVERLAY_PTR(0x8013D944), 0x00000000, 0, 255, 4, 0, 0x00000000},
+	{D_80142124_1510D4, (s32)OVERLAY_PTR(0x8013D948), 0x00000000, 0, 255, 4, 0, 0x00000000},
+	{D_80142134_1510E4, (s32)OVERLAY_PTR(0x8013D948), 0x00000000, 0, 255, 4, 0, 0x00000000},
+	{D_80142140_1510F0, (s32)OVERLAY_PTR(0x80047710), 0x00000000, -32768, 32767, 3, 0, 0x00000002},
+	{D_8014214C_1510FC, (s32)OVERLAY_PTR(0x80047712), 0x00000000, -32768, 32767, 3, 0, 0x00000002},
+	{D_80142158_151108, (s32)OVERLAY_PTR(0x80047714), 0x00000000, -32768, 32767, 3, 0, 0x00000002},
+	{D_80142164_151114, (s32)OVERLAY_PTR(0x80047716), 0x00000000, -32768, 32767, 3, 0, 0x00000002},
+	{D_80142170_151120, (s32)OVERLAY_PTR(0x80047718), 0x00000000, -32768, 32767, 3, 0, 0x00000002},
+	{D_8014217C_15112C, (s32)OVERLAY_PTR(0x8004771A), 0x00000000, -32768, 32767, 3, 0, 0x00000002},
+	{D_80142188_151138, (s32)OVERLAY_PTR(0x8004771C), 0x00000000, -32768, 32767, 3, 0, 0x00000002},
+	{D_80142194_151144, (s32)OVERLAY_PTR(0x8004771E), 0x00000000, -32768, 32767, 3, 0, 0x00000002},
+	{0, 0, 0, 0, 0, 0, 0, 0},
 };
 
 // https://decomp.me/scratch/tIoTN
-// CURRENT(8220)
-#ifdef NON_MATCHING
 // Debug - display property
 void func_80095100_A40B0(s16 arg0, s16 arg1)
 {
-  s32 s0;
-  s32 sp38;
-  DebugPropEntry *v0;
-  u8 *v1;
-  s0 = 0;
-  if (arg0 < 0x20)
-  {
-	v0 = &D_8013CBC0[arg0];
-	v1 = (u8 *)&vehicleTypes[D_80052B34->unk1A] + ((v0->unk8 - v0->unk4) & 0xFFFFFFFFu);
-  }
-  else if (arg0 < 0x35)
-  {
-	v0 = &D_8013CBC0[arg0];
-	v1 = (u8 *) v0->unk4;
-  }
-  else if (arg0 < 0x40)
-  {
-	v0 = &D_8013CBC0[arg0];
-	v1 = (u8 *)&D_801601F0[alienTypes[D_8013CBA4].unk50] + v0->unk8 - v0->unk4;
-  }
-  else if (arg0 < 0x51)
-  {
-	v0 = &D_8013CBC0[arg0];
-	v1 = (u8 *)&alienTypes[D_8013CBA4] + (v0->unk8 - v0->unk4);
-  }
-  else if (arg0 < 0x60)
-  {
-	v0 = &D_8013CBC0[arg0];
-	v1 = (u8 *) v0->unk4;
-  }
-  else if (arg0 < 0x64)
-  {
-	v0 = &D_8013CBC0[arg0];
-	v1 = (u8 *)&D_8003E290_3EE90[D_8013CBBC] + (v0->unk8 - v0->unk4);
-  }
-  else
-  {
-	v0 = &D_8013CBC0[arg0];
-	v1 = (u8 *)&D_80140768_14F718[vehicleTypes[D_80052B34->unk1A].unk55] + v0->unk8 - v0->unk4;
-  }
-  drawText(D_801421A0, 3, arg1, v0->unk0, 0x1C, arg1);
-  switch (v0->type)
-  {
-	case 0:
-	  s0 = *(u8 *)v1;
-	  break;
-	case 1:
-	  s0 = *(s8 *)v1;
-	  break;
-	case 2:
-	case 5:
-	  s0 = *(s16 *)v1;
-	  break;
-	case 3:
-	  s0 = *(s32 *)v1;
-	  break;
-	case 4:
-	  s0 = (s32)(f32)((f64)(f32)(*(f32 *)v1) * D_80142328);
-	  break;
-	case 6:
-	  sp38 = *(s8 *)v1;
-	  s0 = *(s8 *)(v1 + 1);
-	  break;
-	case 7:
-	  sp38 = *(s16 *)v1;
-	  s0 = *(s16 *)(v1 + 4);
-	  break;
-	default:
-	  s0 = *(s32 *)v1;
-	  break;
-  }
-
-  if (((D_8014ECF0 == 0) || (D_8014ECF0 == 1)) != 0)
-  {
-	if ((D_8013CBB4 == 0xB) || (D_8013CBB4 == 0xC))
-	{
-	  drawText(D_801421A8, D_80034574_35174[s0 * 2]);
-	  return;
-	}
-  }
-  if (v0->type >= 7)
-  {
-	return;
-  }
-  switch (v0->type)
-  {
-	case 0:
-	case 1:
-	case 2:
-	case 3:
-	  drawText(D_801421AC, s0);
-	  return;
-	case 4:
-	  drawText(D_801421B0, s0);
-	  return;
-	case 5:
-	{
-	  f32 f18 = (f32) s0;
-	  drawText(D_801421B4, (((f64) f18) * D_80142350) / D_80142358);
-	  return;
-	}
-	case 6:
-	  drawText(D_801421B8, sp38, s0);
-	  return;
-  }
-}
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/A40B0/func_80095100_A40B0.s")
-#endif
-
-// Debug - menu navigation?
-// CURRENT(9198)
-#ifdef NON_MATCHING
-void func_80095530_A44E0(s16 arg0) {
-	typedef struct {
-		s32 unk0;
-		s32 unk4;
-		s32 unk8;
-		s32 unkC;
-		s32 unk10;
-		s16 unk14;
-		u16 pad16;
-		u32 type;
-	} DebugPropEntryNav;
-
-	DebugPropEntry *entry;
-	DebugPropEntryNav *entryNav;
-	u8 *propPtr;
 	s32 value;
 	s32 value2;
-	u32 type;
-	s16 shift;
-	s16 propIndex;
-	s32 alienIndex;
+	DebugPropEntry *entry;
+	f32 floatValue;
+	DebugPropertyValue *propPtr;
 
-	propIndex = arg0;
-	if (propIndex < 0x20) {
-		entry = &D_8013CBC0_14BB70[propIndex];
-		propPtr = (u8 *)&vehicleTypes[D_80052B20->unk1A] + (entry->unk8 - entry->unk4);
-	} else if (arg0 < 0x35) {
-		entry = &D_8013CBC0_14BB70[arg0];
-		propPtr = (u8 *) entry->unk4;
-	} else if (arg0 < 0x40) {
-		entry = &D_8013CBC0_14BB70[arg0];
-		alienIndex = alienTypes[D_8013CBA4_14BB54].unk50;
-		propPtr = (u8 *)&D_801601F0[alienIndex] + (entry->unk8 - entry->unk4);
-	} else if (arg0 < 0x51) {
-		entry = &D_8013CBC0_14BB70[arg0];
-		propPtr = (u8 *)&alienTypes[D_8013CBA4_14BB54] + (entry->unk8 - entry->unk4);
-	} else if (arg0 < 0x60) {
-		entry = &D_8013CBC0_14BB70[arg0];
-		propPtr = (u8 *) entry->unk4;
-	} else if (arg0 < 0x64) {
-		entry = &D_8013CBC0_14BB70[arg0];
-		propPtr = (u8 *)&D_8003E290_3EE90[D_8013CBBC_14BB6C] + (entry->unk8 - entry->unk4);
-	} else {
-		entry = &D_8013CBC0_14BB70[arg0];
-		propPtr = (u8 *)&D_80140768_14F718[vehicleTypes[D_80052B34->unk1A].unk55] + (entry->unk8 - entry->unk4);
+	entry = &D_8013CBC0_14BB70[arg0];
+	if (arg0 < 0x20)
+	{
+	propPtr = (DebugPropertyValue *)&((u8 *)&vehicleTypes[D_80052B34->unk1A])[(u32)(entry->unk8 - entry->unk4)];
 	}
-
-	entryNav = (DebugPropEntryNav *) entry;
-	type = entryNav->type;
-	value2 = arg0;
-
-	switch (type) {
+	else if (arg0 < 0x35)
+	{
+	propPtr = (DebugPropertyValue *)entry->unk4;
+	}
+	else if (arg0 < 0x40)
+	{
+	propPtr = (DebugPropertyValue *)&((u8 *)&D_801601F0[alienTypes[D_8013CBA4_14BB54].unk50])[entry->unk8 - entry->unk4];
+	}
+	else if (arg0 < 0x51)
+	{
+	propPtr = (DebugPropertyValue *)&((u8 *)&alienTypes[D_8013CBA4_14BB54])[(u32)(entry->unk8 - entry->unk4)];
+	}
+	else if (arg0 < 0x60)
+	{
+	propPtr = (DebugPropertyValue *)entry->unk4;
+	}
+	else if (arg0 < 0x64)
+	{
+	propPtr = (DebugPropertyValue *)&((u8 *)&D_8003E290_3EE90[D_8013CBBC_14BB6C])[(u32)(entry->unk8 - entry->unk4)];
+	}
+	else
+	{
+	propPtr = (DebugPropertyValue *)&((u8 *)&D_80140768_14F718[vehicleTypes[D_80052B34->unk1A].unk55])[entry->unk8 - entry->unk4];
+	}
+	drawText(D_801421A0_151150, 3, arg1, entry->unk0, 0x1C, arg1);
+	switch (entry->type)
+	{
 	case 0:
-		value = *(u8 *) propPtr;
+		value = propPtr->byte;
 		break;
 	case 1:
-		value = *(s8 *) propPtr;
+		value = propPtr->signedByte;
 		break;
 	case 2:
 	case 5:
-		value = *(s16 *) propPtr;
+		value = propPtr->halfword;
 		break;
 	case 3:
-		value = *(s32 *) propPtr;
+		value = propPtr->word;
 		break;
 	case 4:
-		value = (s32)(f32)((f64)(f32)*(f32 *)propPtr * D_80142380_151330);
+		floatValue = propPtr->real;
+		floatValue = (f64)floatValue * 1000.0;
+		value = floatValue;
 		break;
 	case 6:
-		value2 = *(s8 *) propPtr;
-		value = *(s8 *) (propPtr + 1);
+		value2 = propPtr->signedByte;
+		value = propPtr->bytePair[1];
 		break;
 	case 7:
-		value2 = *(s16 *) propPtr;
-		value = *(s16 *) (propPtr + 4);
+		value2 = propPtr->halfword;
+		value = propPtr->halfwordPair[2];
 		break;
 	default:
-		value = *(s32 *) propPtr;
+		value = propPtr->word;
 		break;
 	}
 
-	if (currentControllerStates[0].button & 0x200) {
+	if (D_8014ECF0 == 0 || D_8014ECF0 == 1)
+	{
+	if ((D_8013CBB4_14BB64 == 0xB) || (D_8013CBB4_14BB64 == 0xC))
+	{
+		drawText(D_801421A8_151158, D_800344B0_350B0[value + 24].name);
+		return;
+	}
+	}
+	switch (entry->type)
+	{
+	case 0:
+	case 1:
+	case 2:
+	case 3:
+		drawText(D_801421AC_15115C, value);
+		return;
+	case 4:
+		drawText(D_801421B0_151160, value);
+		return;
+	case 5:
+	{
+		floatValue = value;
+		drawText(D_801421B4_151164, ((f64)floatValue * 180.0) / 32767.0);
+		return;
+	}
+	case 6:
+		drawText(D_801421B8_151168, value2, value);
+		return;
+	}
+}
+
+// Debug - menu navigation?
+void func_80095530_A44E0(s16 arg0) {
+	DebugPropEntry *entry;
+	s32 value2;
+	DebugPropertyValue *propPtr;
+	s32 value;
+	f32 floatValue;
+
+	entry = &D_8013CBC0_14BB70[arg0];
+	if (arg0 < 0x20) {
+		propPtr = (DebugPropertyValue *)&((u8 *)&vehicleTypes[D_80052B20->unk1A])[entry->unk8 - entry->unk4];
+	} else if (arg0 < 0x35) {
+		propPtr = (DebugPropertyValue *) entry->unk4;
+	} else if (arg0 < 0x40) {
+		propPtr = (DebugPropertyValue *)&((u8 *)&D_801601F0[alienTypes[D_8013CBA4_14BB54].unk50])[entry->unk8 - entry->unk4];
+	} else if (arg0 < 0x51) {
+		propPtr = (DebugPropertyValue *)&((u8 *)&alienTypes[D_8013CBA4_14BB54])[(u32)(entry->unk8 - entry->unk4)];
+	} else if (arg0 < 0x60) {
+		propPtr = (DebugPropertyValue *) entry->unk4;
+	} else if (arg0 < 0x64) {
+		propPtr = (DebugPropertyValue *)&((u8 *)&D_8003E290_3EE90[D_8013CBBC_14BB6C])[(u32)(entry->unk8 - entry->unk4)];
+	} else {
+		propPtr = (DebugPropertyValue *)&((u8 *)&D_80140768_14F718[vehicleTypes[D_80052B34->unk1A].unk55])[entry->unk8 - entry->unk4];
+	}
+
+	switch (entry->type) {
+	case 0:
+		value = propPtr->byte;
+		break;
+	case 1:
+		value = propPtr->signedByte;
+		break;
+	case 2:
+	case 5:
+		value = propPtr->halfword;
+		break;
+	case 3:
+		value = propPtr->word;
+		break;
+	case 4:
+		floatValue = propPtr->real;
+		floatValue = (f64)floatValue * 1000.0;
+		value = floatValue;
+		break;
+	case 6:
+		value2 = propPtr->signedByte;
+		value = propPtr->bytePair[1];
+		break;
+	case 7:
+		value2 = propPtr->halfword;
+		value = propPtr->halfwordPair[2];
+		break;
+	default:
+		value = propPtr->word;
+		break;
+	}
+
+	if (currentControllerStates[1].button & 0x200) {
 		value--;
 	}
-	if (currentControllerStates[0].button & 0x100) {
+	if (currentControllerStates[1].button & 0x100) {
 		value++;
 	}
 
-	shift = entryNav->unk14;
-	if (type == 6) {
-		value2 += currentControllerStates[0].stick_x >> shift;
-		value -= currentControllerStates[0].stick_y >> shift;
-		if (value2 < entryNav->unkC) {
-			value2 = entryNav->unkC;
+	if (entry->type == 6) {
+		value -= currentControllerStates[1].stick_y >> entry->shift;
+		value2 += currentControllerStates[1].stick_x >> entry->shift;
+		if (value2 < entry->minimum) {
+			value2 = entry->minimum;
 		}
-		if (value2 > entryNav->unk10) {
-			value2 = entryNav->unk10;
+		if (value2 > entry->maximum) {
+			value2 = entry->maximum;
 		}
 	} else {
-		value += (currentControllerStates[0].stick_y >> shift) + (currentControllerStates[0].stick_x >> (shift + 2));
+		value += (currentControllerStates[1].stick_y >> entry->shift);
+		value += currentControllerStates[1].stick_x >> (entry->shift + 2);
 	}
 
-	if (value < entryNav->unkC) {
-		value = entryNav->unkC;
+	if (value < entry->minimum) {
+		value = entry->minimum;
 	}
-	if (value > entryNav->unk10) {
-		value = entryNav->unk10;
+	if (value > entry->maximum) {
+		value = entry->maximum;
 	}
 
-	if (type < 7) {
-		switch (type) {
+	switch (entry->type) {
 		case 0:
+			propPtr->signedByte = value;
+			break;
 		case 1:
-			*(s8 *) propPtr = value;
+			propPtr->signedByte = value;
 			break;
 		case 2:
 		case 5:
-			*(s16 *) propPtr = value;
+			propPtr->halfword = value;
 			break;
 		case 3:
-			*(s32 *) propPtr = value;
+			propPtr->word = value;
 			break;
 		case 4:
-			*(f32 *) propPtr = (f32) ((f64) value / D_801423A8_151358);
+			propPtr->real = (f32) ((f64)(f32) value / 1000.0);
 			break;
 		case 6:
-			*(s8 *) propPtr = value2;
-			*(s8 *) (propPtr + 1) = value;
+			propPtr->signedByte = value2;
+			propPtr->bytePair[1] = value;
 			break;
 		default:
-			*(s32 *) propPtr = value;
-			break;
+			propPtr->word = value;
 		}
-	} else {
-		*(s32 *) propPtr = value;
-	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/outside/A40B0/func_80095530_A44E0.s")
-#endif
 
 // https://decomp.me/scratch/hG8iA
 // Debug - display menu items

@@ -206,78 +206,63 @@ void func_80070514_409C4(s16 arg0)
 	}
 }
 
-// CURRENT(5015)
-#ifdef NON_MATCHING
-MissionData* func_800706E8_40B98(s32 arg0) {
+// Allocates a transient frontend mission entry from its template.
+MissionData* func_800706E8_40B98(s16 arg0) {
 	s32 index;
+	MissionData* entry;
+	MissionData* newSource;
+	MissionData* source;
 
 	index = 0x29;
 	if (D_800D7490 != 0) {
-		while (index != 0) {
-			if (D_800D6DC0[--index].unk16 == 0) {
-				break;
-			}
-		}
+		do {} while (index-- && D_800D6DC0[index].unk16);
 	}
-
+	newSource = &D_800909B0[arg0];
 	if (index == -1) {
 		osSyncPrintf(D_800AD7CC_7DC7C);
 		return NULL;
 	}
-
-	{
-		MissionData* entry = &D_800D6DC0[index];
-		MissionData* source = &D_800909B0[(s16)arg0];
-		u8 temp_v0;
-
-		entry->unk0 = source->unk0 * 4;
-		entry->unk2 = source->unk2 * 4;
-		entry->unk4 = source->unk4 * 4;
-		entry->unk6 = source->unk6 * 4;
-		entry->unk8 = source->unk8;
-		entry->unkA = source->unkA * 4;
-		entry->unkC = source->unkC * 4;
-		entry->unkE = source->unkE * 4;
-		entry->unk12 = 0xFFFF;
-		entry->unk14 = 0;
-		entry->unk10 = source->unk10 * 4;
-		entry->unk16 = source->unk16;
-
-		if ((temp_v0 = source->unk1C) == 3) {
-			source->unk1C = 0;
-			entry->unk1C = 0;
-		} else {
-			entry->unk1C = temp_v0;
-		}
-
-		entry->unk26 = (s16)arg0;
-		entry->unk28 = source->unk28;
-
-		switch (D_800313D0_31FD0) {
-		case 0:
-		default:
-			entry->unk1E = source->unk1E;
-			break;
-		case 1:
-			entry->unk1E = source->unk1A;
-			break;
-		case 2:
-			entry->unk1E = source->unk18;
-			break;
-		}
-
-		entry->unk20 = source->unk20;
-		if ((s16)arg0 == D_800D74A4) {
-			func_800704DC_4098C();
-			entry->unk1C = 1;
-		}
-
-		return entry;
+	entry = &D_800D6DC0[index];
+	source = newSource;
+	entry->unk0 = source->unk0 * 4;
+	entry->unk2 = source->unk2 * 4;
+	entry->unk4 = source->unk4 * 4;
+	entry->unk6 = source->unk6 * 4;
+	entry->unk8 = source->unk8;
+	entry->unkA = source->unkA * 4;
+	entry->unkC = source->unkC * 4;
+	entry->unkE = source->unkE * 4;
+	entry->unk10 = source->unk10 * 4;
+	entry->unk12 = 0xFFFF;
+	entry->unk14 = 0;
+	entry->unk16 = source->unk16;
+	if (source->unk1C == 3) {
+		source->unk1C = 0;
+		entry->unk1C = 0;
+	} else {
+		entry->unk1C = source->unk1C;
 	}
+	entry->unk26 = arg0;
+	entry->unk28 = source->unk28;
+	switch (D_800313D0_31FD0) {
+	case 0:
+	default:
+		entry->unk1E = source->unk1E;
+		break;
+	case 2:
+		entry->unk1E = source->unk18;
+		break;
+	case 1:
+		entry->unk1E = source->unk1A;
+		break;
+	}
+	entry->unk20 = source->unk20;
+	if (arg0 == D_800D74A4) {
+		func_800704DC_4098C();
+		entry->unk1C = 1;
+	}
+	return entry;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_800706E8_40B98.s")
-#endif
 
 /**
  * @brief Finds a mission entry by id, clamps `unk12` to 0x4000, and sets `unk14` to -0x400.
@@ -832,12 +817,7 @@ void func_80071900_41DB0(s32 arg0, s32 arg1, f32 arg2, f32 arg3) {
 
 		gDPSetTextureLUT(D_8005BB2C++, G_TT_RGBA16);
 		gDPSetTexturePersp(D_8005BB2C++, G_TP_NONE);
-		gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, D_80260500);
-		gDPTileSync(D_8005BB2C++);
-		gDPSetTile(D_8005BB2C++, G_IM_FMT_RGBA, G_IM_SIZ_4b, 0, 0x0100, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
-		gDPLoadSync(D_8005BB2C++);
-		gDPLoadTLUTCmd(D_8005BB2C++, G_TX_LOADTILE, 255);
-		gDPPipeSync(D_8005BB2C++);
+		gDPLoadTLUT_pal256(D_8005BB2C++, D_80260500);
 
 		if (weapon != 0) {
 			gDPSetPrimColor(D_8005BB2C++, 0, 1, 0xD2, 0xAA, 0x00, 0xFF);
@@ -849,13 +829,7 @@ void func_80071900_41DB0(s32 arg0, s32 arg1, f32 arg2, f32 arg3) {
 		gDPSetRenderMode(D_8005BB2C++, G_RM_OPA_SURF, G_RM_OPA_SURF2);
 		gDPSetCombineMode(D_8005BB2C++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
 
-		gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_CI, G_IM_SIZ_16b, 1, K0_TO_PHYS(D_8025CCC0 + (texIndex * 0x240)));
-		gDPSetTile(D_8005BB2C++, G_IM_FMT_CI, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
-		gDPLoadSync(D_8005BB2C++);
-		gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 287, 683);
-		gDPPipeSync(D_8005BB2C++);
-		gDPSetTile(D_8005BB2C++, G_IM_FMT_CI, G_IM_SIZ_8b, 3, 0, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
-		gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, (23 << 2), (23 << 2));
+		gDPLoadTextureBlock(D_8005BB2C++, K0_TO_PHYS(D_8025CCC0 + (texIndex * 0x240)), G_IM_FMT_CI, G_IM_SIZ_8b, 24, 24, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 		gDPPipeSync(D_8005BB2C++);
 
 		gSPTextureRectangle(D_8005BB2C++,
@@ -896,15 +870,10 @@ void func_80071E80_42330(s16 arg0, s16 arg1, f32 arg2, f32 arg3) {
 
 	gDPSetTextureLUT(D_8005BB2C++, G_TT_RGBA16);
 	gDPSetTexturePersp(D_8005BB2C++, G_TP_NONE);
-	gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, D_80260500);
-	gDPTileSync(D_8005BB2C++);
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_RGBA, G_IM_SIZ_4b, 0, 0x0100, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPLoadSync(D_8005BB2C++);
-	gDPLoadTLUTCmd(D_8005BB2C++, G_TX_LOADTILE, 255);
-	gDPPipeSync(D_8005BB2C++);
+	gDPLoadTLUT_pal256(D_8005BB2C++, D_80260500);
 
 	{
-		f32 scale;
+		s32 unused8;
 
 		scale = 2.0f;
 		arg2 = arg2 * scale;
@@ -920,13 +889,7 @@ void func_80071E80_42330(s16 arg0, s16 arg1, f32 arg2, f32 arg3) {
 	gDPSetAlphaCompare(D_8005BB2C++, G_AC_NONE);
 	gDPSetRenderMode(D_8005BB2C++, G_RM_OPA_SURF, G_RM_OPA_SURF2);
 	gDPSetCombineMode(D_8005BB2C++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
-	gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_CI, G_IM_SIZ_16b, 1, K0_TO_PHYS(D_8025CCC0 + (textureIndex * 0x240)));
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_CI, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPLoadSync(D_8005BB2C++);
-	gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 287, 683);
-	gDPPipeSync(D_8005BB2C++);
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_CI, G_IM_SIZ_8b, 3, 0, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, (23 << 2), (23 << 2));
+	gDPLoadTextureBlock(D_8005BB2C++, K0_TO_PHYS(D_8025CCC0 + (textureIndex * 0x240)), G_IM_FMT_CI, G_IM_SIZ_8b, 24, 24, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 
 	sizeX = (s32)(12.0f * arg2);
 	sizeY = (s32)(12.0f * arg3);
@@ -977,9 +940,7 @@ void func_800722A4_42754(void) {
 	gDPSetRenderMode(D_8005BB2C++, G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2);
 	gDPSetCombineLERP(D_8005BB2C++, PRIMITIVE, 0, SHADE, 0, PRIMITIVE, 0, SHADE, 0, PRIMITIVE, 0, SHADE, 0, PRIMITIVE, 0, SHADE, 0);
 	gDPPipeSync(D_8005BB2C++);
-	gSPNumLights(D_8005BB2C++, 1);
-	gSPLight(D_8005BB2C++, &D_800942A8_64758, 1);
-	gSPLight(D_8005BB2C++, &D_800942A0_64750, 2);
+	gSPSetLights1(D_8005BB2C++, D_800942A0_64750);
 	gSPClearGeometryMode(D_8005BB2C++, 0xFFFFFFFF);
 	gSPSetGeometryMode(D_8005BB2C++, G_ZBUFFER | G_SHADE | G_LIGHTING | G_SHADING_SMOOTH);
 }
@@ -997,7 +958,7 @@ void func_80072604_42AB4(s32 arg0, s32 arg1, s32 arg2, f32 arg3) {
 	s32 sp9C;
 	s32 xPos;
 	s32 scaleInt;
-	f32 scale;
+	s32 unused8;
 	s16 i;
 	s32 unused0;
 	s32 unused1;
@@ -1074,26 +1035,30 @@ void func_80072604_42AB4(s32 arg0, s32 arg1, s32 arg2, f32 arg3) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_80072604_42AB4.s")
 #endif
 
-// CURRENT(1396)
-#ifdef NON_MATCHING
-void func_800728F4_42DA4(s16 arg0, s16 arg1, s16 arg2, f32 arg3) {
+// Renders the twelve artifact slots around the rotating inventory display.
+void func_800728F4_42DA4(s32 arg0, s32 arg1, s32 arg2, f32 arg3) {
+	s32 unused3;
+	s32 unused4;
+	s32 unused5;
+	s32 unused6;
+	s32 unused7;
 	Unk80052B40 spA4;
 	Unk80052B40 sp9C;
 	Unk80052B40 sp94;
 	s32 unused0;
 	s32 unused1;
 	s32 unused2;
+	s32 unused8;
 	s32 temp;
 	s32 varS3;
 	s32 varS4;
 	s16 varS5;
-	u32 mask;
+	u32 mask = 0x1FFFFFFF;
 	Gfx* tempS6;
 
-	temp = (s32) ((f32) ((f64) arg3 * D_800AE518_7E9C8[0]) * 256.0f);
+	temp = (s32) ((0, 256.0f) * (f32) (arg3 * D_800AE518_7E9C8.value));
 	varS3 = 0;
 	varS4 = D_8004DC5E;
-	varS5 = 0;
 	spA4.unk0 = arg0;
 	spA4.unk2 = arg1;
 	spA4.unk4 = arg2;
@@ -1101,7 +1066,7 @@ void func_800728F4_42DA4(s16 arg0, s16 arg1, s16 arg2, f32 arg3) {
 	sp9C.unk2 = (s16) temp;
 	sp9C.unk4 = (s16) temp;
 
-	do {
+	for (varS5 = 0; varS5 < 12; varS5++) {
 		tempS6 = D_800942D0_64780;
 		if ((varS4 != 0) && (tempS6 != NULL)) {
 			gDPPipeSync(D_8005BB2C++);
@@ -1117,22 +1082,19 @@ void func_800728F4_42DA4(s16 arg0, s16 arg1, s16 arg2, f32 arg3) {
 		gSPMatrix(D_8005BB2C++, K0_TO_PHYS(D_8005BB38++), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 
 		sp94.unk0 = 0;
+		sp94.unk2 = (D_80094848_64CF8 & 0xFFFF) + varS3;
 		sp94.unk4 = 0x2000;
-		sp94.unk2 = D_80094848_64CF8 + varS3;
 		func_800039D0_45D0(&spA4, &sp94, &sp9C, D_8005BB38);
 
 		gSPMatrix(D_8005BB2C++, K0_TO_PHYS(D_8005BB38++), G_MTX_NOPUSH | G_MTX_MUL | G_MTX_MODELVIEW);
 		gSPDisplayList(D_8005BB2C++, (Gfx *)((u32)tempS6 & mask));
-		varS5++;
 		varS3 += 0x1555;
 		gDPPipeSync(D_8005BB2C++);
-	} while (varS5 < 0xC);
+	}
 
 	D_80094848_64CF8 = D_80094848_64CF8 + 0xB6;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_800728F4_42DA4.s")
-#endif
+
 
 // Checks if selected inventory item is 0xb (weapon crystals)
 #ifdef NON_MATCHING
@@ -1778,8 +1740,6 @@ void func_80075C84_46134(void) {
 	}
 }
 
-#ifdef NON_MATCHING
-// CURRENT(1235)
 void func_80075D58_46208(s32 arg0) {
 	u16 perspectiveNormal;
 
@@ -1802,10 +1762,7 @@ void func_80075D58_46208(s32 arg0) {
 	gDPSetRenderMode(D_8005BB2C++, G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2);
 	gSPClearGeometryMode(D_8005BB2C++, 0xFFFFFFFF);
 	gSPSetGeometryMode(D_8005BB2C++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
-	gMoveWd(D_8005BB2C++, G_MW_CLIP, G_MWO_CLIP_RNX, 4);
-	gMoveWd(D_8005BB2C++, G_MW_CLIP, G_MWO_CLIP_RNY, 4);
-	gMoveWd(D_8005BB2C++, G_MW_CLIP, G_MWO_CLIP_RPX, 0xFFFC);
-	gMoveWd(D_8005BB2C++, G_MW_CLIP, G_MWO_CLIP_RPY, 0xFFFC);
+	gSPClipRatio(D_8005BB2C++, FRUSTRATIO_4);
 	gDPPipeSync(D_8005BB2C++);
 	gDPSetColorDither(D_8005BB2C++, G_CD_MAGICSQ);
 	gDPSetTexturePersp(D_8005BB2C++, G_TP_PERSP);
@@ -1820,9 +1777,9 @@ void func_80075D58_46208(s32 arg0) {
 	D_80052B40.unk4 = 0;
 
 	if (arg0 != 0) {
-		D_80052B48.unk0 = (s16)((D_80094860_64D10 * -30) + 30);
+		D_80052B48.unk0 = (s16)((-D_80094860_64D10 * 30) + 30);
 	} else {
-		D_80052B48.unk0 = (s16)(D_80094860_64D10 * -30);
+		D_80052B48.unk0 = (s16)(-D_80094860_64D10 * 30);
 	}
 	D_80052B48.unk2 = 0;
 	D_80052B48.unk4 = 0;
@@ -1833,8 +1790,7 @@ void func_80075D58_46208(s32 arg0) {
 	guLookAtReflect(D_8005BB38, &D_800D78E0[D_80031B84_32784], 0.0f, 300.0f, 370.0f,
 								(float)D_80052B40.unk0, (float)D_80052B40.unk2, (float)D_80052B40.unk4,
 								0.0f, 1.0f, 0.0f);
-	gSPLookAtX(D_8005BB2C++, &D_800D78E0[D_80031B84_32784].l[0]);
-	gSPLookAtY(D_8005BB2C++, &D_800D78E0[D_80031B84_32784].l[1]);
+	gSPLookAt(D_8005BB2C++, &D_800D78E0[D_80031B84_32784]);
 	func_800039D0_45D0(&D_80052B40, &D_80052B48, &D_80052B50, D_8005BB38);
 	gSPMatrix(D_8005BB2C++, K0_TO_PHYS(D_8005BB38++), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 	gSPDisplayList(D_8005BB2C++, D_4050010);
@@ -1852,8 +1808,7 @@ void func_80075D58_46208(s32 arg0) {
 	guLookAtReflect((Mtx *)D_8005BB38, &D_800D7920[D_80031B84_32784], 0.0f, 300.0f, 370.0f,
 								(float)D_80052B40.unk0, (float)D_80052B40.unk2, (float)D_80052B40.unk4,
 								0.0f, 1.0f, 0.0f);
-	gSPLookAtX(D_8005BB2C++, &D_800D7920[D_80031B84_32784].l[0]);
-	gSPLookAtY(D_8005BB2C++, &D_800D7920[D_80031B84_32784].l[1]);
+	gSPLookAt(D_8005BB2C++, &D_800D7920[D_80031B84_32784]);
 	func_800039D0_45D0(&D_80052B40, &D_80052B48, &D_80052B50, D_8005BB38);
 	gSPMatrix(D_8005BB2C++, K0_TO_PHYS(D_8005BB38++), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 	gSPDisplayList(D_8005BB2C++, D_40519B0);
@@ -1862,12 +1817,9 @@ void func_80075D58_46208(s32 arg0) {
 	gDPPipeSync(D_8005BB2C++);
 
 	if (arg0 == 0) {
-		D_80094860_64D10++;
+		D_80094860_64D10_W = D_80094860_64D10 + 1;
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_80075D58_46208.s")
-#endif
 
 /**
  * @brief Runs several frontend update/render passes for four ticks.
@@ -2057,17 +2009,14 @@ s32 func_800768C4_46D74(void) {
 
 // Called once before showing the 'Select Slot' screen
 // doFileSelectLoop
-#ifdef NON_MATCHING
-// CURRENT(3217)
 s16 func_80076C98_47148(void) {
-	u8 saveFileName[7];
-	u8* saveNamePtr;
-	s8* saveValidPtr;
-	s32* saveMetaPtr;
+	s32 selectedFile;
 	u32 frameCounter;
 	s32 saveFile;
-	s16 result;
-	s16 fade;
+	s32 terminal;
+	u8 saveFileName[28];
+	s32 result;
+	s32 fade;
 	s32 hasCorruptSave;
 
 	D_800D74A6 = currentSaveFileIndex + 2;
@@ -2075,30 +2024,27 @@ s16 func_80076C98_47148(void) {
 	frameCounter = 0;
 	result = 1;
 	hasCorruptSave = 0;
+	if (result) {}
 	func_8007166C_41B1C();
 
-	((u8*)D_800909B0)[0x70] = 0;
-	((u8*)D_800909B0)[0x9A] = 0;
-	((u8*)D_800909B0)[0xC4] = 0;
+	D_800909B0[2].unk1C = 0;
+	D_800909B0[3].unk1C = 0;
+	D_800909B0[4].unk1C = 0;
 	D_800909B0[D_800D74A4].unk1C = 1;
 
-	saveFile = 2;
-	saveNamePtr = &D_800D6DB6;
-	saveMetaPtr = &D_800D6DA0;
-	saveValidPtr = &D_800D6D92;
-	do {
-		*saveValidPtr = func_80002A88_3688(saveFile);
-		*saveMetaPtr = func_80002B20_3720(saveFile);
-		getSaveFileName(saveFile, saveNamePtr);
-		saveValidPtr--;
-		if (saveNamePtr[1] != 'm') {
-			hasCorruptSave = 1;
-		}
-		saveMetaPtr--;
-		saveNamePtr -= 7;
-	} while (saveFile-- != 0);
+	if (D_80094900) { saveFile = 3; } else { saveFile = 3; }
+	if (saveFile--) {
+		do {
+			D_800D6D90[saveFile] = func_80002A88_3688(saveFile);
+			D_800D6D98[saveFile] = func_80002B20_3720(saveFile);
+			getSaveFileName(saveFile, &D_800D6DA8[saveFile * 7]);
+			if (D_800D6DA8[saveFile * 7 + 1] != 'm') {
+				hasCorruptSave = 1;
+			}
+		} while (saveFile--);
+	}
 
-	((u8*)D_800909B0)[0xCD] = 5;
+	D_800909B0[4].pad22[3] = 5;
 	while (result == 1) {
 		if (frameCounter < 0x3E8U) {
 			func_80070C64_41114(1, 6, (s16)frameCounter);
@@ -2133,25 +2079,27 @@ s16 func_80076C98_47148(void) {
 		}
 	}
 
-	saveFile = D_800D74A4 - 2;
-	if (saveFile < 3) {
-		currentSaveFileIndex = saveFile;
+	selectedFile = D_800D74A4 - 2;
+	if (selectedFile < 3) {
+		currentSaveFileIndex = selectedFile;
 	}
 
 	func_800153D8_15FD8(0xC8);
 	if (result == 0) {
 		func_800709F0_40EA0();
-		for (fade = 0xA0; fade != -8; fade -= 8) {
+		fade = 0xA0;
+		terminal = -8;
+		for (; terminal != fade; fade -= 8) {
 			func_80075D58_46208(0);
 			func_80075B64_46014(fade);
 			func_800731A8_43658();
 			func_8000B044_BC44();
 			func_8000505C_5C5C();
 		}
-		return result;
-	}
-
-	if ((D_800D74A4 - 1) < 4) {
+	} else {
+		if ((D_800D74A4 - 1) >= 4) {
+			return result;
+		}
 		if (currentSaveFileIndex < 3) {
 			guess_loadSavedGame(currentSaveFileIndex);
 			getSaveFileName(currentSaveFileIndex, saveFileName);
@@ -2168,52 +2116,57 @@ s16 func_80076C98_47148(void) {
 			func_8000AFDC_BBDC();
 		}
 	}
-
 	return result;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_80076C98_47148.s")
-#endif
 
+#ifdef VERSION_EU
+#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_80076FD8_47488.s")
+#else
 s32 func_80076FD8_47488(void) {
 	return 3;
 }
+#endif
 
 /**
  * @brief Copies tiled framebuffer data from a strided source to a contiguous destination.
- * NON_MATCHING: regalloc only - cfe temp from while(counter--) goes to t0 instead of a0.
  */
-#ifdef NON_MATCHING
-void func_80076FE0_47490(s32* arg0, s32* arg1) {
- s32 *src;
- s32 *dst;
- s32 j;
- s32 i;
- s32 k;
- s32 l;
- src = arg0;
- dst = arg1;
- i = 7;
- do {
-  j = 9;
-  do {
-   k = 31;
-   do {
-    l = 15;
-    do {
-     if (!arg0) {} 
-     *dst++ = *src++;
-    } while (l--);
-    src = &src[144];
-   } while (k--);
-   src = &src[-5104];
-  } while (j--);
-  src = &src[4960];
- } while (i--);
+// AI - Copies the tiled framebuffer from strided src (arg0) to contiguous dst (arg1): 16 dwords per tile across 8x10x32 tiles.
+void func_80076FE0_47490(s32 arg0, s32 arg1) {
+	s32 *src;
+	s32 *dst;
+	s32 outer;
+
+	src = (s32 *)arg0;
+	dst = (s32 *)arg1;
+	outer = 7;
+	do {
+		arg1 = 9;
+		do {
+			s32 inner;
+
+			inner = 0x1F;
+			do {
+				s32 tile;
+
+				tile = 0xF;
+				do {
+					arg0 = tile;
+					*dst++ = *src++;
+					tile -= 1;
+				} while (arg0 != 0);
+				arg0 = inner;
+				src += 0x90;
+				inner -= 1;
+			} while (arg0 != 0);
+			arg0 = arg1;
+			src -= 0x13F0;
+			arg1 -= 1;
+		} while (arg0 != 0);
+		arg0 = outer;
+		src += 0x1360;
+		outer -= 1;
+	} while (arg0 != 0);
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_80076FE0_47490.s")
-#endif
 
 // doPressStartLoop
 s32 func_8007704C_474FC(void) {
@@ -2282,7 +2235,7 @@ s32 func_8007704C_474FC(void) {
 			value += 0xA;
 		}
 
-		func_80076FE0_47490((s32*) D_8005BB48[D_80031B84_32784 ^ 1], D_800AED88);
+		func_80076FE0_47490(D_8005BB48[D_80031B84_32784 ^ 1], D_800AED88);
 	}
 
 	func_8000AFDC_BBDC();
@@ -2808,6 +2761,9 @@ s32 func_80077E78_48328(s32 arg0, s32 arg1) {
 	return 0;
 }
 
+#ifdef VERSION_EU
+#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_80077E88_48338.s")
+#else
 s32 func_80077E88_48338(void)
 {
   s32 selectedSlot;
@@ -2892,6 +2848,7 @@ s32 func_80077E88_48338(void)
   func_800709F0_40EA0();
   return state;
 }
+#endif
 
 #ifdef NON_MATCHING
 // CURRENT(3239)
@@ -3241,7 +3198,7 @@ void func_800789E4_48E94(void) {
   s32* frontendFlags;
 
   D_80052ACA = 3;
-  gameplayMode = GAMEPLAY_MODE_UNKD;
+  gameplayMode = GAMEPLAY_MODE_FRONTEND;
   osSetTime(D_80068084, D_80068088);
   func_80071738_41BE8();
   D_800D6D88 = 0x30;
@@ -3958,7 +3915,6 @@ void func_8007A038_4A4E8(void) {
 	s32 step;
 	s16 intensity;
 	s16 blend;
-	Light *lookAtLights[2];
 
 	*(DListPtrsCopy *)dlistPtrs = *(DListPtrsCopy *)D_800948C0_64D70;
 
@@ -3978,8 +3934,6 @@ void func_8007A038_4A4E8(void) {
 	timer = 0x1F3;
 	step = 0x1F4;
 
-	lookAtLights[0] = &lookAt.l[0];
-	lookAtLights[1] = &lookAt.l[1];
 
 	if (step != 0) {
 		for (;;) {
@@ -4013,8 +3967,7 @@ void func_8007A038_4A4E8(void) {
 		gSPPerspNormalize(D_8005BB2C++, 0xFFFF);
 
 		guLookAtReflect((Mtx *)D_8005BB38, &lookAt, 0.0f, 0.0f, 100.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f);
-		gSPLookAtX(D_8005BB2C++, lookAtLights[0]);
-		gSPLookAtY(D_8005BB2C++, lookAtLights[1]);
+		gSPLookAt(D_8005BB2C++, &lookAt);
 		gSPMatrix(D_8005BB2C++, K0_TO_PHYS(D_8005BB38++), G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
 		gSPMatrix(D_8005BB2C++, K0_TO_PHYS(&D_80031120_31D20), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 
@@ -4211,10 +4164,7 @@ void func_8007A774_4AC24(s32 arg0) {
 	gDPSetRenderMode(D_8005BB2C++, G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2);
 	gSPClearGeometryMode(D_8005BB2C++, G_ZBUFFER | G_TEXTURE_ENABLE | G_SHADE | G_CULL_BOTH | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD | G_SHADING_SMOOTH | G_CLIPPING | 0xFF60CDF8);
 	gSPSetGeometryMode(D_8005BB2C++, G_ZBUFFER | G_SHADE | G_LIGHTING | G_SHADING_SMOOTH);
-	gMoveWd(D_8005BB2C++, G_MW_CLIP, G_MWO_CLIP_RNX, 4);
-	gMoveWd(D_8005BB2C++, G_MW_CLIP, G_MWO_CLIP_RNY, 4);
-	gMoveWd(D_8005BB2C++, G_MW_CLIP, G_MWO_CLIP_RPX, 0xFFFC);
-	gMoveWd(D_8005BB2C++, G_MW_CLIP, G_MWO_CLIP_RPY, 0xFFFC);
+	gSPClipRatio(D_8005BB2C++, FRUSTRATIO_4);
 	gDPPipeSync(D_8005BB2C++);
 	gDPSetColorDither(D_8005BB2C++, G_CD_MAGICSQ);
 	gDPSetTexturePersp(D_8005BB2C++, G_TP_PERSP);
@@ -4224,9 +4174,7 @@ void func_8007A774_4AC24(s32 arg0) {
 	gDPSetCombineMode(D_8005BB2C++, G_CC_SHADE, G_CC_SHADE);
 	gDPPipeSync(D_8005BB2C++);
 	gDPPipeSync(D_8005BB2C++);
-	gSPNumLights(D_8005BB2C++, 1);
-	gSPLight(D_8005BB2C++, &D_800942C0_64770, 1);
-	gSPLight(D_8005BB2C++, &D_800942B8_64768, 2);
+	gSPSetLights1(D_8005BB2C++, D_800942B8_64768);
 	gSPClearGeometryMode(D_8005BB2C++, G_ZBUFFER | G_TEXTURE_ENABLE | G_SHADE | G_CULL_BOTH | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD | G_SHADING_SMOOTH | G_CLIPPING | 0xFF60CDF8);
 	gSPSetGeometryMode(D_8005BB2C++, G_ZBUFFER | G_SHADE | G_LIGHTING | G_SHADING_SMOOTH);
 
@@ -4327,40 +4275,38 @@ void func_8007A774_4AC24(s32 arg0) {
 #endif
 
 // displayClearSaveData
-#ifdef NON_MATCHING
-// CURRENT(1455)
 void func_8007B618_4BAC8(void) {
+	s32 pad0;
+	s32 pad1;
 	u8 sp3D;
-	u8 sp3E;
-	s32 tempOsc;
+	volatile u8 sp3E;
+	u16 tempOsc;
 	s32 selection;
 	u8 oscillation;
-	s32 startReleased;
-	u16 timer;
+	u16 startReleased;
+	s32 timer;
+	int one;
 
 	timer = 0x4F;
-	tempOsc = 0;
+	tempOsc = D_80094900 * 0;
 	startReleased = 0;
 	func_800791A0_49650(1);
 	gDPFullSync(D_8005BB2C++);
 	gSPEndDisplayList(D_8005BB2C++);
 	func_8000505C_5C5C();
 
-	if (isButtonNewlyPressed(0, 0x1000) != 0) {
-		selection = tempOsc;
-		sp3D = sp3E;
-		oscillation = sp3D;
-		do {
-			func_800791A0_49650(1);
-			tempOsc = oscillation;
-			oscillation = (u8)((s32)(tempOsc + 2) % 64);
+	/* Keep this setup on one line: IDO schedules the constant before the byte load. */
+	if (isButtonNewlyPressed(0, 0x1000) != 0) { selection = tempOsc; one = (int)(selection * 0) + 1; sp3D = sp3E; oscillation = sp3D; if (oscillation) {} do { func_800791A0_49650(one);
+			/* These empty tests preserve the target saved-register allocation. */
+			if (&D_8005BB2C) {} tempOsc = oscillation;
+			oscillation = (u8)(((s32)tempOsc + 2) % 64);
 			drawText(&D_800ADE4C_7E2FC, 0x82, 0xF0, 0x64);
 			drawText(&D_800ADE50_7E300, 0x80, 0);
 			drawText(&D_800ADE64_7E314, 0x64, 0xB4, 0x3C);
 			drawText(&D_800ADE68_7E318, 0x80, 3);
 			drawText(&D_800ADE80_7E330, 0x80, 4);
 
-			if (1 == selection) {
+			if (one == selection) {
 				drawText(&D_800ADEA4_7E354, (oscillation << 1) + 0x7F, 0x32, 0x32);
 			} else {
 				drawText(&D_800ADEA8_7E358, 0x5A, 0x5A, 0x32);
@@ -4375,10 +4321,10 @@ void func_8007B618_4BAC8(void) {
 
 			drawText(&D_800ADEBC_7E36C, 0x1A, 7);
 			if ((selection == 0) && (currentControllerStates[0].stick_x < -0xA)) {
-				selection = 1;
+				selection = selection * 0 + 1;
 			}
 
-			if ((1 == selection) && (currentControllerStates[0].stick_x >= 0xB)) {
+			if ((one == selection) && (currentControllerStates[0].stick_x >= 0xB)) {
 				selection = 0;
 			}
 
@@ -4387,7 +4333,7 @@ void func_8007B618_4BAC8(void) {
 			}
 
 			if (isButtonNewlyPressed(0, 0x9000) != 0) {
-				if (startReleased == 1) {
+				if (one == startReleased) {
 					func_80005AEC_66EC(0, 0, 0, 0x40);
 				}
 			}
@@ -4401,16 +4347,16 @@ void func_8007B618_4BAC8(void) {
 		} while (func_80005B30_6730() == 0);
 
 		sp3E = oscillation;
-		if (1 == selection) {
+		if (one == selection) {
 			D_800476A0 = 4;
 		}
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_8007B618_4BAC8.s")
-#endif
 
 // displayCopyright
+#ifdef VERSION_EU
+#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_8007B900_4BDB0.s")
+#else
 void func_8007B900_4BDB0(void) {
 	s32 counter;
 
@@ -4445,8 +4391,15 @@ void func_8007B900_4BDB0(void) {
 		func_8000505C_5C5C();
 	} while (func_80005B30_6730() == 0);
 }
+#endif
 
 // displayPublisherLogo
+// The four values that place the publisher logo; PAL's picture is taller.
+#ifdef VERSION_EU
+#define PUBLISHER_LOGO_RECT 116, 58, 96, 128
+#else
+#define PUBLISHER_LOGO_RECT 24, 80, 288, 96
+#endif
 void func_8007BB0C_4BFBC(void) {
 	s32 counter;
 
@@ -4459,7 +4412,7 @@ void func_8007BB0C_4BFBC(void) {
 	do {
 		func_800791A0_49650(1);
 		gDPSetTextureFilter(D_8005BB2C++, G_TF_POINT);
-		func_80005C5C_685C(D_040AAE40, 2, 1, 8, 24, 80, 288, 96, 1.0f, 1.0f, D_040B1A40);
+		func_80005C5C_685C(D_040AAE40, 2, 1, 8, PUBLISHER_LOGO_RECT, 1.0f, 1.0f, D_040B1A40);
 
 		if (counter == 0) {
 			func_80005AEC_66EC(0, 0, 0, 64);
@@ -4714,9 +4667,6 @@ void func_8007BFC4_4C474(void) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_8007BFC4_4C474.s")
 #endif
 
-#ifdef NON_MATCHING
-// CURRENT(3430)
-// AI - Displays the end-game credits, scrolling lines from D_800944E8_64998 with a fade.
 void func_8007C4BC_4C96C(void) {
 	u16 fadeCounter;
 	s16 foundCount;
@@ -4724,6 +4674,7 @@ void func_8007C4BC_4C96C(void) {
 	s16 i;
 	s32 line;
 	s32 row;
+	s32 ch;
 
 	fadeCounter = 0x4F;
 	foundCount = 0;
@@ -4733,7 +4684,8 @@ void func_8007C4BC_4C96C(void) {
 		func_800791A0_49650(0);
 		func_8000AFDC_BBDC();
 
-		if (D_800944E8_64998[startIndex + D_80047710][0] == 0x23) {
+		ch = D_800944E8_64998[startIndex + D_80047710][0];
+		if (ch == 0x23) {
 			foundCount++;
 		}
 
@@ -4748,8 +4700,8 @@ void func_8007C4BC_4C96C(void) {
 			line = 0xC - startIndex;
 		}
 
-		if (i > 0) {
-			do {
+		do {
+			if (i > 0) {
 				if (D_800944E8_64998[i - 1][0] == 0) {
 					drawText(&D_800AE078_7E528, 0xAA, 0xAA, 0xEB);
 				} else {
@@ -4757,7 +4709,7 @@ void func_8007C4BC_4C96C(void) {
 				}
 
 				drawText(&D_800AE080_7E530, 0xFF);
-				row = line + i;
+				row = (line + 0) + i;
 
 				if (foundCount == 0) {
 					if (row == 8) {
@@ -4768,14 +4720,14 @@ void func_8007C4BC_4C96C(void) {
 					}
 				}
 
-				row = line + i;
-				if (row < 9) {
-					drawText(&D_800AE08C_7E53C, 0x80, row, D_800944E8_64998[i]);
-				}
+			}
+			row = (line + 0) + i;
+			if (row < 9) {
+				drawText(&D_800AE08C_7E53C, 0x80, row, D_800944E8_64998[i]);
+			}
 
-				i--;
-			} while ((i > 0) && ((startIndex - 0xD) < i));
-		}
+			i--;
+		} while ((i > 0) && ((startIndex - 0xD) < i));
 
 		func_8000B044_BC44();
 		if (foundCount == 0x190) {
@@ -4783,7 +4735,7 @@ void func_8007C4BC_4C96C(void) {
 		}
 
 		if (foundCount == 0) {
-			fadeCounter = (fadeCounter - 1) & 0xFFFF;
+			fadeCounter--;
 		}
 
 		func_80005B84_6784();
@@ -4792,9 +4744,6 @@ void func_8007C4BC_4C96C(void) {
 		func_8000505C_5C5C();
 	} while (func_80005B30_6730() == 0);
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_8007C4BC_4C96C.s")
-#endif
 
 void func_8007C764_4CC14(u16 arg0, u16 arg1) {
 	if (arg1 < arg0) {
@@ -5388,8 +5337,7 @@ s32 func_8007D91C_4DDCC(s32 arg0) {
 			if ((flags & 4) != 0) {
 				guLookAtReflect((Mtx *)D_8005BB38, &D_800D7978[lookAtIndex], D_800D7A18[4], D_800D7A18[5], *(f32*)&D_800D7A18[6],
 						D_800D7A1C[i].unkC, D_800D7A1C[i].unkE, D_800D7A1C[i].unk10, 0.0f, 1.0f, 0.0f);
-				gSPLookAtX(D_8005BB2C++, &D_800D7978[lookAtIndex].l[0]);
-				gSPLookAtY(D_8005BB2C++, &D_800D7978[lookAtIndex].l[1]);
+				gSPLookAt(D_8005BB2C++, &D_800D7978[lookAtIndex]);
 				flags = D_800D7A1C[i].unk20;
 				lookAtIndex = (lookAtIndex + 1) & 0xFF;
 			}
@@ -5751,10 +5699,9 @@ void func_8007EBB8_4F068(void) {
 	func_800839F0_53EA0(&((FrontendCamState*)D_800D7A18)->unk10.x, &((FrontendCamState*)D_800D7A18)->unk1C.x);
 }
 
-/* Typed camera pose copy: instruction sequence matches; register allocation remains unresolved after 25 candidates. */
-#ifdef NON_MATCHING
+// AI - Copies a frontend camera entry's position/rotation into the active playback camera state
 void func_8007EE0C_4F2BC(FrontendCamEntry* arg0) {
-	if (D_80094938 == 0) {
+	if (!D_80094938) {
 		((FrontendCamState*)D_800D7A18)->unk10 = *(Vec3f*)&arg0->unk0;
 		((FrontendCamState*)D_800D7A18)->unk1C = *(Vec3f*)&arg0->unkC;
 		((FrontendCamState*)D_800D7A18)->unk34 = arg0->unk18;
@@ -5762,9 +5709,6 @@ void func_8007EE0C_4F2BC(FrontendCamEntry* arg0) {
 		((FrontendCamState*)D_800D7A18)->unk3C = arg0->unk1C;
 	}
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_8007EE0C_4F2BC.s")
-#endif
 
 /**
  * @brief Initializes the global frontend playback block (D_800D7A18) from a pointer-to-pointer source.
@@ -5842,22 +5786,16 @@ s32 func_8007EEE0_4F390(void) {
 	return 0;
 }
 
-#ifdef NON_MATCHING
-// CURRENT(3566)
-void func_8007F188_4F638(Vec3f* arg0, Vec3f* arg1, Vec3f* arg2, s32 arg3, u16 arg4, u16 arg5, s16 arg6) {
-	f32 sp30;
-	f32 sp34;
-	f32 sp38;
-	f32 sp3C;
-	f32 sp40;
+void func_8007F188_4F638(Vec3f* arg0, Vec3f* arg1, Vec3f* arg2, s16 arg3, u16 arg4, u16 arg5, s16 arg6) {
 	Vec3f sp44;
-	s32 sp28;
-	s16 var_v1;
-	f32 temp_f0;
+	f32 sp40;
+	f32 sp3C;
+	f32 sp38;
+	f32 sp34;
 	f32 temp_f2;
-	s32 temp_v0;
+	u32 sp28;
 
-	sp28 = arg3 & 0xFFFF;
+	sp28 = (u16)arg3;
 	sp38 = (f32)((f64)sins(sp28) / 32768.0);
 	sp34 = (f32)((f64)coss(sp28) / 32768.0);
 	sp28 = arg4;
@@ -5865,12 +5803,11 @@ void func_8007F188_4F638(Vec3f* arg0, Vec3f* arg1, Vec3f* arg2, s32 arg3, u16 ar
 	sp3C = (f32)((f64)coss(sp28) / 32768.0);
 	sp28 = arg5;
 	temp_f2 = (f32)((f64)sins(sp28) / 32768.0);
-	sp30 = temp_f2;
-	temp_v0 = coss(sp28);
+	arg3 = coss(sp28);
 
-	sp44.x = 0.0f;
-	sp44.y = 0.0f;
-	sp44.z = 1.0f;
+	((f32*)&sp44)[0] = 0.0f;
+	((f32*)&sp44)[1] = 0.0f;
+	((f32*)&sp44)[2] = 1.0f;
 	*arg0 = sp44;
 	sp44.x = arg0->x;
 	sp44.y = (arg0->y * sp3C) - (arg0->z * sp40);
@@ -5879,78 +5816,65 @@ void func_8007F188_4F638(Vec3f* arg0, Vec3f* arg1, Vec3f* arg2, s32 arg3, u16 ar
 	arg0->y = sp44.y;
 	arg0->z = (sp44.z * sp34) - (sp44.x * sp38);
 
-	var_v1 = arg6;
 	sp44.x = 0.0f;
 	sp44.z = 0.0f;
-	sp44.y = 1.0f;
-	arg2->x = 0.0f - (1.0f * temp_f2);
-	arg2->y = (sp44.x * temp_f2) + (sp44.y * (f32)((f64)temp_v0 / 32768.0));
+	((f32*)&sp44)[1] = 1.0f;
+	if (sp28) {
+		sp38 = 1.0f;
+	} else {
+		sp38 = 1.0f;
+	}
+	arg2->x = 0.0f - (sp38 * temp_f2);
+	arg2->y = (sp44.x * temp_f2) + (sp44.y * (f32)((f64)arg3 / 32768.0));
 	arg2->z = sp44.z;
 
-	if (var_v1 == 0) {
-		var_v1 = 0;
+	if (arg6 == 0) {
+		arg6 = 0;
 	}
-	temp_f0 = -var_v1;
-	arg0->x = arg0->x * temp_f0;
-	arg0->y = arg0->y * temp_f0;
-	arg0->z = arg0->z * temp_f0;
+	temp_f2 = -arg6;
+	arg0->x = arg0->x * temp_f2;
+	arg0->y = arg0->y * temp_f2;
+	arg0->z = arg0->z * temp_f2;
 	arg0->x = arg0->x + arg1->x;
 	arg0->y = arg0->y + arg1->y;
 	arg0->z = arg0->z + arg1->z;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_8007F188_4F638.s")
-#endif
 
 void func_8007F3EC_4F89C(FrontendStruct* arg0) {
 	arg0->unk12 = 0;
 	arg0->unk10 = 0;
 }
 
-/* Direction basis snapshots preserve the target zero/one products. Allocation remains unresolved. */
-#ifdef NON_MATCHING
+/* Integer basis factors preserve the original zero/one products. */
 void func_8007F3F8_4F8A8(FrontendStruct* arg0, Light* arg1) {
-	Vec3f direction;
-	f32 *vector;
-	s32 pad0;
-	s32 pad1;
-	s32 pad2;
-	s32 pad3;
+	/* Preserve IDO's local homes and trigonometric spill placement. */
+	s32 pad0[7];
 	f32 cosY;
 	f32 sinY;
+	s32 pad1;
 	f32 sinX;
 	f32 cosX;
-	f32 zero;
+	s32 pad2;
 	f32 scale;
-	f32 one;
+	s32 pad3;
 	f32 z;
 	f64 radians;
 	f64 degrees;
 
 	radians = D_800AEA40_7EEF0[0];
 	degrees = D_800AEA48_7EEF8[0];
-	sinY = sinf((f32)((f64)(f32)arg0->unk12 * radians / degrees));
-	cosY = cosf((f32)((f64)(f32)arg0->unk12 * radians / degrees));
-	sinX = sinf((f32)((f64)(f32)arg0->unk10 * radians / degrees));
-	cosX = cosf((f32)((f64)(f32)arg0->unk10 * radians / degrees));
-	vector = &direction.x;
-	vector[0] = 0.0f;
-	vector[1] = 0.0f;
-	zero = vector[0];
+	sinY = sinf((f32)((f32)arg0->unk12 * radians / degrees));
+	cosY = cosf((f32)((f32)arg0->unk12 * radians / degrees));
+	sinX = sinf((f32)((f32)arg0->unk10 * radians / degrees));
+	cosX = cosf((f32)((f32)arg0->unk10 * radians / degrees));
+
 	scale = 100.0f;
-	vector[2] = 1.0f;
-	 one = vector[2];
-	z = zero * sinX + one * cosX;
-	arg1->l.dir[0] = (s32)(-(z * sinY + zero * cosY) * scale);
-	arg1->l.dir[1] = (s32)(-(zero * cosX - one * sinX) * scale);
-	arg1->l.dir[2] = (s32)(-(z * cosY - zero * sinY) * scale);
+
+	z = 0 * sinX + 1 * cosX;
+	arg1->l.dir[0] = (-(z * sinY + 0 * cosY) * scale);
+	arg1->l.dir[1] = (-(0 * cosX - 1 * sinX) * scale);
+	arg1->l.dir[2] = (-(z * cosY - 0 * sinY) * scale);
 }
-
-
-
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_8007F3F8_4F8A8.s")
-#endif
 
 #ifdef NON_MATCHING
 // CURRENT(4355)
@@ -6042,47 +5966,61 @@ void func_8007F580_4FA30(s32 arg0) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_8007F580_4FA30.s")
 #endif
 
-#ifdef NON_MATCHING
-// CURRENT(2105)
 void func_8007F830_4FCE0(Unk80080588Entry1C* arg0) {
-	FrontendLightAnimState* state;
 	FrontendLightTrack* track;
+	void* data;
 	FrontendLightKeyframe* keyframe;
+	s32 remaining;
+	s32 index;
+	s32 total;
+	s32 elapsed;
+	s32 angleX;
+	s32 angleY;
+	u32 red;
+	u32 green;
+	u32 blue;
 	f32 factor;
-
-	state = (FrontendLightAnimState*)arg0;
-	track = state->unkC;
-	if (track == NULL) {
-		return;
-	}
-
-	keyframe = state->unk0;
-	if (state->unk4 <= 0) {
-		state->unk12 = keyframe->unk2;
-		state->unk8++;
-		state->unk10 = keyframe->unk0;
-
-		if (state->unk8 == track->unk4) {
-			state->unkC = NULL;
+	track = ((FrontendLightAnimState*)arg0)->unkC;
+	if (track != NULL) {
+		/* Reserve the keyframe snapshot register before loading the current frame. */
+		keyframe = (FrontendLightKeyframe*)track;
+		if (keyframe) {}
+		data = ((FrontendLightAnimState*)arg0)->unk0;
+		keyframe = data;
+		remaining = ((FrontendLightAnimState*)arg0)->unk4;
+		if (remaining <= 0) {
+			((FrontendLightAnimState*)arg0)->unk12 = keyframe->unk2;
+			((FrontendLightAnimState*)arg0)->unk10 = keyframe->unk0;
+			((FrontendLightAnimState*)arg0)->unk8++;
+			index = ((FrontendLightAnimState*)arg0)->unk8;
+			data = track;
+			if (index == ((FrontendLightTrack*)data)->unk4) {
+				((FrontendLightAnimState*)arg0)->unkC = NULL;
+			} else {
+				((FrontendLightAnimState*)arg0)->unk0 = &((FrontendLightTrack*)data)->unk0[index];
+				((FrontendLightAnimState*)arg0)->unk4 = ((FrontendLightAnimState*)arg0)->unk0->unk8;
+			}
 		} else {
-			keyframe = &track->unk0[state->unk8];
-			state->unk0 = keyframe;
-			state->unk4 = keyframe->unk8;
+			total = ((FrontendLightKeyframe*)data)->unk8;
+			elapsed = total - remaining;
+			factor = 1.0f / (f32)(total - elapsed);
+			angleX = ((FrontendLightAnimState*)arg0)->unk12;
+			((FrontendLightAnimState*)arg0)->unk12 = (f32)angleX + (keyframe->unk2 - angleX) * factor;
+			angleY = ((FrontendLightAnimState*)arg0)->unk10;
+			((FrontendLightAnimState*)arg0)->unk10 = (f32)angleY + (keyframe->unk0 - angleY) * factor;
+			data = &((FrontendLightAnimState*)arg0)->unk14;
+			red = *(u8*)data;
+			((FrontendLightAnimState*)arg0)->unk14 = (f32)red + (keyframe->unk4 - (s32)red) * factor;
+			green = ((FrontendLightAnimState*)arg0)->unk15;
+			((FrontendLightAnimState*)arg0)->unk15 = (f32)green + (keyframe->unk5 - (s32)green) * (1.0f / (f32)(total - elapsed));
+			blue = ((FrontendLightAnimState*)arg0)->unk16;
+			((FrontendLightAnimState*)arg0)->unk16 = (f32)blue + (keyframe->unk6 - (s32)blue) * factor;
+			/* Keep the elapsed duration live through all channel interpolation. */
+			if (elapsed) {}
 		}
-	} else {
-		factor = 1.0f / (f32)(keyframe->unk8 - (keyframe->unk8 - state->unk4));
-		state->unk12 = (s16)(s32)((f32)state->unk12 + ((f32)(keyframe->unk2 - state->unk12) * factor));
-		state->unk10 = (s16)(s32)((f32)state->unk10 + ((f32)(keyframe->unk0 - state->unk10) * factor));
-		state->unk14 = (u8)((f32)state->unk14 + ((f32)(keyframe->unk4 - state->unk14) * factor));
-		state->unk15 = (u8)((f32)state->unk15 + ((f32)(keyframe->unk5 - state->unk15) * factor));
-		state->unk16 = (u8)((f32)state->unk16 + ((f32)(keyframe->unk6 - state->unk16) * factor));
+		((FrontendLightAnimState*)arg0)->unk4--;
 	}
-
-	state->unk4--;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_8007F830_4FCE0.s")
-#endif
 
 /**
  * @brief Initializes a small frontend playback/state block from a source descriptor.
@@ -6171,17 +6109,15 @@ void func_8007FBF8_500A8(void)
   gDPFillRectangle(D_8005BB2C++, 0, 0, 320, 240);
 }
 
-#ifdef NON_MATCHING
-// CURRENT(3837)
 void func_8007FE8C_5033C(Unk8007FE8CArg* arg0) {
 	s32 sp64[3];
 	Unk80052B40 sp5C;
 	Unk80052B40 sp54;
 	Unk80052B40 sp4C;
 	Unk800801BCEntry* entry;
-	Gfx* dl;
 
 	sp4C = D_800949C0;
+	entry = &D_800D7B10[arg0->unk18];
 	sp5C.unk0 = arg0->unkC;
 	sp5C.unk2 = arg0->unkE;
 	sp5C.unk4 = arg0->unk10;
@@ -6189,7 +6125,6 @@ void func_8007FE8C_5033C(Unk8007FE8CArg* arg0) {
 	sp54.unk2 = arg0->unk16;
 	sp54.unk4 = arg0->unk12;
 
-	entry = &D_800D7B10[arg0->unk18];
 	func_800039D0_45D0(&sp5C, &sp54, &sp4C, D_8005BB38);
 
 	gSPMatrix(D_8005BB2C++, K0_TO_PHYS(D_8005BB38++), G_MTX_PUSH | G_MTX_MUL | G_MTX_MODELVIEW);
@@ -6212,11 +6147,11 @@ void func_8007FE8C_5033C(Unk8007FE8CArg* arg0) {
 	gSPSegment(D_8005BB2C++, 0x07, K0_TO_PHYS(D_8005BB38));
 
 	if (D_800D8518 != 0) {
-		gSPSegment(D_8005BB2C++, (u8)D_800D851C * 4, (D_800D8518 & 0xFFFFFF) + D_8006AA70);
+		gSPSegment(D_8005BB2C++, D_800D851C, (D_800D8518 & 0xFFFFFF) + D_8006AA70);
 	}
 
 	if (D_800D8520 != 0) {
-		gSPSegment(D_8005BB2C++, (u8)D_800D8524 * 4, (D_800D8520 & 0xFFFFFF) + D_8006AA70);
+		gSPSegment(D_8005BB2C++, D_800D8524, (D_800D8520 & 0xFFFFFF) + D_8006AA70);
 	}
 
 	func_800801BC_5066C(entry, arg0->unk19);
@@ -6229,9 +6164,6 @@ void func_8007FE8C_5033C(Unk8007FE8CArg* arg0) {
 
 	gSPPopMatrix(D_8005BB2C++, G_MTX_MODELVIEW);
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_8007FE8C_5033C.s")
-#endif
 
 void func_800801BC_5066C(Unk800801BCEntry* arg0, u8 arg1) {
 	u8 var_s1;
@@ -6498,20 +6430,19 @@ void func_80080AD4_50F84(FrontendStreamSlot *arg0, AnimChannelState *arg1, u8 ar
 	}
 }
 
-#ifdef NON_MATCHING
-void func_80080B80_51030(s32 *arg0, s16 *arg1, s16 *arg2, s32 arg3) {
-	extern Unk800476C8 D_800DE070[2];
-	extern s32 D_800DE098;
-	s32 sp3C;
-	s32 sp38;
-	s32 sp34;
-	s32 sp30;
-	s32 sp2C;
-	s32 temp1;
-	s32 temp2;
-	s32 mask;
+void func_80080B80_51030(s32 *arg0, s16 *arg1, s16 *arg2, s32 *arg3) {
+	s32 cosX;
+	s32 sinX;
+	s32 cosZ;
+	s32 sinZ;
+	s32 cosY;
+	s32 sinY;
+	s32 sinZSinX;
+	s32 cosXCosZ;
+	s32 sinXCosZ;
+	s32 cosXSinZ;
+	u32 mask;
 	s32 *src;
-	s32 *dst;
 
 	D_800DE070[0].unkC = 0;
 	D_800DE070[0].unk1C = 0;
@@ -6519,38 +6450,39 @@ void func_80080B80_51030(s32 *arg0, s16 *arg1, s16 *arg2, s32 arg3) {
 	D_800DE070[1].unk1C = 0x10000;
 
 	if (arg0 != NULL) {
-		D_800DE070[1].unk0 = arg0[0];
-		D_800DE070[1].unk4 = arg0[1];
-		D_800DE070[1].unk8 = arg0[2];
+		D_800DE070[1].unk10 = arg0[0];
+		D_800DE070[1].unk14 = arg0[1];
+		D_800DE070[1].unk18 = arg0[2];
 	} else {
-		D_800DE070[1].unk0 = 0;
-		D_800DE070[1].unk4 = 0;
-		D_800DE070[1].unk8 = 0;
+		D_800DE070[1].unk10 = 0;
+		D_800DE070[1].unk14 = 0;
+		D_800DE070[1].unk18 = 0;
 	}
 
 	if (arg1 != NULL) {
-		sp3C = coss((u16)arg1[0]);
-		sp38 = sins((u16)arg1[0]);
-		sp34 = coss((u16)arg1[2]);
-		sp30 = sins((u16)arg1[2]);
-		sp2C = coss((u16)arg1[1]);
-		temp1 = sins((u16)arg1[1]);
+		cosX = coss(arg1[0]);
+		sinX = sins(arg1[0]);
+		cosZ = coss(arg1[2]);
+		sinZ = sins(arg1[2]);
+		cosY = coss(arg1[1]);
+		sinY = sins(arg1[1]);
 
-		D_800DE070[0].unk0 = ((sp3C * sp2C) >> 0xF) * 2;
+		D_800DE070[0].unk0 = ((cosX * cosY) >> 0xF) * 2;
 
-		temp2 = (sp30 * sp38) >> 0xF;
-		D_800DE070[0].unk10 = (temp2 - ((s32)(((sp3C * sp34) >> 0xF) * temp1) >> 0xF)) * 2;
-
-		temp2 = (sp38 * sp34) >> 0xF;
-		D_800DE070[1].unk0 = (temp2 + ((s32)(((sp3C * sp30) >> 0xF) * temp1) >> 0xF)) * 2;
-
-		D_800DE070[0].unk4 = temp1 * 2;
-		D_800DE070[0].unk14 = ((sp34 * sp2C) >> 0xF) * 2;
-		D_800DE070[1].unk4 = ((-sp30 * sp2C) >> 0xF) * 2;
-		D_800DE070[0].unk8 = ((-sp38 * sp2C) >> 0xF) * 2;
-
-		D_800DE070[0].unk18 = (((sp3C * sp30) >> 0xF) + ((temp2 * temp1) >> 0xF)) * 2;
-		D_800DE098 = (((sp3C * sp34) >> 0xF) - ((temp1 * ((sp30 * sp38) >> 0xF)) >> 0xF)) * 2;
+		sinZSinX = (sinZ * sinX) >> 15;
+		cosXCosZ = (cosX * cosZ) >> 15;
+		D_800DE070[0].unk10 = (sinZSinX - ((cosXCosZ * sinY) >> 15)) * 2;
+		sinXCosZ = (sinX * cosZ) >> 15;
+		cosXSinZ = (cosX * sinZ) >> 15;
+		D_800DE070[1].unk0 = ((sinXCosZ + 0) + ((cosXSinZ * sinY) >> 15)) * 2;
+		D_800DE070[0].unk4 = sinY * 2;
+		D_800DE070[0].unk14 = ((cosZ * cosY) >> 15) * 2;
+		D_800DE070[1].unk4 = ((-sinZ * cosY) >> 15) * 2;
+		D_800DE070[0].unk8 = ((-sinX * cosY) >> 15) * 2;
+		D_800DE070[0].unk18 = ((cosXSinZ + 0) + ((sinXCosZ * sinY) >> 15)) * 2;
+		/* Retain the lifetimes of the shared products during optimization. */
+		if (sinXCosZ * cosXSinZ * 0) {}
+		D_800DE098 = (cosXCosZ - (((sinZSinX + 0) * sinY) >> 15)) * 2;
 	} else {
 		D_800DE070[0].unk0 = 0x10000;
 		D_800DE070[0].unk10 = 0;
@@ -6564,60 +6496,39 @@ void func_80080B80_51030(s32 *arg0, s16 *arg1, s16 *arg2, s32 arg3) {
 	}
 
 	if (arg2 != NULL) {
-		s32 temp3;
-		s32 temp4;
-		s32 temp5;
-
-		temp3 = D_800DE070[0].unk0 * arg2[0];
-		D_800DE070[0].unk0 = temp3;
-		temp4 = D_800DE070[0].unk4 * arg2[0];
-		D_800DE070[0].unk4 = temp4;
-		D_800DE070[0].unk0 = temp3 >> 8;
-		temp5 = D_800DE070[0].unk8 * arg2[0];
-		D_800DE070[0].unk8 = temp5;
-		D_800DE070[0].unk4 = temp4 >> 8;
-		D_800DE070[0].unk8 = temp5 >> 8;
-
-		temp3 = D_800DE070[0].unk10 * arg2[1];
-		D_800DE070[0].unk10 = temp3;
-		temp4 = D_800DE070[0].unk14 * arg2[1];
-		D_800DE070[0].unk14 = temp4;
-		D_800DE070[0].unk10 = temp3 >> 8;
-		temp5 = D_800DE070[0].unk18 * arg2[1];
-		D_800DE070[0].unk18 = temp5;
-		D_800DE070[0].unk14 = temp4 >> 8;
-		D_800DE070[0].unk18 = temp5 >> 8;
-
-		temp3 = D_800DE070[1].unk0 * arg2[2];
-		D_800DE070[1].unk0 = temp3;
-		temp4 = D_800DE070[1].unk4 * arg2[2];
-		D_800DE070[1].unk4 = temp4;
-		D_800DE070[1].unk0 = temp3 >> 8;
-		temp5 = D_800DE070[1].unk8 * arg2[2];
-		D_800DE070[1].unk8 = temp5;
-		D_800DE070[1].unk4 = temp4 >> 8;
-		D_800DE070[1].unk8 = temp5 >> 8;
+		D_800DE070[0].unk0 *= arg2[0];
+		D_800DE070[0].unk4 *= arg2[0];
+		D_800DE070[0].unk8 *= arg2[0];
+		D_800DE070[0].unk0 >>= 8;
+		D_800DE070[0].unk4 >>= 8;
+		D_800DE070[0].unk8 >>= 8;
+		D_800DE070[0].unk10 *= arg2[1];
+		D_800DE070[0].unk14 *= arg2[1];
+		D_800DE070[0].unk18 *= arg2[1];
+		D_800DE070[0].unk10 >>= 8;
+		D_800DE070[0].unk14 >>= 8;
+		D_800DE070[0].unk18 >>= 8;
+		D_800DE070[1].unk0 *= arg2[2];
+		D_800DE070[1].unk4 *= arg2[2];
+		D_800DE070[1].unk8 *= arg2[2];
+		D_800DE070[1].unk0 >>= 8;
+		D_800DE070[1].unk4 >>= 8;
+		D_800DE070[1].unk8 >>= 8;
 	}
 
-	mask = 0xFFFF0000;
-	src = (s32 *)D_800DE070;
-	dst = (s32 *)arg3;
-	do {
-		dst[0] = ((src[1] & mask) >> 0x10) + (src[0] & mask);
-		dst += 4;
-		dst[4] = (src[0] << 0x10) + (src[1] & 0xFFFF);
-		dst[-3] = ((src[3] & mask) >> 0x10) + (src[2] & mask);
-		dst[5] = (src[2] << 0x10) + (src[3] & 0xFFFF);
-		dst[-2] = ((src[5] & mask) >> 0x10) + (src[4] & mask);
-		dst[6] = (src[4] << 0x10) + (src[5] & 0xFFFF);
-		dst[-1] = ((src[7] & mask) >> 0x10) + (src[6] & mask);
-		dst[7] = (src[6] << 0x10) + (src[7] & 0xFFFF);
-		src += 8;
+	/* Keep this setup together to preserve the address scheduling. */
+	mask = 0xFFFF0000; arg0 = arg3; src = D_800DE070_words; do { arg0[0] = (src[0] & mask) + ((src[1] & mask) >> 0x10);
+		arg0 = &arg0[4];
+		arg0[4] = (src[0] << 8 << 8) + (src[1] & 0xFFFFU);
+		arg0[-3] = (src[2] & mask) + ((src[3] & mask) >> 0x10);
+		arg0[5] = (src[2] << 8 << 8) + (src[3] & 0xFFFFU);
+		arg0[-2] = (src[4] & mask) + ((src[5] & mask) >> 0x10);
+		arg0[6] = (src[4] << 8 << 8) + (src[5] & 0xFFFFU);
+		arg0[-1] = (src[6] & mask) + ((src[7] & mask) >> 0x10);
+		arg0[7] = (src[6] << 8 << 8) + (src[7] & 0xFFFFU);
+		src = &src[8];
 	} while (src != (s32 *)&D_800DE0B0);
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_80080B80_51030.s")
-#endif
 
 void func_80080F8C_5143C(AnimChannelState *arg0, s16 *arg1, s32 arg2)
 {
@@ -6673,13 +6584,10 @@ void func_80080F8C_5143C(AnimChannelState *arg0, s16 *arg1, s32 arg2)
   }
 }
 
-#ifdef NON_MATCHING
 void func_80081058_51508(void) {
 	Vtx *vtx;
-	Vtx **buffer;
 
-	buffer = &D_8005BB34;
-	vtx = *buffer;
+	vtx = D_8005BB34;
 	vtx[0].v.ob[0] = 0;
 	vtx[0].v.ob[1] = 0;
 	vtx[0].v.ob[2] = 0;
@@ -6745,15 +6653,12 @@ void func_80081058_51508(void) {
 	gSPSetGeometryMode(D_8005BB2C++, G_SHADE);
 	gDPSetRenderMode(D_8005BB2C++, G_RM_AA_ZB_XLU_LINE, G_RM_AA_ZB_XLU_LINE2);
 	gDPSetCombineMode(D_8005BB2C++, G_CC_SHADE, G_CC_SHADE);
-	gSPVertex(D_8005BB2C++, OS_PHYSICAL_TO_K0(*buffer), 10, 0);
-	*buffer += 6;
+	gSPVertex(D_8005BB2C++, OS_PHYSICAL_TO_K0(D_8005BB34), 10, 0);
+	D_8005BB34 += 6;
 	gSPLineW3D(D_8005BB2C++, 0, 1, 10, 0);
 	gSPLineW3D(D_8005BB2C++, 2, 3, 10, 0);
 	gSPLineW3D(D_8005BB2C++, 4, 5, 10, 0);
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_80081058_51508.s")
-#endif
 
 #ifdef NON_MATCHING
 // CURRENT(31401)
@@ -6960,11 +6865,37 @@ void func_80081A50_51F00(FrontendTextureInfo *arg0) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_80081A50_51F00.s")
 #endif
 
-#ifdef NON_MATCHING
-// CURRENT(2500)
+f32 D_80094950_64E00 = 0.0f;
+f32 D_80094954_64E04 = 0.0f;
+
+Mtx D_80094958_64E08 = { {
+    { 0x00010000, 0x00000000, 0x00000001, 0x00000000 },
+    { 0x00000000, 0x00010000, 0x00000000, 0x00000001 },
+    { 0x00000000, 0x00000000, 0x00000000, 0x00000000 },
+    { 0x00000000, 0x00000000, 0x00000000, 0x00000000 },
+} };
+
+s32 D_80094998_64E48 = 0;
+
+// Note: the unk20 field (0x64E6C) is aliased by D_800949BC_64E6C
+FrontendAnimState D_8009499C_64E4C = {
+    { 0x04, 0x07, 0x39, 0x90, 0x00, 0x00, 0x00, 0x00 },
+    0.0f,
+    0.25f,
+    0x0000,
+    0x0008,
+    { 0x20, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02 },
+    0x00000000
+};
+
+Unk80052B40 D_800949C0_64E70 = { 0x0100, 0x0100, 0x0100 };
+Unk80052B40 D_800949C8_64E78 = { 0x0100, 0x0100, 0x0100 };
+
 void func_80081CAC_5215C(s32 arg0, s32 arg1, u32 arg2, u32 arg3) {
+	s32 pad;
 	Gfx *dl;
-	s32 texS;
+	static s32 D_800949D0_64E80 = 0;
+
 
 	(void)arg0;
 	(void)arg1;
@@ -6982,25 +6913,49 @@ void func_80081CAC_5215C(s32 arg0, s32 arg1, u32 arg2, u32 arg3) {
 	gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 1023, 256);
 	gDPPipeSync(D_8005BB2C++);
 
-	texS = D_800949D0_64E80;
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, G_TX_RENDERTILE, 0,
-			   G_TX_NOMIRROR | G_TX_WRAP, 5, G_TX_NOLOD,
-			   G_TX_NOMIRROR | G_TX_WRAP, 5, G_TX_NOLOD);
+
+
+	if (D_800949D0_64E80) {}
+	gDPSetTile(D_8005BB2C++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0, G_TX_RENDERTILE, 0, G_TX_WRAP, 5, G_TX_NOLOD, G_TX_WRAP, 5, G_TX_NOLOD);
 	gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, (31 << 2), (31 << 2));
 
-	gSPTextureRectangle(D_8005BB2C++, 0, 0, 0x500, 0x3C0, G_TX_RENDERTILE, texS, 0,
+	gSPTextureRectangle(D_8005BB2C++, 0, 0, 0x500, 0x3C0, G_TX_RENDERTILE, D_800949D0_64E80, 0,
 		(s32)(((f32)(32.0 / (f64)(f32)arg2)) * 1024.0f),
 		(s32)(((f32)(32.0 / (f64)(f32)arg3)) * 1024.0f));
 
 	gDPPipeSync(D_8005BB2C++);
 	gDPSetRenderMode(D_8005BB2C++, G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2);
 	gDPSetTexturePersp(D_8005BB2C++, G_TP_PERSP);
-	D_800949D0_64E80 = texS - 6;
+	D_800949D0_64E80 -= 6;
 	gDPSetCombineMode(D_8005BB2C++, G_CC_MODULATEIA, G_CC_MODULATEIA);
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_80081CAC_5215C.s")
-#endif
+u8 D_800949D4_64E84 = 0;
+
+s32 D_800949D8_64E88[5] = { 0, 0, (s32)D_800AEA80_7EF30, (s32)D_800AEA8C_7EF3C, (s32)D_800AEA9C_7EF4C };
+s32 D_800949EC_64E9C[5] = { (s32)D_800AEAAC_7EF5C, 0, (s32)D_800AEAC0_7EF70, (s32)D_800AEACC_7EF7C, (s32)D_800AEAD8_7EF88 };
+s32 D_80094A00_64EB0[7] = {
+    (s32)D_800AEAE8_7EF98, 0, (s32)D_800AEAF4_7EFA4, (s32)D_800AEB00_7EFB0, (s32)D_800AEB10_7EFC0, (s32)D_800AEB20_7EFD0, 0,
+};
+Frontend52690Entry D_80094A1C_64ECC[5] = {
+    { 0x0000077C, 0x00000795, (void *)0x040073A0, (void *)0x040083A0 },
+    { 0x00000795, 0x000007AE, (void *)0x040083A0, (void *)0x040093A0 },
+    { 0x000007AE, 0x000007C7, (void *)0x040093A0, (void *)0x0400A3A0 },
+    { 0x000007C7, 0x000007E0, (void *)0x0400A3A0, (void *)0x0400B3A0 },
+    { 0, 0, NULL, NULL },
+};
+
+Unk80052B40 D_80094A6C_64F1C = { 0, 0, 0x076C };
+Unk80052B40 D_80094A74_64F24 = { 0x8000, 0, 0 };
+Unk80052B40 D_80094A7C_64F2C = { 0x0100, 0x0100, 0x0100 };
+Unk80052B40 D_80094A84_64F34 = { 0, 0, 0x00A0 };
+Unk80052B40 D_80094A8C_64F3C = { 0, 0, 0xFF6A };
+Unk80052B40 D_80094A94_64F44 = { 0x8000, 0, 0 };
+Unk80052B40 D_80094A9C_64F4C = { 0x8000, 0, 0 };
+Unk80052B40 D_80094AA4_64F54 = { 0, 0, 0xFF9C };
+Unk80052B40 D_80094AAC_64F5C = { 0xD8F0, 0xE0C0, 0xFF9C };
+u32 D_80094AB4_64F64 = 0;
+u32 D_80094AB8_64F68 = 0;
+u32 D_80094ABC_64F6C = 0;
 
 void func_80081F9C_5244C(void) {
 	s32 index;
@@ -7030,39 +6985,44 @@ void func_80081FF0_524A0(void) {
 	D_800D8528 = -D_800D8528;
 }
 
-#ifdef NON_MATCHING
-/* Unsigned fade interpolation; allocation remains unresolved after 25 candidates. */
+/* Keep the branch assignments on separate lines for IDO scheduling. */
 void func_80082074_52524(void) {
- f32 step;
- f32 t;
- f32 startF;
- f32 endF;
- f64 next;
- f64 limit;
- u32 start;
- u32 end;
- u8 alpha;
- f32 *ptr;
- ptr = &D_80094950_64E00;
- if (D_8009494C_64DFC == 1) {
-  start = 0; end = 255; step = D_800AEA70_7EF20[0];
- } else {
-  start = 255; end = 0; step = D_800AEA74_7EF24[0];
- }
- limit = 1.0;
- t = *ptr;
- startF = start;
- endF = end;
- alpha = (u32)(startF * (1.0f - t) + t * endF);
- next = t + step;
- *ptr = limit < next ? limit : next;
- D_800D7A1C[26].unk24 = alpha;
+	f32 step;
+	u32 start;
+	u32 end;
+
+	f32 t;
+	f64 limit;
+	f64 next;
+	u32 alpha;
+	f32 *ptr;
+	if (D_8009494C_64DFC == 1) {
+		start = 0;
+		end = 255;
+		step = D_800AEA70_7EF20[0];
+	} else {
+		start = 255;
+		end = 0;
+		step = D_800AEA74_7EF24[0];
+	}
+	limit = 1.0;
+	t = D_80094950[0];
+	if (limit < t) {}
+	alpha = (u8)(u32)((f32)start * (1.0f - t) + t * (f32)end);
+	ptr = D_80094950;
+	ptr = &ptr[alpha & 0];
+	if (alpha) {}
+	next = t + step;
+	if (limit < next) {
+		*ptr = limit;
+	} else {
+		*ptr = next;
+	}
+	D_800D7A1C[26].unk24 = alpha;
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/frontend/40720/func_80082074_52524.s")
-#endif
 
 /* ===== Frontend .rodata (ROM 0x7D5A0 - 0x7F0F0) ===== */
+#ifndef VERSION_EU
 const char D_800AD0F0_7D5A0[] = "";
 const char D_800AD0F4_7D5A4[] = "Credits";
 const char D_800AD0FC_7D5AC[] = "";
@@ -7462,7 +7422,7 @@ const u32 jtbl_800AE4E0_7E990[14] = {
 	0x8007033C, 0x8007037C, 0x8007035C, 0x8007036C,
 	0x8007032C, 0x8007034C,
 };
-const f64 D_800AE518_7E9C8[1] = { 0.69999999999999996 };
+const ShadowGeometryConstant D_800AE518_7E9C8 = { 0.69999999999999996 };
 const f64 D_800AE520_7E9D0[1] = { 35 };
 const u32 jtbl_800AE528_7E9D8[91] = {
 	0x800739B4, 0x800739D8, 0x800739FC, 0x80073A20,
@@ -7612,3 +7572,4 @@ const char D_800AEC24_7F0D4[] = "%@%s";
 const char D_800AEC2C_7F0DC[] = "%@%s";
 const char D_800AEC34_7F0E4[] = "%@%s";
 const f32 D_800AEC3C_7F0EC[1] = { 20000.0f };
+#endif

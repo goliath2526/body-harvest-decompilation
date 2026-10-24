@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "common.h"
+#include "version_shift.h"
 
 // ============================================================
 // UI & pause menu data (ROM 0x18A770 - 0x18C440)
@@ -316,10 +317,10 @@ u8 D_800A41B0_18C270[0xCC] = {
 	0x00,0x00,0x00,0x00,0x03,0x02,0x03,0x03,0x00,0x80,0x00,0x80,0x00,0x80,0x00,0x00,
 	0x00,0x00,0x67,0xC1,0xFB,0x01,0x34,0x01,0x81,0x81,0xFF,0xFF,0x66,0x66,0x77,0x77,
 	0x88,0x88,0x99,0x99,0xAA,0xAA,0xBB,0xBB,0xCC,0xCC,0xDD,0xDD,0xEE,0xEE,0xFF,0xFF,
-	0x00,0x01,0x00,0x00,0x80,0x0A,0x54,0xE0,0x80,0x0A,0x54,0xE8,0x80,0x0A,0x54,0xF0,
-	0x80,0x0A,0x54,0xF4,0x80,0x0A,0x54,0xFC,0x80,0x0A,0x55,0x00,0x80,0x0A,0x55,0x04,
-	0x80,0x0A,0x55,0x0C,0x80,0x0A,0x55,0x18,0x80,0x0A,0x55,0x1C,0x80,0x0A,0x55,0x28,
-	0x80,0x0A,0x55,0x34,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
+	0x00,0x01,0x00,0x00,OVERLAY_PTR_B3(0x800A54E0),OVERLAY_PTR_B2(0x800A54E0),OVERLAY_PTR_B1(0x800A54E0),OVERLAY_PTR_B0(0x800A54E0),OVERLAY_PTR_B3(0x800A54E8),OVERLAY_PTR_B2(0x800A54E8),OVERLAY_PTR_B1(0x800A54E8),OVERLAY_PTR_B0(0x800A54E8),OVERLAY_PTR_B3(0x800A54F0),OVERLAY_PTR_B2(0x800A54F0),OVERLAY_PTR_B1(0x800A54F0),OVERLAY_PTR_B0(0x800A54F0),
+	OVERLAY_PTR_B3(0x800A54F4),OVERLAY_PTR_B2(0x800A54F4),OVERLAY_PTR_B1(0x800A54F4),OVERLAY_PTR_B0(0x800A54F4),OVERLAY_PTR_B3(0x800A54FC),OVERLAY_PTR_B2(0x800A54FC),OVERLAY_PTR_B1(0x800A54FC),OVERLAY_PTR_B0(0x800A54FC),OVERLAY_PTR_B3(0x800A5500),OVERLAY_PTR_B2(0x800A5500),OVERLAY_PTR_B1(0x800A5500),OVERLAY_PTR_B0(0x800A5500),OVERLAY_PTR_B3(0x800A5504),OVERLAY_PTR_B2(0x800A5504),OVERLAY_PTR_B1(0x800A5504),OVERLAY_PTR_B0(0x800A5504),
+	OVERLAY_PTR_B3(0x800A550C),OVERLAY_PTR_B2(0x800A550C),OVERLAY_PTR_B1(0x800A550C),OVERLAY_PTR_B0(0x800A550C),OVERLAY_PTR_B3(0x800A5518),OVERLAY_PTR_B2(0x800A5518),OVERLAY_PTR_B1(0x800A5518),OVERLAY_PTR_B0(0x800A5518),OVERLAY_PTR_B3(0x800A551C),OVERLAY_PTR_B2(0x800A551C),OVERLAY_PTR_B1(0x800A551C),OVERLAY_PTR_B0(0x800A551C),OVERLAY_PTR_B3(0x800A5528),OVERLAY_PTR_B2(0x800A5528),OVERLAY_PTR_B1(0x800A5528),OVERLAY_PTR_B0(0x800A5528),
+	OVERLAY_PTR_B3(0x800A5534),OVERLAY_PTR_B2(0x800A5534),OVERLAY_PTR_B1(0x800A5534),OVERLAY_PTR_B0(0x800A5534),0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
 	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x01,0x00,0x00,0x13,0x88,0xFF,0xFF,0xFF,0x9C,
 	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
 };
@@ -331,26 +332,26 @@ u8 D_800A427C_18C33C[0x10] = {
 // Pause menu texture indices
 
 char *D_800A428C_18C34C[15] = {
-	(char *)0x800A5540,(char *)0x800A5550,(char *)0x800A5558,(char *)0x800A5560,
-	(char *)0x800A5564,(char *)0x800A556C,(char *)0x800A5574,(char *)0x800A5584,
-	(char *)0x800A558C,(char *)0x800A5594,(char *)0x800A559C,(char *)0x800A55A4,
-	(char *)0x800A55AC,(char *)0x800A55B8,(char *)0x800A55C4,
+	(char *)OVERLAY_PTR(0x800A5540),(char *)OVERLAY_PTR(0x800A5550),(char *)OVERLAY_PTR(0x800A5558),(char *)OVERLAY_PTR(0x800A5560),
+	(char *)OVERLAY_PTR(0x800A5564),(char *)OVERLAY_PTR(0x800A556C),(char *)OVERLAY_PTR(0x800A5574),(char *)OVERLAY_PTR(0x800A5584),
+	(char *)OVERLAY_PTR(0x800A558C),(char *)OVERLAY_PTR(0x800A5594),(char *)OVERLAY_PTR(0x800A559C),(char *)OVERLAY_PTR(0x800A55A4),
+	(char *)OVERLAY_PTR(0x800A55AC),(char *)OVERLAY_PTR(0x800A55B8),(char *)OVERLAY_PTR(0x800A55C4),
 };
 // Pause menu label pointers (English)
 
 char *D_800A42C8_18C388[15] = {
-	(char *)0x800A55CC,(char *)0x800A55DC,(char *)0x800A55E8,(char *)0x800A55F0,
-	(char *)0x800A55F8,(char *)0x800A5600,(char *)0x800A5608,(char *)0x800A5618,
-	(char *)0x800A5620,(char *)0x800A5628,(char *)0x800A5630,(char *)0x800A5638,
-	(char *)0x800A5640,(char *)0x800A564C,(char *)0x800A5658,
+	(char *)OVERLAY_PTR(0x800A55CC),(char *)OVERLAY_PTR(0x800A55DC),(char *)OVERLAY_PTR(0x800A55E8),(char *)OVERLAY_PTR(0x800A55F0),
+	(char *)OVERLAY_PTR(0x800A55F8),(char *)OVERLAY_PTR(0x800A5600),(char *)OVERLAY_PTR(0x800A5608),(char *)OVERLAY_PTR(0x800A5618),
+	(char *)OVERLAY_PTR(0x800A5620),(char *)OVERLAY_PTR(0x800A5628),(char *)OVERLAY_PTR(0x800A5630),(char *)OVERLAY_PTR(0x800A5638),
+	(char *)OVERLAY_PTR(0x800A5640),(char *)OVERLAY_PTR(0x800A564C),(char *)OVERLAY_PTR(0x800A5658),
 };
 // Pause menu label pointers (French)
 
 char *D_800A4304_18C3C4[15] = {
-	(char *)0x800A5660,(char *)0x800A5670,(char *)0x800A5678,(char *)0x800A5680,
-	(char *)0x800A5688,(char *)0x800A5690,(char *)0x800A5698,(char *)0x800A56A0,
-	(char *)0x800A56A8,(char *)0x800A56B0,(char *)0x800A56B8,(char *)0x800A56C0,
-	(char *)0x800A56C8,(char *)0x800A56D4,(char *)0x800A56E0,
+	(char *)OVERLAY_PTR(0x800A5660),(char *)OVERLAY_PTR(0x800A5670),(char *)OVERLAY_PTR(0x800A5678),(char *)OVERLAY_PTR(0x800A5680),
+	(char *)OVERLAY_PTR(0x800A5688),(char *)OVERLAY_PTR(0x800A5690),(char *)OVERLAY_PTR(0x800A5698),(char *)OVERLAY_PTR(0x800A56A0),
+	(char *)OVERLAY_PTR(0x800A56A8),(char *)OVERLAY_PTR(0x800A56B0),(char *)OVERLAY_PTR(0x800A56B8),(char *)OVERLAY_PTR(0x800A56C0),
+	(char *)OVERLAY_PTR(0x800A56C8),(char *)OVERLAY_PTR(0x800A56D4),(char *)OVERLAY_PTR(0x800A56E0),
 };
 // Pause menu label pointers (German)
 
@@ -365,11 +366,11 @@ u8 pad_18C49C[0x8] = {
 };
 // padding before D_800A4354 (2 bytes auto-aligned)
 
-Unk800A4354 D_800A4354_18C414 = { 0x01100028, 0xFFFF };
+Unk800A4354 D_800A4354_18C414 = { 0x0110, 0x0028, 0xFFFF };
 
-Unk800A4354 D_800A435C_18C41C = { 0x00000000, 0x0000 };
+Unk800A4354 D_800A435C_18C41C = { 0, 0, 0 };
 
-Unk800A4354 D_800A4364_18C424 = { 0x00000000, 0x0000 };
+Unk800A4354 D_800A4364_18C424 = { 0, 0, 0 };
 
 u16 D_800A436C_18C42C = 0x0000;
 
@@ -509,15 +510,7 @@ void func_8008BB5C_173C1C(void) {
 
 // AI - Load and draw a 16x16 grayscale texture tile from the font/icon atlas
 void func_8008BB6C_173C2C(u8 arg0, u8 arg1) {
-	gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 1, K0_TO_PHYS(D_1009C70 + (arg1 << 7)));
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, 5, G_TX_NOLOD,
-		G_TX_NOMIRROR | G_TX_WRAP, 5, G_TX_NOLOD);
-	gDPLoadSync(D_8005BB2C++);
-	gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 63, 2048);
-	gDPPipeSync(D_8005BB2C++);
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_I, G_IM_SIZ_4b, 1, 0, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, 5, G_TX_NOLOD,
-		G_TX_NOMIRROR | G_TX_WRAP, 5, G_TX_NOLOD);
-	gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, 15 << G_TEXTURE_IMAGE_FRAC, 15 << G_TEXTURE_IMAGE_FRAC);
+	gDPLoadTextureBlock_4b(D_8005BB2C++, K0_TO_PHYS(D_1009C70 + (arg1 << 7)), G_IM_FMT_I, 16, 16, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, 5, 5, G_TX_NOLOD, G_TX_NOLOD);
 	gSPTextureRectangle(D_8005BB2C++, (s32)arg0 * 4, 0x318, (arg0 + 0xB) << 2, 0x344, G_TX_RENDERTILE, 0, 0, 0x0600, 0x0600);
 	gDPPipeSync(D_8005BB2C++);
 }
@@ -720,21 +713,7 @@ void func_8008BD18_173DD8(s32 arg0, s16 arg1, f32 arg2, s32 arg3, void *arg4, s3
 
 		gDPSetRenderMode(D_8005BB2C++, G_RM_OPA_SURF, G_RM_OPA_SURF2);
 
-		gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_IA, G_IM_SIZ_16b, 1, D_800A41B0_18C270);
-
-		gDPSetTile(D_8005BB2C++, G_IM_FMT_IA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, 3, G_TX_NOLOD,
-			G_TX_NOMIRROR | G_TX_WRAP, 3, G_TX_NOLOD);
-
-		gDPLoadSync(D_8005BB2C++);
-
-		gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 31, 2048);
-
-		gDPPipeSync(D_8005BB2C++);
-
-		gDPSetTile(D_8005BB2C++, G_IM_FMT_IA, G_IM_SIZ_8b, 1, 0, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, 3, G_TX_NOLOD,
-			G_TX_NOMIRROR | G_TX_WRAP, 3, G_TX_NOLOD);
-
-		gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, 7 << G_TEXTURE_IMAGE_FRAC, 7 << G_TEXTURE_IMAGE_FRAC);
+		gDPLoadTextureBlock(D_8005BB2C++, D_800A41B0_18C270, G_IM_FMT_IA, G_IM_SIZ_8b, 8, 8, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, 3, 3, G_TX_NOLOD, G_TX_NOLOD);
 
 		gDPSetTextureFilter(D_8005BB2C++, G_TF_POINT);
 
@@ -809,21 +788,7 @@ void func_8008BD18_173DD8(s32 arg0, s16 arg1, f32 arg2, s32 arg3, void *arg4, s3
 
 		gSPTexture(D_8005BB2C++, 0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON);
 
-		gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_IA, G_IM_SIZ_16b, 1, arg4);
-
-		gDPSetTile(D_8005BB2C++, G_IM_FMT_IA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_MIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD,
-			G_TX_MIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-
-		gDPLoadSync(D_8005BB2C++);
-
-		gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 287, 683);
-
-		gDPPipeSync(D_8005BB2C++);
-
-		gDPSetTile(D_8005BB2C++, G_IM_FMT_IA, G_IM_SIZ_8b, 3, 0, G_TX_RENDERTILE, 0, G_TX_MIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD,
-			G_TX_MIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
-
-		gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, 23 << G_TEXTURE_IMAGE_FRAC, 23 << G_TEXTURE_IMAGE_FRAC);
+		gDPLoadTextureBlock(D_8005BB2C++, arg4, G_IM_FMT_IA, G_IM_SIZ_8b, 24, 24, 0, G_TX_MIRROR | G_TX_CLAMP, G_TX_MIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 
 		gDPSetCombineLERP(D_8005BB2C++, TEXEL0, 0, SHADE, 1, 0, PRIMITIVE, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, TEXEL0);
 
@@ -956,8 +921,8 @@ void func_8008C8A4_174964(void) {
 #endif
 
 // doPauseMenu ?
+// Render and handle the pause menu: 3x3 icon grid, analog stick navigation
 #ifdef NON_MATCHING
-// AI - Render and handle the pause menu: 3x3 icon grid, analog stick navigation
 void func_8008CF2C_174FEC(void) {
 	u8 slots[9];
 	u8 slotValue;
@@ -965,19 +930,13 @@ void func_8008CF2C_174FEC(void) {
 	s32 x;
 	s32 y;
 	s32 texIndex;
-	s8 stickX;
-	s8 stickY;
+	s32 stickX;
+	s32 stickY;
 	s16 fade;
 
 	gDPSetTextureLUT(D_8005BB2C++, G_TT_RGBA16);
 	gDPSetTexturePersp(D_8005BB2C++, G_TP_NONE);
-	gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, D_80260500);
-	gDPTileSync(D_8005BB2C++);
-	gDPSetTile(D_8005BB2C++, G_IM_FMT_RGBA, G_IM_SIZ_4b, 0, 0x0100, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD,
-			   G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
-	gDPLoadSync(D_8005BB2C++);
-	gDPLoadTLUTCmd(D_8005BB2C++, G_TX_LOADTILE, 255);
-	gDPPipeSync(D_8005BB2C++);
+	gDPLoadTLUT_pal256(D_8005BB2C++, D_80260500);
 	gDPPipeSync(D_8005BB2C++);
 	gDPSetCombineMode(D_8005BB2C++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
 	gDPSetRenderMode(D_8005BB2C++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
@@ -985,7 +944,7 @@ void func_8008CF2C_174FEC(void) {
 	i = 8;
 	do {
 		slots[i] = 0xF;
-	} while (i-- != 0);
+	} while (i--);
 
 	if (D_800FCA90 != 0) {
 		slots[4] = 0xE;
@@ -999,68 +958,72 @@ void func_8008CF2C_174FEC(void) {
 		}
 	}
 
-	stickX = currentControllerStates[CONTROLLER_TWO].stick_x;
-	if ((ABS(stickX) < 0x14) && (ABS(currentControllerStates[CONTROLLER_TWO].stick_y) < 0x14)) {
+	stickX = D_8004758A;
+	if (((stickX >= 0 ? stickX : -stickX) < 0x14) && ((D_8004758B >= 0 ? D_8004758B : -D_8004758B) < 0x14)) {
 		D_800FCF20 = 1;
 	}
 
 	if (D_800FCF20 == 1) {
-		if ((stickX < -0x1E) && (D_800A4340_18C400 >= 4) && (slots[D_800A4340_18C400 - 1] != 0xF)) {
-			D_800A4340_18C400--;
+		if ((stickX < -0x1E) && (D_800A4340_Menu1 >= 4) && (slots[D_800A4340_Menu1 - 1] != 0xF)) {
+			D_800A4340_18C400_W = D_800A4340_Menu1 - 1;
 			D_800FCF20 = 0;
 			func_800153D8_15FD8(0xC7);
-			stickX = currentControllerStates[CONTROLLER_TWO].stick_x;
+			stickX = D_8004758A;
 		}
 
-		if ((stickX >= 0x1F) && (D_800A4340_18C400 < 5) && (slots[D_800A4340_18C400 + 1] != 0xF) && (D_800A4348_18C408 == 0)) {
-			D_800A4340_18C400++;
+		if ((stickX >= 0x1F) && (D_800A4340_Nav1 < 5) && (slots[D_800A4340_Nav1 + 1] != 0xF) && (D_800A4348_18C408 == 0)) {
+			D_800A4340_18C400_W = D_800A4340_Nav1 + 1;
 			D_800FCF20 = 0;
 			func_800153D8_15FD8(0xC7);
 		}
 
-		stickY = currentControllerStates[CONTROLLER_TWO].stick_y;
-		if ((stickY >= 0x1F) && (D_800A4340_18C400 >= 2) && (slots[D_800A4340_18C400 - 3] != 0xF)) {
-			D_800A4340_18C400 -= 3;
+		stickY = D_8004758B;
+		if ((stickY >= 0x1F) && (D_800A4340_Nav2 >= 2) && (slots[D_800A4340_Nav2 - 3] != 0xF)) {
+			D_800A4340_18C400_W = D_800A4340_Nav2 - 3;
 			D_800FCF20 = 0;
 			func_800153D8_15FD8(0xC7);
-			stickY = currentControllerStates[CONTROLLER_TWO].stick_y;
+			stickY = D_8004758B;
 		}
 
-		if ((stickY < -0x1E) && (D_800A4340_18C400 < 7) && (slots[D_800A4340_18C400 + 3] != 0xF)) {
-			D_800A4340_18C400 += 3;
+		if ((stickY < -0x1E) && (D_800A4340_Nav3 < 7) && (slots[D_800A4340_Nav3 + 3] != 0xF)) {
+			D_800A4340_18C400_W = D_800A4340_Nav3 + 3;
 			D_800FCF20 = 0;
 			func_800153D8_15FD8(0xC7);
 		}
 	}
 
 	fade = D_800FCA92;
-	slotValue = slots[D_800A4340_18C400];
+	slotValue = slots[D_800A4340_Menu2];
 	if (fade != 0xFF) {
-		D_800A4344_18C404 = -1;
-		func_8001A54C_1B14C(D_800A56EC_18D7AC, -1);
-		D_800FCA92 -= 0x20;
-		fade = D_800FCA92;
+		D_800A4344_18C404_W = -1;
+		func_8001A54C_Menu(D_800A56EC_18D7AC, -1);
+		fade = (D_800FCA92_W = D_800FCA92 - 0x20);
 	} else {
 		if (D_800A4344_18C404 != slotValue) {
-			D_800A4344_18C404 = slotValue;
 			switch (D_800313D0_31FD0) {
 			case 0:
 			default:
-				func_8001A54C_1B14C(D_800A428C_18C34C[slotValue], slotValue);
-				break;
-			case 1:
-				func_8001A54C_1B14C(D_800A42C8_18C388[slotValue], slotValue);
+				D_800A4344_18C404_W = slotValue;
+				func_8001A54C_Menu((u8 *) D_800A428C_18C34C[slotValue], slotValue);
+				fade = D_800FCA92_Lang0;
 				break;
 			case 2:
-				func_8001A54C_1B14C(D_800A4304_18C3C4[slotValue], slotValue);
+				D_800A4344_18C404_W = slotValue;
+				func_8001A54C_Menu((u8 *) D_800A4304_18C3C4[slotValue], slotValue);
+				fade = D_800FCA92_Lang1;
+				break;
+			case 1:
+				D_800A4344_18C404_W = slotValue;
+				func_8001A54C_Menu((u8 *) D_800A42C8_18C388[slotValue], slotValue);
+				fade = D_800FCA92_Lang2;
 				break;
 			}
 		}
-		D_800FCF4C = -1;
+		D_800FCF4C = 0xFFFFFFFFU;
 	}
 
-	if (D_800FCF4C != -1) {
-		D_800A4340_18C400 = D_800FCF4C;
+	if (D_800FCF4C != 0xFFFFFFFFU) {
+		D_800A4340_18C400_W = D_800FCF4C;
 	}
 
 	if (fade < 0xFF) {
@@ -1069,35 +1032,30 @@ void func_8008CF2C_174FEC(void) {
 		gDPSetAlphaCompare(D_8005BB2C++, G_AC_NONE);
 	}
 
-	for (i = 8; i >= 0; i--) {
+	i = 8;
+	do {
 		slotValue = slots[i];
 		if (slotValue != 0xF) {
-			x = ((i % 3) << 5) + (D_80068084 / 2) - 0x2C;
-			y = ((i / 3) * 0x1E) + 0x38;
+			x = ((i % 3) << 5) + (D_80068084 / 2);
+			x = (s16)(x - 0x2C);
 			texIndex = D_800A427C_18C33C[slotValue];
 
-			if (i == D_800A4340_18C400) {
-				gDPSetPrimColor(D_8005BB2C++, 1, 0, 0, 0xC8, 0xFF, fade & 0xFF);
-				if (D_800A4340_18C400 != D_800FCB1E) {
+			if (i == D_800A4340_Menu3) {
+				gDPSetPrimColor(D_8005BB2C++, 1, 0, 0, 0xC8, 0xFF, D_800FCA92 & 0xFF);
+				if (D_800A4340_DrawCompare != D_800FCB1E) {
 					func_80013810_14410(D_800A4343_18C403);
-					D_800FCB1E = D_800A4340_18C400;
+					D_800FCB1E = D_800A4340_DrawAfterCall;
 				}
 			} else {
-				gDPSetPrimColor(D_8005BB2C++, 1, 0, 0, 0x64, 0x7F, fade & 0xFF);
+				gDPSetPrimColor(D_8005BB2C++, 1, 0, 0, 0x64, 0x7F, D_800FCA92 & 0xFF);
 			}
 
-			gDPSetTextureImage(D_8005BB2C++, G_IM_FMT_CI, G_IM_SIZ_16b, 1, D_8025CCC0 + (texIndex * 0x240));
-			gDPSetTile(D_8005BB2C++, G_IM_FMT_CI, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD,
-					   G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
-			gDPLoadSync(D_8005BB2C++);
-			gDPLoadBlock(D_8005BB2C++, G_TX_LOADTILE, 0, 0, 287, 683);
-			gDPPipeSync(D_8005BB2C++);
-			gDPSetTile(D_8005BB2C++, G_IM_FMT_CI, G_IM_SIZ_8b, 3, 0, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD,
-					   G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
-			gDPSetTileSize(D_8005BB2C++, G_TX_RENDERTILE, 0, 0, ((24 - 1) << G_TEXTURE_IMAGE_FRAC), ((24 - 1) << G_TEXTURE_IMAGE_FRAC));
-			gSPTextureRectangle(D_8005BB2C++, x * 4, y * 4, (x + 24) * 4, (y + 24) * 4, G_TX_RENDERTILE, 0, 0, 0x0400, 0x0400);
+			gDPLoadTextureBlock(D_8005BB2C++, K0_TO_PHYS(D_8025CCC0 + (texIndex * 0x240)), G_IM_FMT_CI, G_IM_SIZ_8b, 24, 24, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+			y = (i / 3) * 0x1E;
+			y += 0x38;
+			gSPTextureRectangle(D_8005BB2C++, x << 2, y << 2, (x + 24) << 2, (y + 24) << 2, G_TX_RENDERTILE, 0, 0, 0x0400, 0x0400);
 		}
-	}
+	} while (i--);
 
 	if ((isButtonNewlyPressed(CONTROLLER_ONE, BUTTON_START | BUTTON_A) != 0) && (D_800FCA92 == 0xFF) && (D_800FCA84 == 0)) {
 		D_800FCA80 = 1;
@@ -1106,7 +1064,7 @@ void func_8008CF2C_174FEC(void) {
 		}
 
 		func_8001A54C_1B14C(D_800A56F0_18D7B0);
-		slotValue = slots[D_800A4340_18C400];
+		slotValue = slots[D_800A4340_Menu4];
 
 		switch (slotValue) {
 		case 6:
@@ -1129,18 +1087,18 @@ void func_8008CF2C_174FEC(void) {
 			D_800E65A8 |= 0x80000;
 			return;
 		default:
-			if (((D_80052B34->unk1A != 0) || (D_800A4340_18C400 != 3)) && (slotValue != 0xF) && (slotValue != 8)) {
+			if (((D_80052B34->unk1A != 0) || (D_800A4340_Menu4 != 3)) && (slotValue != 0xF) && (slotValue != 8)) {
 				D_80050AD4 = slotValue;
 			}
 			D_800E65A8 &= ~2;
-			D_800FCA92--;
-			D_800FCF4C = D_800A4340_18C400;
+			D_800FCA92_W = D_800FCA92 - 1;
+			D_800FCF4C = D_800A4340_Menu4;
 			break;
 		}
 	}
 
 	if (D_800FCA92 < 0x21) {
-		D_800A4340_18C400 = 4;
+		D_800A4340_18C400_W = 4;
 	}
 	gDPSetAlphaCompare(D_8005BB2C++, G_AC_NONE);
 }
@@ -1148,22 +1106,22 @@ void func_8008CF2C_174FEC(void) {
 #pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/173B60/func_8008CF2C_174FEC.s")
 #endif
 
-#ifdef NON_MATCHING
-// AI - Main update/tick: drive HUD scrolling, call HUD/pause renderers, handle Start
+
+
+// Main update/tick: drive HUD scrolling, call HUD/pause renderers, handle Start
 void func_8008D900_1759C0(void) {
-	s32 sp58_unk0;
-	u16 sp58_unk4;
-	s32 sp50_unk0;
-	u16 sp50_unk4;
-	s32 sp48_unk0;
-	u16 sp48_unk4;
-	sp58_unk0 = D_800A4354_18C414.unk0;
-	sp58_unk4 = D_800A4354_18C414.unk4;
-	sp50_unk0 = D_800A435C_18C41C.unk0;
-	sp50_unk4 = D_800A435C_18C41C.unk4;
-	sp48_unk0 = D_800A4364_18C424.unk0;
-	sp48_unk4 = D_800A4364_18C424.unk4;
-	D_800A436C_18C42C += 1;
+	/* Retain the original stack homes around the three six-byte copies. */
+	s32 pad64;
+	s32 pad60;
+	Unk800A4354 sp58;
+	Unk800A4354 sp50;
+	Unk800A4354 sp48;
+	s32 pad40;
+	s32 pad3C;
+	sp58 = D_800A4354_18C414;
+	sp50 = D_800A435C_18C41C;
+	sp48 = D_800A4364_18C424;
+	D_800A436C_18C42C_W = D_800A436C_18C42C + 1;
 	func_8001A130_1AD30(0x4A - D_800FCF26, D_80068088 - 0x50);
 	if (isButtonNewlyPressed(CONTROLLER_ONE, BUTTON_START) == 0) {
 		D_800FCA80 = 0;
@@ -1188,7 +1146,7 @@ void func_8008D900_1759C0(void) {
 	osWritebackDCacheAll();
 	gSPClearGeometryMode(D_8005BB2C++, G_ZBUFFER | G_CULL_BOTH | G_LIGHTING);
 	gSPPerspNormalize(D_8005BB2C++, 0xFFFF);
-	gSPMatrix(D_8005BB2C++, &D_800FCAD8, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
+	gSPMatrix(D_8005BB2C++, K0_TO_PHYS(&D_800FCAD8), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
 	gDPPipeSync(D_8005BB2C++);
 	gDPSetRenderMode(D_8005BB2C++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
 	func_8008C8A4_174964();
@@ -1216,9 +1174,6 @@ void func_8008D900_1759C0(void) {
 	gDPSetCombineMode(D_8005BB2C++, G_CC_SHADE, G_CC_SHADE);
 	gDPSetTextureLUT(D_8005BB2C++, G_TT_NONE);
 }
-#else
-#pragma GLOBAL_ASM("asm/nonmatchings/overlay_gameplay/inside/173B60/func_8008D900_1759C0.s")
-#endif
 
 // AI - Play a sound effect for a given slot index (language-dependent lookup)
 void func_8008DC44_175D04(s32 arg0) {
