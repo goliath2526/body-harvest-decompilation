@@ -1,0 +1,1191 @@
+#include <ultra64.h>
+#include "common.h"
+#include "core/linker_symbols.h"
+#include "overlay_gameplay/inside/1648A0.h"
+#include "overlay_gameplay/inside/linker_symbols.h"
+#include "core/17EE0.h"
+#include "overlay_gameplay/inside/158330.h"
+#include "overlay_gameplay/inside/167C90.h"
+#include "core/1050.h"
+
+// AI - Interior camera constants (room render distance / view thresholds)
+f32 D_8008DDF0_175EB0 = 180.0f;
+f32 D_8008DDF4_175EB4 = 100.0f;
+f32 D_8008DDF8_175EB8 = 75.0f;
+f32 D_8008DDFC_175EBC = 700.0f;
+
+// AI - Reset all camera/view state variables to default values
+void func_8007FBD0_167C90(void) {
+	D_800E747C = 0;
+	D_800E73AC = 1;
+	D_800E73B0 = 1.0f;
+	D_800E73D4 = 0;
+	D_800E7398 = 0;
+	D_800E73DE = D_800E73DF = 1;
+	D_80047F80 = 0;
+	InitInsideCamera();
+	D_800E742C = 0;
+	D_800E7480 = 0;
+	D_800E7390 = 0;
+	D_800E739C = 0;
+	D_800E73A4 = 0;
+	D_800E73A0 = 0;
+	D_800E73A8 = 0;
+}
+
+// AI - Main camera update dispatch: select view mode, set up projection and look-at matrices
+void func_8007FC74_167D34(void) {
+	u16 sp56;
+	f32 sp50;
+	f32 sp4C;
+	f32 temp_f0;
+
+	D_80047F80 = 4;
+	if ((interiorStateFlags & 0x80) || (interiorStateFlags & 0x40)) {
+		if (func_800703EC_1584AC() != 4) {
+			D_800E73DF = 1;
+		}
+	} else if ((D_800E7398 != 0) && (D_80034484_35084 == 0) && (func_8001A114_1AD14() != 0xFF)) {
+		D_800E73DF = 3;
+	} else if (D_800E73DF != 2 && D_800E73DF != 5 && D_800E73DF != 6) {
+		D_800E73DF = D_80047F80;
+	}
+
+	if ((D_800E73DE == 1) && (D_800E73DF == 4)) {
+		InitInsideCamera();
+	}
+
+	switch (D_800E73DF - 1) {
+		case 2:
+			CameraFocusOnNpc();
+			break;
+
+		case 0:
+			CameraTrackPlayerEnteringExitingRoom();
+			break;
+
+		case 3:
+			if (!(interiorStateFlags & 2)) {
+				CameraTrackPlayer();
+			}
+			break;
+
+		case 1:
+			func_80080770_168830();
+		case 4: // Debug camera
+			UpdateInsideDebugCamera();
+			break;
+
+		case 5:
+		func_80081B58_169C18();
+			break;
+		default:
+			break;
+	}
+
+	D_800A096C_188A2C = D_800A0968_188A28;
+	D_800E73DE = D_800E73DF;
+
+	if ((D_8008DDF4_175EB4 == D_800E659C) && (D_8008DDFC_175EBC == D_800E65A4)) {
+		D_8008DDF4_175EB4 -= 10.0f;
+		D_8008DDFC_175EBC -= 10.0f;
+	}
+
+	sp50 = D_800E659C - D_8008DDF4_175EB4;
+	sp4C = D_800E65A4 - D_8008DDFC_175EBC;
+	temp_f0 = sqrtf((sp50 * sp50) + (sp4C * sp4C));
+
+	if ((D_800E7398 == 0) && (D_800E73DF != 4) && (D_800E73DF != 5)) {
+		D_800E65A0 = 50.0f - (temp_f0 / 6.0f);
+	}
+
+	D_8008DDF0_175EB0 = ((((f32)func_80003824_4424(sp4C, sp50)) * 180.0) / 32768.0);
+	if (D_8008DDF0_175EB0 < 0.0f) {
+		D_8008DDF0_175EB0 += 360.0f;
+	}
+	if (D_8008DDF0_175EB0 > 360.0f) {
+		D_8008DDF0_175EB0 = ((s32)D_8008DDF0_175EB0 % 360);
+	}
+
+	D_800E6A74 = 0x4000 - D_800E73E0;
+	func_80073A50_15BB10();
+
+	guPerspective(matrixCursor, &sp56, 40.0f, 1.3333334f, D_800A097C_188A3C, D_800A0978_188A38, 1.0f);
+	gSPPerspNormalize(displayListCursor++, &sp56);
+	gSPMatrix(displayListCursor++, K0_TO_PHYS(matrixCursor++), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
+
+	guLookAt(matrixCursor, D_8008DDF4_175EB4, D_8008DDF8_175EB8, D_8008DDFC_175EBC, D_800E659C, D_800E65A0,
+			 D_800E65A4, 0.0f, 1.0f, 0.0f);
+	guMtxL2F(D_800E7350, matrixCursor);
+	gSPMatrix(displayListCursor++, K0_TO_PHYS(matrixCursor++), G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
+}
+
+// AI - Store three view-related values (NPC target coordinates)
+void func_80080168_168228(u16 arg0, u16 arg1, u16 arg2) {
+	D_800E73D8 = arg0;
+	D_800E73DA = arg1;
+	D_800E73DC = arg2;
+}
+
+// AI - Compute camera position from spherical coords (yaw/pitch/distance) with collision smoothing
+void func_80080190_168250(Vec3f *arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
+	s32 gap0;
+	s32 gap1;
+	f32 sp74;
+	f32 sp70;
+	s32 pad0;
+	f32 sp68;
+	f32 sp64;
+	s32 pad1;
+	s32 pad2;
+	s32 pad3;
+	s32 pad4;
+	s32 pad5;
+	s32 pad6;
+	s32 pad7;
+	s32 pad8;
+	s32 pad9;
+	f32 divisor = 8.0f;
+	f32 temp_f0;
+	f32 temp_f0_2;
+	s32 unused;
+	f32 var_f0;
+	f32 var_f14;
+	u16 temp_a0;
+
+	sp74 = arg0->x;
+	temp_a0 = (u16) arg2;
+	sp68 = (f32) ((f64) (f32) sins(temp_a0) / 32768.0);
+	sp64 = (f32) ((f64) (f32) coss(temp_a0) / 32768.0);
+	sp70 = (f32) ((f64) (f32) sins((u16) arg3) / 32768.0);
+	temp_f0 = (f32) ((f64) (f32) coss((u16) arg3) / 32768.0);
+	arg0->x = temp_f0 * sp68;
+	arg0->y = -sp70;
+	arg0->z = temp_f0 * sp64;
+	if (arg4 == 0.0f) {
+		arg4 = 0.5f;
+	}
+	temp_f0_2 = -arg4;
+	arg0->x *= temp_f0_2;
+	arg0->y *= temp_f0_2;
+	arg0->z *= temp_f0_2;
+	arg0->x += arg1->x;
+	arg0->y += arg1->y;
+	arg0->z += arg1->z;
+
+	if (D_800A0964_188A24 != 0) {
+		arg4 = arg0->x;
+		if (((sp74 < arg4) && (func_8007C698_164758(D_800E6A78.realXPosition + 96.0f, D_800E6A78.unk54) != 0)) ||
+			(((arg4 = arg0->x) < sp74) && (func_8007C698_164758(D_800E6A78.realXPosition - 96.0f, D_800E6A78.unk54) != 0))) {
+			if (D_800E7390 == 0) {
+				D_800E7430.x = D_800E73F0.x;
+			} else {
+				D_800E73F0.x = D_800E7430.x;
+			}
+			D_800E7390 = 1;
+			arg0->x = sp74;
+			return;
+		}
+		if (D_800E7390 != 0) {
+			temp_f0 = D_800E73F0.x;
+			((Vec3f *)(s32)&D_800E7430)->x = D_800E7430.x * 1.0f + (temp_f0 - D_800E7430.x) / divisor;
+			arg4 = arg0->x;
+			sp74 += (arg4 - sp74) / divisor;
+			if (D_800E7430.x <= temp_f0) {
+				var_f14 = temp_f0 - D_800E7430.x;
+			} else {
+				var_f14 = -(temp_f0 - D_800E7430.x);
+			}
+			if (var_f14 < 1.0f) {
+				if (arg4 <= sp74) {
+					var_f0 = sp74 - arg4;
+				} else {
+					var_f0 = -(sp74 - arg4);
+				}
+				if (var_f0 < 1.0f) {
+					D_800E7390 = 0;
+				}
+			}
+			D_800E73F0.x = D_800E7430.x;
+			arg0->x = sp74;
+		}
+	}
+}
+
+// US func_800804E0_1685A0
+void CameraFocusOnNpc(void) {
+	f64 scale = 96.0;
+	f32 cameraX;
+	f32 cameraY;
+	f32 cameraZ;
+	CameraInterpolationStep previousCoord;
+
+	cameraX = ((u32) ((InteriorRoomAnchor *)(s32)&D_800E7394->anchor)->cellX - 0.5) * scale;
+	cameraY = ((((InteriorRoomAnchor *)(s32)&D_800E7394->anchor)->height >> 1) & 0x7F) + 50;
+	cameraZ = ((u32) ((InteriorRoomAnchor *)(s32)&D_800E7394->anchor)->cellZ - 0.5) * scale;
+
+	if ((f64) D_800E73B0 < 1.0) {
+		D_8008DDF4_175EB4 = ((cameraX - D_800E73B8.x) * D_800E73B0) + D_800E73B8.x;
+		previousCoord.value = D_800E73B8.y;
+		previousCoord.value = previousCoord.reload;
+		D_8008DDF8_175EB8 = ((cameraY - previousCoord.value) * D_800E73B0) + previousCoord.value;
+		previousCoord.value = D_800E73B8.z;
+		previousCoord.value = previousCoord.reload;
+		D_8008DDFC_175EBC = ((cameraZ - previousCoord.value) * D_800E73B0) + previousCoord.value;
+		D_800E73B0 += D_800A0974_188A34;
+	} else {
+		D_8008DDF4_175EB4 = cameraX;
+		D_8008DDF8_175EB8 = cameraY;
+		D_8008DDFC_175EBC = cameraZ;
+		D_800E73B0 = 1.0f;
+	}
+
+	D_800E659C = (((f32) (u32) D_800E73D8 + D_800E6A78.realXPosition) * (f64)0.5f) - scale;
+	D_800E65A0 = 50.0f;
+	D_800E65A4 = (((f32) (u32) D_800E73DA + D_800E6A78.unk54) * (f64)0.5f) - scale;
+}
+
+// US func_800806F8_1687B8
+void CameraTrackPlayerEnteringExitingRoom(void) {
+	f32 temp_f0;
+
+	temp_f0 = D_800E6A78.realXPosition - 96.0f;
+	D_8008DDF4_175EB4 = temp_f0 - 96.0f;
+	D_8008DDF8_175EB8 = 75.0f;
+	D_8008DDFC_175EBC = (D_800E6A78.unk54 + 48.0f) - 96.0f;
+	D_800E659C = temp_f0;
+	D_800E65A0 = 50.0f;
+	D_800E65A4 = D_800E6A78.unk54 - 96.0f;
+}
+
+// AI - Normal chase-cam: position camera behind the player based on yaw
+void func_80080770_168830(void) {
+	D_800E659C = D_800E6A78.realXPosition - 96.0f;
+	D_800E65A0 = 50.0f;
+	D_800E65A4 = D_800E6A78.unk54 - 96.0f;
+	D_8008DDF4_175EB4 = (f32) (((f64) D_800E6A78.realXPosition - (((f64) (f32) coss((u16) (D_800E6A78.direction + 0x2000)) / 32768.0) * 130.0)) - 96.0);
+	D_8008DDF8_175EB8 = 75.0f;
+	D_8008DDFC_175EBC = (f32) (((f64) D_800E6A78.unk54 - (((f64) (f32) sins((u16) (D_800E6A78.direction + 0x2000)) / 32768.0) * 130.0)) - 96.0);
+}
+
+// AI - Set view mode to talking-to-NPC
+void func_800808AC_16896C(void) { D_800E73DF = 2; }
+
+// AI - Reset view mode to default
+void func_800808BC_16897C(void) { D_800E73DF = D_80047F80; }
+
+// AI - Initialize camera orbit parameters (yaw, pitch, distance) and position
+// US func_800808D0_168990 (src: GUESS, high)
+// EU func_80080900_1694F0
+void InitInsideCamera(void) {
+	D_800E73E0 = 0xC000 - D_800E6A78.direction;
+	D_800E73E8 = 144.0f;
+	D_800E73E4 = 0xB60;
+	D_800E73E4 = func_80003680_4280(D_800A0980_188A40 / D_800E73E8);
+	D_800E73F0.x = D_800E6A78.realXPosition - 96.0f;
+	D_800E73F0.y = 40.0f;
+	D_800E73F0.z = D_800E6A78.unk54 - 96.0f;
+	osSyncPrintf("PlayerInside.RealXpos=%f\n", &D_800E73F0, (f64) D_800E6A78.realXPosition);
+	D_800E7400.x = 0.0f;
+	D_800E7400.y = 0.0f;
+	D_800E7400.z = 0.0f;
+	if (D_800A0964_188A24 != 0) {
+		D_800A0964_188A24 = 0;
+		func_80080190_168250(&D_800E7410, &D_800E73F0, D_800E73E0, D_800E73E4, D_800E73E8);
+		D_800A0964_188A24 = 1;
+	} else {
+		func_80080190_168250(&D_800E7410, &D_800E73F0, D_800E73E0, D_800E73E4, D_800E73E8);
+	}
+	D_800E6A74 = 0x4000 - D_800E73E0;
+}
+
+// US func_80080A38_168AF8
+void CameraTrackPlayer(void) {
+	f32 temp_f0;
+	s32 pad0;
+	s32 pad1;
+	s32 pad2;
+	s32 pad3;
+	s32 pad4;
+	s32 pad5;
+	s32 pad6;
+	s32 pad7;
+	s32 pad8;
+	f32 temp_f14;
+	s32 pad9;
+	f32 temp_f2;
+	f32 temp_f12;
+
+	if (D_800E7390 == 0) {
+		D_800E73F0.x = D_800E6A78.realXPosition - 96.0f;
+	}
+
+	D_800E73F0.z = D_800E6A78.unk54 - 96.0f;
+	D_800E73F0.y = 40.0f;
+	temp_f14 = D_800E73F0.x - D_800E7410.x;
+	temp_f0 = D_800E73F0.y - D_800E7410.y;
+	temp_f2 = D_800E73F0.z - D_800E7410.z;
+	temp_f0 = sqrtf((temp_f14 * temp_f14) + (temp_f0 * temp_f0) + (temp_f2 * temp_f2));
+
+	if (D_800A0964_188A24 != 0) {
+		D_800A0980_188A40 = 192;
+	} else {
+		D_800A0980_188A40 = 40;
+	}
+
+	if (D_800E73E8 <= temp_f0) {
+		temp_f12 = temp_f0 - D_800E73E8;
+	} else {
+		temp_f12 = -(temp_f0 - D_800E73E8);
+	}
+
+	if ((f64) temp_f12 > 0.5) {
+		D_800E73E8 = temp_f0;
+	}
+
+	if (D_800E73E8 > 192.0f) {
+		D_800E73E8 = 192.0f;
+	} else if (D_800E73E8 < 96.0f) {
+		D_800E73E8 = 96.0f;
+	}
+
+	if ((isButtonNewlyPressed(CONTROLLER_ONE, BUTTON_C_UP)) && !(interiorStateFlags & 2)) {
+		if (D_800A0964_188A24 != 0) {
+			D_800A0964_188A24 = 0;
+		} else {
+			D_800A0964_188A24 = 1;
+		}
+	}
+
+	if (D_800A0964_188A24 != 0) {
+		if (D_800E73A0 == D_800E739C) {
+			D_800E73A4 = D_800E739C;
+		}
+	} else {
+		D_800E73A8 = 0;
+	}
+
+	if (D_800A0964_188A24 != 0) {
+		D_800E73E0 = D_800E739C;
+	} else {
+		D_800E73E0 = func_80003824_4424(temp_f2, temp_f14);
+	}
+
+	D_800E73E4 = func_80003680_4280(D_800A0980_188A40 / D_800E73E8);
+
+	if (D_800E7480 == 0) {
+		func_80080E28_168EE8();
+	}
+
+	if (((D_800A0964_188A24 == 0) && (currentControllerStates[CONTROLLER_ONE].stick_y < 0)) || (D_800E7480 != 0)) {
+		CameraAvoidWalls();
+	}
+
+	D_800E73F0.x = D_800E6A78.realXPosition - 96.0f;
+	func_80080190_168250(&D_800E7410, &D_800E73F0, D_800E73E0, D_800E73E4, D_800E73E8);
+
+	if (D_800A0964_188A24 == 0) {
+		func_80080FD8_169098();
+	}
+
+	D_800E7410.y = D_800E73F0.y + D_800A0980_188A40;
+	D_8008DDF4_175EB4 = D_800E7410.x;
+	D_8008DDF8_175EB8 = D_800E7410.y;
+	D_8008DDFC_175EBC = D_800E7410.z;
+	D_800E659C = D_800E73F0.x;
+	D_800E65A0 = D_800E73F0.y;
+	D_800E65A4 = D_800E73F0.z;
+}
+
+// AI - Compute shortest signed angle difference between two 16-bit angles with wrapping
+s32 func_80080DA8_168E68(s32 arg0, s32 arg1) {
+	s32 v1;
+
+	if (arg0 < 0) arg0 += 0x10000;
+	if (arg1 < 0) arg1 += 0x10000;
+	if (arg0 >= 0x8000) arg0 += 0xFFFF0000;
+	if (arg1 >= 0x8000) arg1 += 0xFFFF0000;
+	v1 = arg1 - arg0;
+	while (v1 < -0x8000) v1 += 0x10000;
+	while (v1 >= 0x8000) v1 += 0xFFFF0000;
+	return v1;
+}
+
+// AI - Auto-center camera yaw toward player's facing direction when idle
+void func_80080E28_168EE8(void) {
+	s16 sp1E;
+	s32 delta;
+	s32 var_v1;
+
+	D_800E7486 = 1;
+	if (D_800A0964_188A24 == 0 && currentControllerStates[0].stick_x == 0 && currentControllerStates[0].stick_y == 0) {
+		sp1E = 0x4000 - D_800E6A78.direction;
+		D_800E7486 = func_800813B4_169474(D_800E73E0, sp1E, D_800E73E8);
+		if (D_800E7486 != 0) {
+			delta = func_80080DA8_168E68(sp1E, D_800E73E0);
+			if (delta >= 0) {
+				var_v1 = delta;
+			} else {
+				var_v1 = -delta;
+			}
+			if (91.02222222222223 < (f64) var_v1) {
+				if (D_800E7486 == 1) {
+					if (delta >= 0) {
+						var_v1 = delta;
+					} else {
+						var_v1 = -delta;
+					}
+					sp1E = (s16) (s32) ((f64) var_v1 / 24.0 + (f64) D_800E73E0);
+				} else {
+					if (delta >= 0) {
+						var_v1 = delta;
+					} else {
+						var_v1 = -delta;
+					}
+					sp1E = (s16) (s32) ((f64) D_800E73E0 - (f64) var_v1 / 24.0);
+				}
+			}
+			D_800E73E0 = sp1E;
+		}
+	}
+}
+
+// AI - Camera-wall collision check: prevent camera from clipping through walls
+void func_80080FD8_169098(void) {
+	f32 sp84;
+	f32 sp80;
+	f32 sp7C;
+	f32 sp78;
+	s16 angle;
+	s16 yaw;
+	f32 sp70;
+	f32 sp6C;
+	f32 sp68;
+	f32 sp64;
+	f32 sp60;
+	Vec3f delta;
+	Vec3f origin;
+	Unk8007CAA8_6A40 collision;
+
+	yaw = 0x4000 - D_800E6A78.direction;
+	if ((currentControllerStates[0].stick_x == 0 && currentControllerStates[0].stick_y == 0 &&
+		 D_800E7480 == 0 && D_800E7486 != 0 && yaw == D_800E73E0) ||
+		D_800E73E8 < 100.0f) {
+		sp84 = D_800E73F0.x - D_800E7410.x;
+		sp80 = D_800E73F0.y - D_800E7410.y;
+		sp7C = D_800E73F0.z - D_800E7410.z;
+		sp78 = sqrtf((sp84 * sp84) + (sp80 * sp80) + (sp7C * sp7C));
+		angle = func_80003824_4424(sp7C, sp84);
+		if (sp78 < 192.0f) {
+			sp68 = (f32) ((f64) D_800E7410.x - (f64) (f32) sins(angle) / 32768.0);
+			sp70 = (f32) ((f64) D_800E7410.z - (f64) (f32) coss(angle) / 32768.0);
+			origin.x = D_800E6A78.realXPosition;
+			delta.x = (sp68 + 96.0f) - D_800E6A78.realXPosition;
+			origin.z = D_800E6A78.unk54;
+			delta.z = (sp70 + 96.0f) - D_800E6A78.unk54;
+			func_8007B65C_16371C(&origin, &delta, 10.0f, &collision);
+			if (collision.unk1C == 0) {
+				D_800E7410.x = sp68;
+				D_800E7410.z = sp70;
+			}
+		}
+	}
+}
+
+// AI - Map yaw angle to a compass-direction marker index for the debug map
+s32 func_800811DC_16929C(s16 arg0, s32 arg1)
+{
+	f32 angle = 0.0f;
+	f32 base;
+	u32 result;
+
+	base = arg0 / 182.04444444444445;
+	if (base)
+	{
+	}
+	if (arg1 != 0)
+	{
+		base = angle = base + 15.0f;
+		if (angle < 0.0f)
+		{
+			angle += 360.0f;
+		}
+		result = (u8)(angle / 30.0f);
+	}
+	else
+	{
+		base = angle = base + 22.5;
+		if (angle < 0.0f)
+		{
+			angle += 360.0f;
+		}
+		result = (u8)(angle / 45.0f);
+	}
+	return result;
+}
+
+// AI - Check if camera yaw direction is clear by scanning collision-map markers
+s32 func_800813B4_169474(s16 arg0, s16 arg1, f32 arg2) {
+	u8 sp5F;
+	u8 var_s1;
+	s8 var_a3;
+	s32 sp58;
+	s32 sp54;
+	s32 sp50;
+	UnkS8Pair *var_s2;
+	s32 temp_v0;
+	s16 temp_x;
+	s16 temp_y;
+	s16 var_s0;
+	u8 count;
+	CameraScanCompletion done;
+	s32 x;
+	s32 y;
+	s32 sp2C;
+	UnkS8Pair *entry;
+
+	(void)&arg0;
+	(void)&arg1;
+	(void)&sp5F;
+	(void)&sp2C;
+	if (arg2 > 155.0f) {
+		var_s0 = 1;
+		var_s1 = 0xC;
+		var_s2 = D_800A09A4_188A64;
+	} else {
+		var_s0 = 0;
+		var_s1 = 8;
+		var_s2 = D_800A09BC_188A7C;
+	}
+
+	if (func_80080DA8_168E68(arg1, arg0) < 0) {
+		sp50 = 1;
+	} else {
+		sp50 = 0;
+	}
+
+	sp5F = func_800811DC_16929C(arg0, var_s0);
+	temp_v0 = func_800811DC_16929C(arg1, var_s0);
+
+	temp_x = (s16)(D_800E6A78.realXPosition / 96.0f);
+	temp_y = (s16)(D_800E6A78.unk54 / 96.0f);
+
+	sp58 = 1;
+	count = 0;
+	done.value = 0;
+	sp2C = sp5F;
+
+	for (var_a3 = (s8)sp5F; !done.value; var_a3 = (s8)((var_a3 + 1) % var_s1)) {
+		count++;
+		entry = &var_s2[var_a3];
+		x = entry->unk0 + temp_x;
+		x = (s16)x;
+		if (x <= 0 || roomGridWidth < x) {
+			sp58 = 0;
+			break;
+		}
+		y = entry->unk1 + temp_y;
+		y = (s16)y;
+		if (y <= 0 || D_800E6464 < y) {
+			sp58 = 0;
+			break;
+		}
+		if (D_800E6468[(roomGridWidth + 2) * y + x] != 0xFF) {
+			sp58 = 0;
+			break;
+		}
+		if (var_a3 == (u8)temp_v0) {
+			done.signedValue = 0;
+			break;
+		}
+	}
+
+	var_a3 = (s8) sp2C;
+	sp54 = 1;
+	count = 0;
+	do {
+		count++;
+		entry = &var_s2[var_a3];
+		x = entry->unk0 + temp_x;
+		x = (s16)x;
+		if (x <= 0 || roomGridWidth < x) {
+			sp54 = 0;
+			break;
+		}
+		y = entry->unk1 + temp_y;
+		y = (s16)y;
+		if (y <= 0 || D_800E6464 < y) {
+			sp54 = 0;
+			break;
+		}
+		if (D_800E6468[(roomGridWidth + 2) * y + x] != 0xFF) {
+			sp54 = 0;
+			break;
+		}
+		if (var_a3 == (u8)temp_v0) {
+			break;
+		}
+		if (var_a3 == 0) {
+			var_a3 = (s8) var_s1;
+		}
+		var_a3 = (s8)((var_a3 - 1) % var_s1);
+	} while (!done.value);
+
+	if ((sp54 != 0) && (sp58 != 0)) {
+		if (sp50 != 0) {
+			temp_v0 = 1;
+		} else {
+			temp_v0 = 2;
+		}
+	} else if (sp58 != 0) {
+		temp_v0 = 1;
+	} else if (sp54 != 0) {
+		temp_v0 = 2;
+	} else {
+		temp_v0 = 0;
+	}
+	return temp_v0;
+}
+
+// AI - Debug/free camera: controller 2 manually controls camera position and rotation
+// US func_80081764_169824 (src: GUESS, high)
+// EU func_80081794_16A384
+void UpdateInsideDebugCamera(void)
+{
+	s32 buttons;
+
+	buttons = currentControllerStates[CONTROLLER_TWO].button;
+
+	if (buttons & BUTTON_Z)
+	{
+		if (buttons & BUTTON_D_UP)
+		{
+			D_800E73F0.z++;
+		}
+		if (buttons & BUTTON_D_DOWN)
+		{
+			D_800E73F0.z--;
+		}
+	}
+	else
+	{
+		if (buttons & BUTTON_D_UP)
+		{
+			D_800E73F0.y++;
+		}
+		if (buttons & BUTTON_D_DOWN)
+		{
+			D_800E73F0.y--;
+		}
+	}
+
+	if (buttons & BUTTON_D_LEFT)
+	{
+		D_800E73F0.x++;
+	}
+	if (buttons & BUTTON_D_RIGHT)
+	{
+		D_800E73F0.x--;
+	}
+
+	if (buttons & BUTTON_C_LEFT)
+	{
+		D_800E73E0 -= 0xB6;
+	}
+	if (buttons & BUTTON_C_RIGHT)
+	{
+		D_800E73E0 += 0xB6;
+	}
+
+	if (buttons & BUTTON_C_UP)
+	{
+		D_800E73E4 += 0xB6;
+	}
+	if (buttons & BUTTON_C_DOWN)
+	{
+		D_800E73E4 -= 0xB6;
+	}
+
+	if (buttons & BUTTON_A)
+	{
+		D_800E73E8++;
+	}
+	if (buttons & BUTTON_B)
+	{
+		D_800E73E8--;
+	}
+
+	ClearHeldButtons(0x20, 1);
+
+	if (currentControllerStates[CONTROLLER_TWO].button & BUTTON_L)
+	{
+		osSyncPrintf("\n\n");
+		osSyncPrintf("lookAt, cameraYaw, cameraPitch, cameraViewDistance\n");
+		osSyncPrintf("%f, %f, %f, %d, %d, %f,\n", (f64)D_800E73F0.x, (f64)D_800E73F0.y, (f64)D_800E73F0.z, D_800E73E0, D_800E73E4, (f64)D_800E73E8);
+		osSyncPrintf("\n\n");
+	}
+
+	func_80080190_168250(&D_800E7410, &D_800E73F0, D_800E73E0, D_800E73E4, D_800E73E8);
+	D_8008DDF4_175EB4 = D_800E7410.x;
+	D_8008DDF8_175EB8 = D_800E7410.y * 2;
+	D_8008DDFC_175EBC = D_800E7410.z;
+
+	D_800E659C = D_800E73F0.x;
+	D_800E65A0 = D_800E73F0.y;
+	D_800E65A4 = D_800E73F0.z;
+}
+
+// AI - Store pointer to camera waypoint table
+void func_80081A18_169AD8(Unk169EC8Entry *arg0) {
+	D_800E7488 = arg0;
+}
+
+// AI - Save current camera state for cutscene/transition
+void func_80081A24_169AE4(void) {
+	D_800E73DF = 6;
+	D_800E7430 = D_800E73F0;
+	D_800E744C = D_800E73E0;
+	D_800E744E = D_800E73E4;
+	D_800E7450 = (s16) D_800E73E8;
+	D_800E7474 = 1.0f;
+}
+
+// AI - Restore saved camera state after cutscene/transition
+void func_80081AA8_169B68(void) {
+	D_800E73DF = D_80047F80;
+	D_800E73F0 = D_800E7430;
+	D_800E73E0 = D_800E744C;
+	D_800E73E4 = D_800E744E;
+	D_800E73E8 = (f32) D_800E7450;
+	func_80080190_168250(&D_800E7410, &D_800E73F0, D_800E73E0, D_800E73E4, D_800E73E8);
+}
+
+// AI - Smoothly interpolate camera between two saved states (cutscene transition)
+void func_80081B58_169C18(void) {
+	s32 temp;
+
+	if ((f64) D_800E7474 < 1.0) {
+		D_800E73F0.x = ((D_800E7458.x - D_800E73C8.x) * D_800E7474) + D_800E73C8.x;
+		D_800E73F0.y = ((D_800E7458.y - D_800E73C8.y) * D_800E7474) + D_800E73C8.y;
+		D_800E73F0.z = ((D_800E7458.z - D_800E73C8.z) * D_800E7474) + D_800E73C8.z;
+
+		temp = (s32) ((f32) D_800E746C + ((f32) (D_800E7464 - D_800E746C) * D_800E7474));
+		if (temp >= 0x8001) {
+			D_800E73E0 = temp + 0xFFFF0000;
+		} else if (temp < -0x8000) {
+			D_800E73E0 = temp + 0x10000;
+		} else {
+			D_800E73E0 = temp;
+		}
+
+		D_800E73E4 = (s16) (s32) ((f32) D_800E7470 + ((f32) (D_800E7468 - D_800E7470) * D_800E7474));
+		D_800E73E8 = (f32) D_800E7472 + ((f32) (D_800E746A - D_800E7472) * D_800E7474);
+		D_800E7474 += D_800E7478;
+	} else if ((f64) D_800E7478 == 1.0) {
+		D_800E73F0 = D_800E7458;
+		D_800E73E0 = (s16) D_800E7464;
+		D_800E73E4 = D_800E7468;
+		D_800E73E8 = (f32) D_800E746A;
+		D_800E7478 = 0.0f;
+	}
+
+	func_80080190_168250(&D_800E7410, &D_800E73F0, D_800E73E0, D_800E73E4, D_800E73E8);
+	D_8008DDF4_175EB4 = D_800E7410.x;
+	D_8008DDF8_175EB8 = D_800E7410.y;
+	D_8008DDFC_175EBC = D_800E7410.z;
+	D_800E659C = D_800E73F0.x;
+	D_800E65A0 = D_800E73F0.y;
+	D_800E65A4 = D_800E73F0.z;
+}
+
+// AI - Load a camera waypoint entry from the waypoint table
+void func_80081E08_169EC8(s16 arg0) {
+	Unk169EC8Entry *entry = &D_800E7488[arg0];
+
+	D_800E73F0.x = entry->unk0;
+	D_800E73F0.y = entry->unk4;
+	D_800E73F0.z = entry->unk8;
+	D_800E73E0 = (s16) entry->unkC;
+	D_800E73E4 = entry->unk10;
+	D_800E73E8 = (f32) entry->unk12;
+	D_800E7474 = 1.0f;
+}
+
+// AI - Set up smooth camera interpolation between two waypoints over a given duration
+void func_80081E90_169F50(s16 arg0, s16 arg1, s16 arg2) {
+	Unk169EC8Entry *v0;
+	Unk169EC8Entry *a3;
+
+	D_800E7474 = 0.0f;
+	v0 = &D_800E7488[arg0];
+	a3 = &D_800E7488[arg1];
+	D_800E7478 = (f32) (1.0 / (f64) (f32) arg2);
+	D_800E73C8.x = v0->unk0;
+	D_800E73C8.y = v0->unk4;
+	D_800E73C8.z = v0->unk8;
+	D_800E746C = v0->unkC;
+	D_800E7470 = v0->unk10;
+	D_800E7472 = v0->unk12;
+	D_800E7458.x = a3->unk0;
+	D_800E7458.y = a3->unk4;
+	D_800E7458.z = a3->unk8;
+	D_800E7464 = a3->unkC;
+	D_800E7468 = a3->unk10;
+	D_800E746A = a3->unk12;
+}
+
+// AI - Render an ASCII debug map showing collision grid, player position, and camera markers
+// US func_80081F98_16A058 (src: GUESS, high)
+// EU func_80081FC8_16ABB8
+void PrintInsideDebugMap(void) {
+	s16 playerX;
+	s16 playerY;
+	s32 row;
+	s16 x;
+	s16 y;
+	s32 col;
+	s8 markerCol;
+	s32 width;
+	u8 sp58[0x9C38];
+	u8 (*mapRows)[0xC8];
+	s32 secondMarker;
+	u8 pad4F;
+	u8 firstMarker;
+	s32 height;
+	s16 markerYaw;
+	const UnkS8Pair *markerOffsets;
+	s32 cell;
+
+	height = D_800E6464 + 2;
+	row = 0;
+	if (height > 0) {
+	do {
+		width = roomGridWidth + 2;
+		col = 0;
+		if (width > 0) {
+			do {
+				cell = D_800E6468[width * row + col];
+				cell |= 0;
+				if (cell == 0xFF) {
+				((u8 (*)[0xC8]) sp58)[row][col] = 0x5F;
+			} else if (cell == 1) {
+				((u8 (*)[0xC8]) sp58)[row][col] = 0x31;
+			} else {
+				((u8 (*)[0xC8]) sp58)[row][col] = 0x2E;
+			}
+				col++;
+				col--;
+				col++;
+			} while (col < width);
+		}
+		row++;
+	} while (row < (D_800E6464 + 2));
+	}
+
+	mapRows = (u8 (*)[0xC8]) sp58;
+	playerX = (s16) (D_800E6A78.realXPosition / 96.0f);
+	playerY = (s16) (D_800E6A78.unk54 / 96.0f);
+	mapRows[playerY][playerX] = 0x50;
+	markerYaw = 0x4000 - D_800E6A78.direction;
+
+	if (D_800E73E8 > 155.0f) {
+		markerOffsets = D_800A09A4_188A64;
+		for (markerCol = 0; markerCol < 0x18; markerCol += 2) {
+			x = ((const s8 *) markerOffsets)[markerCol] + playerX;
+			y = ((const s8 *) markerOffsets)[markerCol + 1] + playerY;
+			if ((x >= 0) && (y >= 0)) {
+				mapRows[y][x] = 0x4F;
+			}
+		}
+
+		firstMarker = func_800811DC_16929C(D_800E73E0, 1);
+		secondMarker = func_800811DC_16929C(markerYaw, 1);
+
+		x = markerOffsets[firstMarker].unk0 + playerX;
+		y = markerOffsets[firstMarker].unk1 + playerY;
+		if ((x >= 0) && (y >= 0)) {
+			mapRows[y][x] = 0x5E;
+		}
+
+		x = markerOffsets[secondMarker].unk0 + playerX;
+		y = markerOffsets[secondMarker].unk1 + playerY;
+		if ((x >= 0) && (y >= 0)) {
+			mapRows[y][x] = 0x21;
+		}
+	} else {
+		markerOffsets = D_800A09BC_188A7C;
+		for (markerCol = 0; markerCol < 0x10; markerCol += 2) {
+			x = ((const s8 *) markerOffsets)[markerCol] + playerX;
+			y = ((const s8 *) markerOffsets)[markerCol + 1] + playerY;
+			mapRows[y][x] = 0x2A;
+		}
+
+		firstMarker = func_800811DC_16929C(D_800E73E0, 0);
+		secondMarker = func_800811DC_16929C(markerYaw, 0);
+
+		x = markerOffsets[firstMarker].unk0 + playerX;
+		y = markerOffsets[firstMarker].unk1 + playerY;
+		if ((x >= 0) && (y >= 0)) {
+			mapRows[y][x] = 0x5E;
+		}
+
+		x = markerOffsets[secondMarker].unk0 + playerX;
+		y = markerOffsets[secondMarker].unk1 + playerY;
+		if ((x >= 0) && (y >= 0)) {
+			mapRows[y][x] = 0x21;
+		}
+	}
+
+	osSyncPrintf("--MAP\n");
+	for (row = 0; row < (D_800E6464 + 2); row++) {
+		if ((roomGridWidth + 2) > 0) {
+			col = 0;
+			do {
+				osSyncPrintf("%d ", D_800E6468[(row * D_800E6464) + col]);
+				col++;
+			} while (col < (roomGridWidth + 2));
+		}
+		osSyncPrintf("\n");
+	}
+}
+
+// AI - Camera wall avoidance: detect collisions and rotate camera to prevent clipping
+// US func_8008247C_16A53C (src: GUESS, high)
+// EU func_800824AC_16B09C
+void CameraAvoidWalls(void) {
+	s32 magnitude;
+	u8 sp6B;
+	u8 sp6A;
+	Vec3f sp5C;
+	Vec3f sp50;
+	s32 pad4C;
+	Unk8007CAA8_6A40 sp2C;
+	s32 delta;
+	s16 tempA0;
+	s16 tempA1;
+
+	if (D_800E7480 != 0) {
+		delta = func_80080DA8_168E68(D_800E7484, D_800E73E0);
+		if (delta >= 0) {
+			magnitude = delta;
+		} else {
+			magnitude = -delta;
+		}
+
+		if (magnitude < 0xB6) {
+			D_800E7480 = 0;
+			if (D_800A0964_188A24 == 0) {
+				D_800E73E0 = D_800E7484;
+			} else {
+				D_800E73E0 = D_800E739C;
+			}
+		} else if (D_800A0964_188A24 == 0) {
+			D_800E73E0 -= delta / 8;
+		} else {
+			D_800E73E0 = D_800E739C;
+		}
+		return;
+	}
+
+	sp5C.x = D_800E6A78.realXPosition;
+	sp5C.z = D_800E6A78.unk54;
+	sp50.x = (D_800E7410.x + 96.0f) - D_800E6A78.realXPosition;
+	sp50.z = (D_800E7410.z + 96.0f) - D_800E6A78.unk54;
+	func_8007B65C_16371C(&sp5C, &sp50, 10.0f, &sp2C);
+
+	if (sp2C.unk1C != 0) {
+		sp6B = sp2C.unkC;
+		sp6A = sp2C.unkD;
+		osSyncPrintf("Camera Collision Occured x: %d z: %d\n", sp6B, sp6A);
+
+		switch (sp2C.unkE) {
+				case 1:
+					D_800E7480 = 1;
+					
+					tempA0 = (s16) (sp6B + 1);
+					if (D_800E6468[((roomGridWidth + 2) * (s16) (sp6A + 1)) + tempA0] != 0xFF) {
+						D_800E7484 = 0;
+					} else if (D_800E6468[((roomGridWidth + 2) * (s16) (sp6A - 1)) + tempA0] != 0xFF) {
+						D_800E7484 = 0x7FFF;
+					} else if (D_800E73F0.z < D_800E7410.z) {
+						D_800E7484 = 0;
+					} else {
+						D_800E7484 = 0x7FFF;
+					}
+					osSyncPrintf("Left Face Hit\n");
+					return;
+
+				case 2:
+					D_800E7480 = 1;
+					
+					tempA0 = (s16) (sp6B - 1);
+					if (D_800E6468[((roomGridWidth + 2) * (s16) (sp6A + 1)) + tempA0] != 0xFF) {
+						D_800E7484 = 0;
+					} else if (D_800E6468[((roomGridWidth + 2) * (s16) (sp6A - 1)) + tempA0] != 0xFF) {
+						D_800E7484 = 0x7FFF;
+					} else if (D_800E73F0.z < D_800E7410.z) {
+						D_800E7484 = 0x7FFF;
+					} else {
+						D_800E7484 = 0;
+					}
+					osSyncPrintf("Right Face Hit\n");
+					return;
+
+				case 3:
+					D_800E7480 = 1;
+					
+					tempA0 = (s16) (sp6A - 1);
+					tempA1 = tempA0;
+					if (D_800E6468[((roomGridWidth + 2) * tempA0) + (s16) (sp6B - 1)] != 0xFF) {
+						D_800E7484 = -0x4000;
+					} else if (D_800E6468[((roomGridWidth + 2) * tempA1) + (s16) (sp6B + 1)] != 0xFF) {
+						D_800E7484 = 0x4000;
+					} else if (D_800E73F0.x < D_800E7410.x) {
+						D_800E7484 = 0x4000;
+					} else {
+						D_800E7484 = -0x4000;
+					}
+					osSyncPrintf("Front Face Hit\n");
+					return;
+
+				case 4:
+					D_800E7480 = 1;
+					
+					tempA0 = (s16) (sp6A + 1);
+					tempA1 = tempA0;
+					if (D_800E6468[((roomGridWidth + 2) * tempA0) + (s16) (sp6B - 1)] != 0xFF) {
+						D_800E7484 = -0x4000;
+					} else if (D_800E6468[((roomGridWidth + 2) * tempA1) + (s16) (sp6B + 1)] != 0xFF) {
+						D_800E7484 = 0x4000;
+					} else if (D_800E73F0.x < D_800E7410.x) {
+						D_800E7484 = -0x4000;
+					} else {
+						D_800E7484 = 0x4000;
+					}
+					osSyncPrintf("Back Face Hit\n");
+					return;
+
+				case 0:
+					osSyncPrintf("ERROR: NO FACES HIT\n");
+					return;
+		}
+	} else if (D_800E73E0 == D_800E7484) {
+		if (func_8007C698_164758((s32) D_800E7410.x, (s32) D_800E7410.z) != 0) {
+			D_800E7480 = 1;
+			D_800E7484 = (D_800E73E0 + 0x4000) % 0x10000;
+			osSyncPrintf("CAMERA IS OUTSIDE ROOM,  RESETTING YAW inWallYaw=%d, cameraYaw=%d\n", D_800E7484, D_800E73E0);
+		}
+	}
+}
+
+// AI - Set up interior gameplay pointer tables (initialisation)
+void func_80082AA0_16AB60(void) {
+	func_80017AAC_186AC();
+	D_80034460_35060 = &D_800E7490;
+	D_80034468_35068 = (s32) &D_800EAD90;
+	D_80034470_35070 = (s32) &D_800EAE98;
+	dialogueOffsets = &D_800EAC90;
+	D_80052AD8 = 0;
+}
+
+// AI - Set up interior gameplay pointer tables (re-entry)
+void func_80082B04_16ABC4(void) {
+	D_80034460_35060 = &D_800E7490;
+	D_80034468_35068 = (s32) &D_800EAD90;
+	D_80034470_35070 = (s32) &D_800EAE98;
+	dialogueOffsets = &D_800EAC90;
+	D_80034484_35084 = 0;
+}
+
+// AI - Handle interior gameplay: screen fade colors and entering/exiting state transitions
+void func_80082B50_16AC10(void)
+{
+	s32 temp;
+	if (interiorStateFlags & 1)
+	{
+		if (func_80017B78_18778() == 1)
+		{
+			D_800A0A1C_188ADC = D_80034484_35084;
+			D_800E7398 = 1;
+			if (!(interiorStateFlags & 0x408))
+			{
+				interiorStateFlags |= 2;
+			}
+		}
+		if (func_80018A58_19658() != 0)
+		{
+			if (D_800A0A1C_188ADC != 0)
+			{
+				func_80018AEC_196EC(0x32, 0x32, 0x78);
+			}
+			else
+			{
+				func_80018AEC_196EC(0x78, 0x32, 0x78);
+			}
+			if (func_80018AA0_196A0() != 0)
+			{
+				D_80053BF4 = 0xFF;
+				D_80053BF2 = D_80053BF4;
+				D_80053BF0 = D_80053BF2;
+				if (D_800A0A1C_188ADC != 0)
+				{
+					D_80053BF8 = 0x7F;
+					D_80053BFA = 0xC8;
+					D_80053BFC = 0xDC;
+					D_80053BF6 = 0;
+					D_80053BFE = 0xFF;
+				}
+				else
+				{
+					D_80053BF8 = 0xDC;
+					D_80053BFA = 0xC8;
+					D_80053BFC = 0x7F;
+					D_80053BF6 = 0;
+					D_80053BFE = 0xFF;
+				}
+				gDPPipeSync(displayListCursor++);
+				UpdateDialogue();
+				if (D_800A0A1C_188ADC != 0)
+				{
+					D_80053BF0 = 0x7F;
+					D_80053BF2 = 0xC8;
+					D_80053BF4 = 0xDC;
+					D_80053BF6 = 0;
+					D_80053BFE = 0xFF;
+				}
+				else
+				{
+					D_80053BF0 = 0xDC;
+					D_80053BF2 = 0xC8;
+					D_80053BF4 = 0x7F;
+					D_80053BF6 = 0;
+					D_80053BFE = 0xFF;
+				}
+				D_80053BFC = 0xFF;
+				D_80053BFA = D_80053BFC;
+				D_80053BF8 = D_80053BFA;
+				if (func_80017B78_18778() == 0xFFFF)
+				{
+					D_800E7398 = 0;
+					interiorStateFlags &= ~2;
+					if (interiorStateFlags & 8)
+					{
+						func_8007AE40_162F00();
+						interiorStateFlags &= ~8;
+					}
+					if (interiorStateFlags & 0x1000)
+					{
+						interiorStateFlags &= ~0x1000;
+					}
+					if (interiorStateFlags & 0x400)
+					{
+						interiorStateFlags &= ~0x400;
+					}
+				}
+				gDPPipeSync(displayListCursor++);
+				gDPSetCombineMode(displayListCursor++, G_CC_MODULATEIA, G_CC_MODULATEIA);
+			}
+		}
+	}
+	D_80052AD8 += 1;
+}

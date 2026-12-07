@@ -1,14 +1,9 @@
 # EU (PAL) port -- working notes
 
 Objective: build a byte-exact EU ROM (`baserom.eu.z64`, size `0xC00000`, SHA1
-`67750E2E7AB46FEDF65A271AB7F4C7AAD92AE355`), reusing the NA source tree: the C
-under `src.us/core/` is shared between regions (the EU build compiles it with
-`-DVERSION_EU`), and the rest of `src.us/` is NA-only. EU-only C stubs live under
-`src.eu/` and EU assembly and data under `asm.eu/`. The maintainer's stated end
-state is one source tree whose few version differences are switched by `#ifdef`;
-`src.us` is expected to be renamed `src` later (that has not happened) and is
-treated as that tree until then. The port is done when `build.eu/bh.eu.z64`
-reproduces `baserom.eu.z64` byte for byte, without regressing the NA build.
+`67750E2E7AB46FEDF65A271AB7F4C7AAD92AE355`), using one C source tree under `src/`. Both versions compile core and
+the files in `shared_overlay_files.txt`. PAL uses `-DVERSION_EU` and links
+against its own extraction under `asm.eu/` and `assets.eu/`.
 
 ## Current state
 
@@ -28,12 +23,12 @@ Tools in play:
   localises size errors by comparing built objects against the target layout.
 - `tools/gen_eu_symbol_collisions.py` -- emits `eu_` symbol pins (see below).
 - `tools/asm-processor/asm_processor.py --asm-root
-  asm/nonmatchings/core=asm.eu/src.us/core` -- passed by the EU build only, so
+  asm=asm.eu` -- passed by the EU build only, so
   that the one version-neutral `GLOBAL_ASM` pragma of a shared file reads the EU
   extraction; `tests/asm_root_check.sh` checks it. See
   "Sharing a file that still has GLOBAL_ASM" in `docs/pal-vs-na.md`.
-- `tools/progress.py --version eu` -- counts the PAL build (`src.eu` plus the
-  shared `src.us/core`, each file read as the EU build compiles it) into
+- `tools/progress.py --version eu` -- counts the PAL build (the shared manifest plus
+  `src/core`, each file read as the EU build compiles it) into
   `docs/progress.eu.json`, which `docs/eu.html` shows. The default run is the
   NTSC count behind `docs/index.html` and is unchanged.
   `tests/progress_eu_check.sh` checks both.
@@ -45,7 +40,7 @@ removed once the last core file was converted and are in the history at commit
 
 ## Symbol renames (eu_ collisions)
 
-Shared C in `src.us/core/` keeps NA symbol names (`D_<vram>_<rom>`). EU
+Shared C in `src/core/` keeps NA symbol names (`D_<vram>_<rom>`). EU
 auto-labels collide with those names whenever the same name maps to a different
 address in the EU image, so a reference silently binds to the wrong address.
 
@@ -69,14 +64,14 @@ line and accepts only `//` comments; `ld -T` accepts only `/* */`.
 
 - The EU core tail, ROM `0x3F490`-`0x40750`, is byte-identical to NA
   `0x3F460`-`0x40720` (0 of 4800 bytes differ), so the shared
-  `src.us/core/rsp_data.c` uses the same `[344]` array for both versions.
+  `src/core/rsp_data.c` uses the same `[344]` array for both versions.
 - E830's rodata and FD80's rodata are byte-identical between the versions
   (EU `0x38250`-`0x383C0` against NA `0x38220`-`0x38390`). E830's rodata is
-  `0x30` bytes in both maps, and FD80's starts at EU `0x38280` (NA `0x38250`) with
-  the three `const f32` arrays, so the shared `FD80.c` emits them for both
-  versions. The EU asm's labels for those floats are aliased to the shared
-  names in `undefined_syms.eu.txt` (`D_80037680_38280 = D_80037650_38250;` and
-  the two that follow it).
+  originally occupied `0x30` bytes, followed by three explicit `const f32`
+  arrays at EU `0x38280` (NA `0x38250`). These are now inline literals in
+  `E830.c`; its generated constant pool occupies `0x40` bytes, preserving
+  the following strings' addresses. The three EU linker aliases for the
+  removed arrays are no longer needed.
 - The frontend overlay starts at EU `0x40750`, vram `0x800702A0`; see
   `docs/pal-vs-na.md`.
 - An earlier version of the port started FD80's rodata at `0x38290` and the
@@ -105,11 +100,11 @@ measurements behind it so they are not lost. Measured on 2026-10-12 unless a
 file is named.
 
 - The NTSC to PAL shift is piecewise constant in core: 0 up to
-  `func_80006DDC_79DC`, then +0x38, then +0x30 (`docs/pal-vs-na.md`,
+  `LoadAndPlayLevels`, then +0x38, then +0x30 (`docs/pal-vs-na.md`,
   `tools/pal_us_diff.py`).
 - Core has 682 functions: 139 byte-identical, 542 with the same opcode in every
   word and different immediates (mostly relocations; relocation-only was not
-  checked for these) and 1 genuinely different (`func_80006DDC_79DC`). Source:
+  checked for these) and 1 genuinely different (`LoadAndPlayLevels`). Source:
   `tools/pal_us_diff.py` (its `EXACT`, `SHAPE` and `DIFF` classes), as written to
   `docs/pal-na-diff.txt` and summarised in `docs/pal-vs-na.md`.
 - All 38 unmatched shared core functions have the same instruction stream in the
@@ -231,7 +226,7 @@ NTSC recompiles identically for the EU shape.
   Six files hold unmatched functions (38 pragmas, each named once). `AD60.c`
   and `53F0.c` hold hand-written jump tables of NA code addresses, so each table
   has a `VERSION_US` / `VERSION_EU` initialiser (EU is NA + 0x30 in `AD60.c`,
-  + 0x38 in `53F0.c`). `53F0.c` also holds `func_80006DDC_79DC`, the one
+  + 0x38 in `53F0.c`). `53F0.c` also holds `LoadAndPlayLevels`, the one
   function that really differs in PAL: the NA C under `VERSION_US`, the EU
   assembly under `VERSION_EU` (a 39th pragma, also named `asm/...`). The
   pairing and the conversion were done by two tools, `eu_symbol_pairs.py` and
@@ -254,7 +249,7 @@ NTSC recompiles identically for the EU shape.
   `VERSION_EU` and `NON_MATCHING` conditions evaluated, `NON_MATCHING` off).
   Result, the same at `32aaef7ad` and with the version-neutral pragma: 318 of
   2257 functions matched (14.09 percent). Core is 316 of 355 (38
-  `NON_MATCHING` in both versions, and `func_80006DDC_79DC`, which is C in NTSC
+  `NON_MATCHING` in both versions, and `LoadAndPlayLevels`, which is C in NTSC
   and assembly in PAL); the three gameplay overlays are 2 of 1898 (two empty
   functions, the rest `GLOBAL_ASM` stubs because the overlays are not shared
   with NTSC); `src.eu/libultra` adds 4 stubs. The level overlays and most of
@@ -355,7 +350,7 @@ NTSC recompiles identically for the EU shape.
   `core/1050` block) as well as named in `symbol_addrs.eu.txt`; the link script assignment turned them into absolute symbols,
   which a recompiler that reads function symbols does not recompile or recognise as functions. The four assignments are gone.
 - 2026-10-14: The first half of the frontend overlay (`40720.c`) is shared with PAL (branch `pal-share-overlays`). Of its 113 NTSC
-  functions 106 pair identically; three matched ones that differ in PAL take their PAL assembly under `#ifdef VERSION_EU` (`func_80076FD8_47488`:
+  functions 106 pair identically; three matched ones that differ in PAL take their PAL assembly under `#ifdef VERSION_EU` (`ShowLanguageSelectScreen`:
   NTSC returns 3 in two instructions, PAL has 103; `func_80077E88_48338`: 162 against 170; `func_8007B900_4BDB0`: 131 against 126), and
   `func_8007BB0C_4BFBC` differs in four arguments (one macro). PAL's read-only data is its own rodata object: it differs from NTSC from offset
   0xB40 on (build date, the Gremlin publisher notice, and the end-screen text in English, French and German where NTSC has one). The footprint on
@@ -363,3 +358,13 @@ NTSC recompiles identically for the EU shape.
   `docs/pal-vs-na.md`, "A shared file whose PAL code or data differs", has the method and the traps (an asm-processor change turned out to be
   unnecessary; the three pragmas resolve through `asm/nonmatchings` once both versions are extracted again).
 - 2026-10-15: With #434 and #435 merged every gameplay and level overlay file is shared with PAL (`shared_overlay_files.txt`, 46 entries); `src.eu` holds only `libultra/sl.c`, a `GLOBAL_ASM` stub with nothing to share. The PAL progress page reads 2224 of 2722 functions matched (81.7 percent, 99.67 percent decompiled) with `tools/progress.py --version eu`; the US page reads 2568 of 3058 (83.98 percent); both measured on `b5365fa2`. The PAL history chart is empty until a second weekly point shares core, because the series starts at the first week whose `bh.eu.yaml` names `../src.us/core`. The PAL page note was cut to what it counts; the 2026-10-12 relocation measurement above stays here.
+- 2026-10-25: No `GLOBAL_ASM` stub is left in either build. `libultra/sl.c` is shared with PAL (`bh.eu.yaml` names
+  `../src.us/libultra/sl` for its code at 0x1B970 and data at 0x35A00, and `shared_overlay_files.txt` lists it); one pin,
+  `D_80034E00_35A00 = alGlobals;`, keeps the EU label that the other libultra assembly still uses. `src.eu` is now empty
+  (kept by a `.gitkeep`). The last three PAL-only bodies are C beside their NTSC ones: `ShowLanguageSelectScreen` and
+  `func_80077E88_48338` in `40720.c`, and `LoadAndPlayLevels` in `core/53F0.c` (#457 had matched
+  `func_8007B900_4BDB0` for both versions). They use the shared NTSC names of every variable and function. The
+  `53F0.c` match needed `Unk80052B2C.unk40` typed `s32`, not `u8*`: every write
+  stores 3, and PAL keeps that 3 in one register with the level checks. The boot entry moved into `src.us/core/entry.s`,
+  included by the save code's file so both stay one object (see `ExampleFixes`); `tools/progress.py` counts it as
+  handwritten, not as a stub.

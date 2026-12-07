@@ -12,7 +12,7 @@ options:
   generated_c_preamble: |
     #include <ultra64.h>
     #include "common.h"
-  src_path: src.us
+  src_path: src
   extensions_path: tools/splat_ext
   lib_path: build/lib
   migrate_rodata_to_functions: no
@@ -23,7 +23,23 @@ options:
   asm_data_macro: dlabel
   asm_end_label: endlabel
   image_type_in_extension: yes
+  gfx_ucode: f3dex
   segment_symbols_style: makerom
+# Overlays are linked where what they follow ends, so they move when it grows.
+vram_classes:
+  - {name: kernel, vram: 0x80000400}
+  - {name: gameplay_frontend, vram: 0x80070270, follows_classes: [kernel]}
+  - {name: gameplay_outside, vram: 0x80070270, follows_classes: [kernel]}
+  - {name: gameplay_inside, vram: 0x80070270, follows_classes: [kernel]}
+  # Buffers shared by core and the gameplay overlays, after the largest of those.
+  - {name: gameplay_buffers, vram: 0x80160300, follows_classes: [gameplay_frontend, gameplay_outside, gameplay_inside]}
+  # Each level overlay is loaded after the shared buffers.
+  - {name: level_greece, vram: 0x802D4CD0, follows_classes: [gameplay_buffers]}
+  - {name: level_java, vram: 0x802D4CD0, follows_classes: [gameplay_buffers]}
+  - {name: level_america, vram: 0x802D4CD0, follows_classes: [gameplay_buffers]}
+  - {name: level_siberia, vram: 0x802D4CD0, follows_classes: [gameplay_buffers]}
+  - {name: level_comet, vram: 0x802D4CD0, follows_classes: [gameplay_buffers]}
+
 segments:
   - name: header
     type: header
@@ -36,19 +52,22 @@ segments:
   - name: core
     type: code
     start: 0x1000
-    vram: 0x80000400
+    vram_class: kernel
+    bss_size: 0x30750
     subsegments:
-      - [0x1000, c, core/1050] # Boot assembly and save code share epilogue alignment.
+      - [0x1000, c, core/1050]
       - [0x53D0, c, core/53D0]
       - [0x53F0, c, core/53F0] # Objectives
       - [0xAD60, c, core/AD60] # Text rendering?
+      - [0xD390, c, core/animation_channels]
       - [0xE830, c, core/E830]
-      - [0xFB00, c, core/FD80] # Boot and scheduler share epilogue alignment.
-      - [0x10A50, c, core/10A20]
+      - [0xFB00, c, core/FD80]
       - [0x10BC0, c, core/loader] # original src filename
+      - [0x12C80, c, core/commons] # uninitialised globals (originally common symbols), BSS only
+      - [0x12C80, c, core/commons_2]
       - [0x12C80, c, core/12C80] # Sounds, Dialogue
       - [0x17EE0, c, core/17EE0] # Dialogue
-      - [0x1B060, c, core/1B060]
+      - [0x1B060, hasm, core/1B060] # MIO0 decoder
       - [0x1B100, c, core/1B100]
       - [0x1B7E0, c, libultra/aisetfreq]
       - [0x1B940, c, libultra/sl]
@@ -179,8 +198,8 @@ segments:
       - [0x293C0, c, libultra/vi]
       - [0x29500, c, libultra/vigetcurrcontext]
       - [0x29510, c, libultra/viswapcontext]
-      - [0x29870, asm] # custom SP task DMA func
-      - [0x29960, asm] # custom SP task DMA func
+      - [0x29870, c, libultra/cartrominit]
+      - [0x29960, c, libultra/leodiskinit]
       - [0x29A60, c, libultra/piacs]
       - [0x29B20, c, libultra/pirawdma]
       - [0x29C00, c, libultra/epirawdma]
@@ -219,19 +238,16 @@ segments:
       - [0x2E390, c, libultra/yieldthread]
       - [0x2E3E0, c, libultra/seq]
       - [0x2EA00, c, libultra/synsetpriority]
+      - [0x2EA10, c, libultra/bss_800700C0]
       # RSP microcode blobs (binary). Their CPU-side pointers live in core/1050.c and core/FD80.c.
       - [0x2EA10, databin, rsp/rspboot]    # RSP boot ucode: rspbootTextStart, 0xD0 bytes
       - [0x2EAE0, databin, rsp/gfxucode]   # M_GFXTASK ucode: D_8002DEE0_2EAE0, 0x1430 bytes (game loads ucode_size 0x1000)
       - [0x2FF10, databin, rsp/audioucode] # M_AUDTASK ucode: D_8002F310_2FF10, 0x1E10 bytes
       - [0x31D20, .data, core/1050]        # shared identity/scale Mtx + 5 static display lists
       - [0x31FD0, .data, core/53F0]
-      - [0x32000, .data, core/32000]
-      - [0x32050, .data, core/32050]
-      - [0x320D0, .data, core/320D0]
       - [0x32250, .data, core/AD60]
       - [0x32680, .data, core/E830]
-      - [0x32750, .data, core/10A20]
-      - [0x32760, .data, core/FD80]
+      - [0x32750, .data, core/FD80]
       - [0x32790, .data, core/loader]
       - [0x328A0, .data, core/12C80]
       - [0x348C0, .data, core/17EE0]
@@ -241,9 +257,8 @@ segments:
       - [0x359F0, .data, libultra/aisetnextbuf]
       - [0x35A00, .data, libultra/controller]
       - [0x35A10, .data, libultra/sins]
-      - [0x36210, .data, libultra/parameters_data]
-      - [0x36220, .data, libultra/globalintmask_data]
-      - [0x36230, .data, libultra/vidata]
+      - [0x36210, .data, libultra/initialize]
+      - [0x36230, .data, libultra/vidata] # ToDo copy c from https://github.com/n64decomp/pw64/blob/72ba33bd6b008cdd13c7e02e6aba5862ffb91867/src/libultra/io/vitbl.c#L1137
       - [0x36F50, .data, libultra/vimgr]
       - [0x36F70, .data, libultra/pimgr]
       - [0x36FA0, .data, libultra/thread_data]
@@ -260,6 +275,7 @@ segments:
       - [0x37440, .rodata, core/1050]
       - [0x378B0, .rodata, core/53F0]
       - [0x38060, .rodata, core/AD60]
+      - [0x38210, .rodata, core/animation_channels]
       - [0x38220, .rodata, core/E830]
       - [0x38260, .rodata, core/FD80]
       - [0x38380, .rodata, core/loader]
@@ -279,6 +295,10 @@ segments:
       - [0x3A7D0, .rodata, libultra/align]
       - [0x3A7E0, .rodata, libultra/rotateRPY]
       - [0x3A7F0, .rodata, libultra/exceptasm_data]
+      # __osException's interrupt dispatch table, generated so its entries are labels in exceptasm.s
+      # (C would have to put a table of pointers in .data).
+      - [0x3A810, rodata, libultra/exceptasm_jtbl]
+      - [0x3A840, .rodata, libultra/exceptasm_rodata]
       - [0x3A8C0, .rodata, libultra/drvrNew]
       - [0x3A8E0, .rodata, libultra/resample]
       - [0x3A920, .rodata, libultra/env]
@@ -297,21 +317,38 @@ segments:
       - [0x3F420, .rodata, core/camera_curve]
       - [0x3F460, .rodata, core/rsp_data]
 
-      - {start: 0x40720, type: .fixed_bss, name: core/12C80, vram: 0x8006AB10}
+      # BSS that no C file declares yet is generated as labelled storage by the `bss`
+      # subsegments, so the C files' BSS (.c_bss) follows at its original address
+      # without being pinned there. 53F0 and FD80 define variables of commons.c for codegen;
+      # they are made common symbols before linking (common_symbols.txt).
+      - {start: 0x40720, type: .c_bss, name: core/commons, vram: 0x8003FB20}
+      - {start: 0x40720, type: .c_bss, name: core/commons_2, vram: 0x8004DC50}
+      - {start: 0x40720, type: .c_bss, name: core/12C80, vram: 0x8006AB10}
+      - {start: 0x40720, type: .c_bss, name: core/17EE0, vram: 0x8006AC10}
+      - {start: 0x40720, type: .c_bss, name: libultra/motor, vram: 0x8006C700}
+      - {start: 0x40720, type: .c_bss, name: libultra/rotate, vram: 0x8006CA50}
+      - {start: 0x40720, type: .c_bss, name: libultra/cartrominit, vram: 0x8006EFA0}
+      - {start: 0x40720, type: .c_bss, name: libultra/leodiskinit, vram: 0x8006F020}
+      - {start: 0x40720, type: .c_bss, name: libultra/piacs, vram: 0x8006F0A0}
+      # BSS after the libultra objects that nothing references, up to the gameplay overlays.
+      - {start: 0x40720, type: .c_bss, name: libultra/bss_800700C0, vram: 0x800700C0}
+      - {start: 0x40720, type: .c_bss, name: core/53F0, vram: 0x80070270}
+      - {start: 0x40720, type: .c_bss, name: core/FD80, vram: 0x80070270}
 
-      # Anchor private reference storage; PI handles occupy the gap before piacs.
-      - {start: 0x40720, type: .fixed_bss, name: libultra/rotate, vram: 0x8006CA50}
-      - {start: 0x40720, type: .fixed_bss, name: libultra/piacs, vram: 0x8006F0A0}
 
   - name: overlay_gameplay_frontend
     type: code
+    subalign: 4
+    bss_size: 0x33000
     start: 0x40720
-    vram: 0x80070270
+    vram_class: gameplay_frontend
     exclusive_ram_id: 80070270
     overlay: true
     subsegments:
-      - [0x40720, c, overlay_gameplay/frontend/40720]
-      - [0x52690, c, overlay_gameplay/frontend/52690]
+      - [0x40720, c, overlay_gameplay/frontend/40720] # User interface, frontend state management
+      - [0x4DC90, c, overlay_gameplay/frontend/4DC90] # Intro cutscene
+      - [0x52690, c, overlay_gameplay/frontend/52690] # Level transition, intro cutscene effects
+      - [0x60E60, c, overlay_gameplay/frontend/bss_800AED70]
       - [0x60E60, .data, overlay_gameplay/frontend/data_60E60]
       - [0x61D50, .data, overlay_gameplay/frontend/data_61D50]
       - [0x62550, .data, overlay_gameplay/frontend/data_62550]
@@ -323,9 +360,9 @@ segments:
       - [0x63D50, .data, overlay_gameplay/frontend/data_63850]
       - [0x64250, .data, overlay_gameplay/frontend/data_63850]
       - [0x64750, .data, overlay_gameplay/frontend/data_64750]
-      - [0x64B90, .data, overlay_gameplay/frontend/data_64B90]
-      - [0x64D10, .data, overlay_gameplay/frontend/data_64D10]
-      - [0x64E00, .data, overlay_gameplay/frontend/40720]
+      - [0x64B90, .data, overlay_gameplay/frontend/40720]
+      - [0x64E00, .data, overlay_gameplay/frontend/4DC90]
+      - [0x64E90, .data, overlay_gameplay/frontend/52690]
       - [0x64F70, .data, overlay_gameplay/frontend/data_64F70]
       - [0x650C0, .data, overlay_gameplay/frontend/data_650C0]
       - [0x65350, .data, overlay_gameplay/frontend/data_65350]
@@ -343,13 +380,18 @@ segments:
       - [0x7AAF0, .data, overlay_gameplay/frontend/data_68FA0]
       - [0x7C598, .data, overlay_gameplay/frontend/data_68FA0]
       - [0x7CDA0, .data, overlay_gameplay/frontend/data_68FA0]
-      - [0x7D5A0, .rodata, overlay_gameplay/frontend/40720]
-      - [0x7F0F0, .rodata, overlay_gameplay/frontend/52690]
+      - [0x7D5A0, .rodata, overlay_gameplay/frontend/data_64750]
+      - [0x7DBB0, .rodata, overlay_gameplay/frontend/40720]
+      - [0x7ED90, .rodata, overlay_gameplay/frontend/4DC90]
+      - [0x7EF30, .rodata, overlay_gameplay/frontend/52690]
+      # No frontend C file declares BSS yet: it is all generated as labelled storage.
+      - {start: 0x7F220, type: .c_bss, name: overlay_gameplay/frontend/bss_800AED70, vram: 0x800AED70}
 
   - name: overlay_gameplay_outside
     type: code
     start: 0x7F220
-    vram: 0x80070270
+    vram_class: gameplay_outside
+    bss_size: 0x16F80
     exclusive_ram_id: 80070270
     overlay: true
     subsegments:
@@ -360,20 +402,28 @@ segments:
       - [0x884C0, c, overlay_gameplay/outside/884C0] # Aliens, humans
       - [0x9BFF0, c, overlay_gameplay/outside/9BFF0] # Aliens, humans
       - [0xA40B0, c, overlay_gameplay/outside/A40B0] # Debug
+      - [0xA49A0, c, overlay_gameplay/outside/bss_80149380]
       - [0xA49A0, c, overlay_gameplay/outside/A49A0] # Map
+      - [0xAAA70, c, overlay_gameplay/outside/bss_8014ED40]
       - [0xAAA70, c, overlay_gameplay/outside/AAA70] # HUD
       - [0xB2CB0, c, overlay_gameplay/outside/B2CB0] # Aliens
+      - [0xB49C0, c, overlay_gameplay/outside/bss_8014F6D0]
       - [0xB49C0, c, overlay_gameplay/outside/B49C0] # Beacons, Powerups
       - [0xB8290, c, overlay_gameplay/outside/B8290] # Aliens
+      - [0xBA200, c, overlay_gameplay/outside/B8290_tail]
       - [0xBD270, c, overlay_gameplay/outside/trigger]
       - [0xBF9C0, c, overlay_gameplay/outside/BF9C0] # Shield walls, gates, terrain, water
       - [0xCFE30, c, overlay_gameplay/outside/CFE30] # Special effects
       - [0xF6A50, c, overlay_gameplay/outside/F6A50] # Camera
       - [0xF7870, c, overlay_gameplay/outside/F7870_empty]
+      - [0xF7870, c, overlay_gameplay/outside/bss_8014F820]
       - [0xF7870, c, overlay_gameplay/outside/F7870] # Shadows
       - [0xF9230, c, overlay_gameplay/outside/F9230] # Animation
+      - [0xFEC70, c, overlay_gameplay/outside/bss_801575D0]
       - [0xFEC70, c, overlay_gameplay/outside/FEC70] # cutscenes
       - [0x101840, c, overlay_gameplay/outside/101840] # Adam/vehicle control
+      - [0x108BF0, c, overlay_gameplay/outside/bss_80158B80]
+      - [0x108BF0, c, overlay_gameplay/outside/108BF0]
       - [0x124ED0, c, overlay_gameplay/outside/buildings]
       - [0x1312D0, c, overlay_gameplay/outside/1312D0] #  shooting
       - [0x13DA70, c, overlay_gameplay/outside/13DA70] # End of stage/level UI
@@ -399,6 +449,7 @@ segments:
       - [0x14D400, .data, overlay_gameplay/outside/F9230]
       - [0x14EC70, .data, overlay_gameplay/outside/FEC70]
       - [0x14EC80, .data, overlay_gameplay/outside/101840]
+      - [0x14F9A0, .data, overlay_gameplay/outside/108BF0]
       - [0x14F9B0, .data, overlay_gameplay/outside/buildings]
       - [0x14FA60, .data, overlay_gameplay/outside/1312D0]
       - [0x14FB50, .data, overlay_gameplay/outside/13DA70]
@@ -416,6 +467,7 @@ segments:
       - [0x1516F0, .rodata, overlay_gameplay/outside/B2CB0]
       - [0x151740, .rodata, overlay_gameplay/outside/B49C0]
       - [0x1518B0, .rodata, overlay_gameplay/outside/B8290]
+      - [0x1518C0, .rodata, overlay_gameplay/outside/B8290_tail]
       - [0x151A60, .rodata, overlay_gameplay/outside/trigger]
       - [0x151CC0, .rodata, overlay_gameplay/outside/BF9C0]
       - [0x151E50, .rodata, overlay_gameplay/outside/CFE30]
@@ -424,7 +476,7 @@ segments:
       - [0x153290, .rodata, overlay_gameplay/outside/F9230]
       - [0x1534A0, .rodata, overlay_gameplay/outside/FEC70]
       - [0x153650, .rodata, overlay_gameplay/outside/101840]
-      - [0x153B50, .rodata, overlay_gameplay/outside/101840_rodata]
+      - [0x1539F0, .rodata, overlay_gameplay/outside/108BF0]
       - [0x153D70, .rodata, overlay_gameplay/outside/buildings]
       - [0x153FD0, .rodata, overlay_gameplay/outside/1312D0]
       - [0x154360, .rodata, overlay_gameplay/outside/1312D0_rodata]
@@ -432,17 +484,45 @@ segments:
       - [0x154600, .rodata, overlay_gameplay/outside/1416E0]
       - [0x1546C0, .rodata, overlay_gameplay/outside/145D70]
       - [0x1549E0, .rodata, overlay_gameplay/outside/148000]
-      - [0x154B90, .rodata, overlay_gameplay/outside/constData]
+      # weaponData and buildingPropertyData hold tables that IDO emits as .data; the ROM has them in .rodata.
+      - {start: 0x154B90, type: .data, name: overlay_gameplay/outside/weaponData, linker_section_order: .rodata}
+      - [0x156030, .rodata, overlay_gameplay/outside/constData]
       - [0x156EF0, .rodata, overlay_gameplay/outside/constData2]
+      - {start: 0x157340, type: .data, name: overlay_gameplay/outside/buildingPropertyData, linker_section_order: .rodata}
+      - [0x1578A0, .rodata, overlay_gameplay/outside/weaponData]
 
-      # Shadow state includes the private StripModelToBones pointers and count.
-      - {start: 0x158330, type: .fixed_bss, name: overlay_gameplay/outside/F7870, vram: 0x801575A0}
-      - {start: 0x158330, type: .fixed_bss, name: overlay_gameplay/outside/101840, vram: 0x80159D10}
+      # BSS that no C file declares yet is generated as labelled storage (gap_bss), so the
+      # C files' BSS (.c_bss) follows at its original address without being pinned.
+      # CFE30 defines D_80153BB8 of bss_8014F820.c for codegen; it is made a common
+      # symbol before linking (common_symbols.txt).
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/bss_80149380, vram: 0x80149380}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/A49A0, vram: 0x8014ED10}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/bss_8014ED40, vram: 0x8014ED40}
+      # Shadow state includes the private StripModelToBones pointers and count, then the menu's pendingSelection.
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/AAA70, vram: 0x8014F6A0}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/bss_8014F6D0, vram: 0x8014F6D0}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/B49C0, vram: 0x8014F800}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/bss_8014F820, vram: 0x8014F820}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/F7870, vram: 0x801575A0}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/F9230, vram: 0x801575C0}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/bss_801575D0, vram: 0x801575D0}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/FEC70, vram: 0x80157FC0}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/101840, vram: 0x80157FF0}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/bss_80158B80, vram: 0x80158B80}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/108BF0, vram: 0x80159D10}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/buildings, vram: 0x80159DC0}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/1312D0, vram: 0x8015EB90}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/13DA70, vram: 0x8015FF80}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/1416E0, vram: 0x80160080}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/148000, vram: 0x801601B0}
+      - {start: 0x158330, type: .c_bss, name: overlay_gameplay/outside/CFE30, vram: 0x80160300}
+
 
   - name: overlay_gameplay_inside
     type: code
     start: 0x158330
-    vram: 0x80070270
+    vram_class: gameplay_inside
+    bss_size: 0x5782C
     exclusive_ram_id: 80070270
     overlay: true
     subsegments:
@@ -450,6 +530,7 @@ segments:
       - [0x1648A0, c, overlay_gameplay/inside/1648A0] # Player, animations, NPCs
       - [0x167C90, c, overlay_gameplay/inside/167C90] # Camera
       - [0x16AF30, c, overlay_gameplay/inside/16AF30] # Effects
+      - [0x173B60, c, overlay_gameplay/inside/bss_800A5860]
       - [0x173B60, c, overlay_gameplay/inside/173B60] # UI & pause menu
       - [0x175EB0, .data, overlay_gameplay/inside/167C90] # Camera
       - [0x175EC0, .data, overlay_gameplay/inside/158330] # Lighting, room data & level tables
@@ -461,11 +542,30 @@ segments:
       - [0x18CE80, .rodata, overlay_gameplay/inside/167C90]
       - [0x18D030, .rodata, overlay_gameplay/inside/16AF30]
       - [0x18D5A0, .rodata, overlay_gameplay/inside/173B60]
+      # BSS that no C file declares yet is generated as labelled storage (gap_bss).
+      # 158330 defines D_800E6468 of bss_800A5860.c for codegen; it is made a common
+      # symbol before linking (common_symbols.txt). 173B60.c's BSS ends with the pause menu's
+      # pendingSelection, the last word of the inside BSS.
+      - {start: 0x18D7E0, type: .c_bss, name: overlay_gameplay/inside/bss_800A5860, vram: 0x800A5720}
+      - {start: 0x18D7E0, type: .c_bss, name: overlay_gameplay/inside/173B60, vram: 0x800FCF20}
+      - {start: 0x18D7E0, type: .c_bss, name: overlay_gameplay/inside/158330, vram: 0x800FCF50}
+
+
+  # Fixed-size buffers (frame buffers, level tables, ...) that code reaches by symbol. Nothing in the
+  # ROM: they are generated as labelled storage, linked after the gameplay overlays.
+  - name: gameplay_buffers
+    type: code
+    start: 0x18D7E0
+    vram_class: gameplay_buffers
+    exclusive_ram_id: gameplay_buffers
+    bss_size: 0x1749D0
+    subsegments:
+      - {start: 0x18D7E0, type: shared_bss, name: gameplay_buffers/bss_80160300, vram: 0x80160300}
 
   - name: overlay_level_greece
     type: code
     start: 0x18D7E0
-    vram: 0x802D4CD0
+    vram_class: level_greece
     exclusive_ram_id: 802D4CD0
     overlay: true
     subsegments:
@@ -474,8 +574,34 @@ segments:
       - [0x196DE0, .rodata, overlay_level/greece/18D7E0]
 
   - name: overlay_level_greece_data
-    type: bin
+    type: bh_mio0_bank
     start: 0x196F70
+    decoded_members:
+      - name: terrain_textures
+        start: 0x1B4070
+        end: 0x1DDF8A
+        count: 192
+        stride: 0x400
+        format: ci8
+        width: 32
+        height: 32
+        palette_rom: 0x1DDF8C # preview with palette 0; terrain chooses its palette at runtime
+      - name: terrain_palettes
+        start: 0x1DDF8C
+        end: 0x1DF28A
+        count: 12
+        stride: 0x200
+        format: pal256
+      - name: sky_texture
+        start: 0x1DF290
+        end: 0x1E40A3
+        count: 1
+        stride: 0xA000
+        format: ci8
+        width: 320
+        height: 128
+        tile_size: [32, 32]
+        palette_rom: 0x1E40A4
     subsegments:
       - [0x196F70, bin, overlay_level/greece/height_map] #mio0
       - [0x1AC280, bin, overlay_level/greece/texture_map] #mio0
@@ -501,38 +627,80 @@ segments:
     type: code
     start: 0x1E42E0
     vram: 0x8032B7D0
+    # A fixed distance into the level's memory, wherever the level is loaded.
+    vram_symbol: (level_greece_CLASS_VRAM + 0x56B00)
     exclusive_ram_id: 802D4CD0
     overlay: true
     subsegments:
       - [0x1E42E0, .data, overlay_level/greece/alien_types] # 48 * 104 bytes
 
+  # Copied to vehicleTypes when the level loads (loader.c, "LandVehicles:"): linked there, so it moves with the buffers.
+  - name: overlay_level_greece_vehicle_types
+    type: code
+    start: 0x1E5660
+    vram: 0x80257A00
+    vram_symbol: vehicleTypes
+    exclusive_ram_id: level_vehicle_types
+    overlay: true
+    subsegments:
+      - [0x1E5660, .data, overlay_level/greece/vehicle_types] # 21 x VehicleType (0x70 bytes)
+
+  # Copied to signposts when the level loads (loader.c, "SignPostData:"): linked there, so it moves with the buffers.
+  - name: overlay_level_greece_signposts
+    type: code
+    start: 0x1E5F90
+    vram: 0x80258330
+    vram_symbol: signposts
+    exclusive_ram_id: level_signposts
+    overlay: true
+    subsegments:
+      - [0x1E5F90, .data, overlay_level/greece/signposts] # 32 x SignpostData (3 bytes)
+
+  # The sign and comms texts, three languages each, copied to the sign and comms buffers when the level loads (loader.c).
+  # Text and offset tables only, so nothing is relocated.
+  - name: overlay_level_greece_strings
+    type: code
+    start: 0x1E5FF0
+    vram: 0x80258390
+    vram_symbol: signStrings
+    exclusive_ram_id: level_strings
+    overlay: true
+    subsegments:
+      - [0x1E5FF0, .data, overlay_level/greece/sign_strings] # 3 x (0xC00 text + 0x100 offsets)
+      - [0x1E86F0, .data, overlay_level/greece/comms_strings] # 3 x (0x1800 text + 0x100 offsets)
+
   - name: overlay_level_greece_data_tail
     type: bin
-    start: 0x1E5660
+    start: 0x1ED1F0
     subsegments:
-      - [0x1E5660, bin, overlay_level/greece/vehicle_types] # 21 * 112 bytes
-      - [0x1E5F90, bin, overlay_level/greece/signposts]
-      - [0x1E5FF0, bin, overlay_level/greece/english_sign_strings]
-      - [0x1E6BF0, bin, overlay_level/greece/english_sign_string_offsets]
-      - [0x1E6CF0, bin, overlay_level/greece/french_sign_strings]
-      - [0x1E78F0, bin, overlay_level/greece/french_sign_string_offsets]
-      - [0x1E79F0, bin, overlay_level/greece/german_sign_strings]
-      - [0x1E85F0, bin, overlay_level/greece/german_sign_string_offsets]
-      - [0x1E86F0, bin, overlay_level/greece/english_comms_strings]
-      - [0x1E9EF0, bin, overlay_level/greece/english_comms_strings_offsets]
-      - [0x1E9FF0, bin, overlay_level/greece/french_comms_strings]
-      - [0x1EB7F0, bin, overlay_level/greece/french_comms_strings_offsets]
-      - [0x1EB8F0, bin, overlay_level/greece/german_comms_strings]
-      - [0x1ED0F0, bin, overlay_level/greece/german_comms_strings_offsets]
-      - [0x1ED1F0, bin, overlay_level/greece/comms_sentence_info] # 0x40 bytes -> D_8006C410, per-sentence portrait index table (see func_80017CA4_188A4/func_800190D4_19CD4)
-      - [0x1ED230, bin, overlay_level/greece/doors] # 0x280 bytes -> D_800522C0, 32 x Unk800522C0 (0x14 bytes). Building type id at +0xC (see func_8011694C_1258FC)
-      - [0x1ED4B0, bin, overlay_level/greece/bc_points] # Building Collision? 0x528 bytes -> D_80052560, 110 x Unk80052560Entry (12 bytes), grouped by building type id (see 101840.c)
-      - [0x1ED9D8, bin, Padding_0x1ED9D8]
+      - [0x1ED1F0, bin, overlay_level/greece/comms_sentence_info] # 0x40 bytes -> commsSentenceInfo, per-sentence portrait index table (see UpdateDialogue/func_800190D4_19CD4)
+
+  # Copied to doors when the level loads (loader.c): linked there, so it moves with core's BSS. No relocations.
+  - name: overlay_level_greece_doors
+    type: code
+    start: 0x1ED230
+    vram: 0x800522C0
+    vram_symbol: doors
+    exclusive_ram_id: level_doors
+    overlay: true
+    subsegments:
+      - [0x1ED230, .data, overlay_level/greece/doors] # 32 x Unk800522C0 (0x14 bytes). Building type id at +0xC (see func_8011694C_1258FC)
+
+  # Copied to bcPoints when the level loads (loader.c). No relocations.
+  - name: overlay_level_greece_bc_points
+    type: code
+    start: 0x1ED4B0
+    vram: 0x80052560
+    vram_symbol: bcPoints
+    exclusive_ram_id: level_bc_points
+    overlay: true
+    subsegments:
+      - [0x1ED4B0, .data, overlay_level/greece/bc_points] # 110 x BuildingCollisionVolume (12 bytes), grouped by building type id (see 101840.c) Ends with the 8 zero bytes that align the next segment.
 
   - name: overlay_level_java
     type: code
     start: 0x1ED9E0
-    vram: 0x802D4CD0
+    vram_class: level_java
     exclusive_ram_id: 802D4CD0
     overlay: true
     subsegments:
@@ -541,8 +709,34 @@ segments:
       - [0x1F9A60, .rodata, overlay_level/java/1ED9E0]
 
   - name: overlay_level_java_data
-    type: bin
+    type: bh_mio0_bank
     start: 0x1F9CC0
+    decoded_members:
+      - name: terrain_textures
+        start: 0x218890
+        end: 0x24467F
+        count: 192
+        stride: 0x400
+        format: ci8
+        width: 32
+        height: 32
+        palette_rom: 0x244680 # preview with palette 0; terrain chooses its palette at runtime
+      - name: terrain_palettes
+        start: 0x244680
+        end: 0x245A32
+        count: 12
+        stride: 0x200
+        format: pal256
+      - name: sky_texture
+        start: 0x245A40
+        end: 0x24AC36
+        count: 1
+        stride: 0xA000
+        format: ci8
+        width: 320
+        height: 128
+        tile_size: [32, 32]
+        palette_rom: 0x24AC38
     subsegments:
       - [0x1F9CC0, bin, overlay_level/java/java_height_map] #mio0
       - [0x211454, bin, overlay_level/java/java_texture_map] #mio0
@@ -568,49 +762,118 @@ segments:
     type: code
     start: 0x24AD10
     vram: 0x80332000
+    # A fixed distance into the level's memory, wherever the level is loaded.
+    vram_symbol: (level_java_CLASS_VRAM + 0x5D330)
     exclusive_ram_id: 802D4CD0
     overlay: true
     subsegments:
       - [0x24AD10, .data, overlay_level/java/alien_types] # 48 * 104 bytes
 
+  # Copied to vehicleTypes when the level loads (loader.c, "LandVehicles:"): linked there, so it moves with the buffers.
+  - name: overlay_level_java_vehicle_types
+    type: code
+    start: 0x24C090
+    vram: 0x80257A00
+    vram_symbol: vehicleTypes
+    exclusive_ram_id: level_vehicle_types
+    overlay: true
+    subsegments:
+      - [0x24C090, .data, overlay_level/java/vehicle_types] # 21 x VehicleType (0x70 bytes)
+
+  # Copied to signposts when the level loads (loader.c, "SignPostData:"): linked there, so it moves with the buffers.
+  - name: overlay_level_java_signposts
+    type: code
+    start: 0x24C9C0
+    vram: 0x80258330
+    vram_symbol: signposts
+    exclusive_ram_id: level_signposts
+    overlay: true
+    subsegments:
+      - [0x24C9C0, .data, overlay_level/java/signposts] # 32 x SignpostData (3 bytes)
+
+  # The sign and comms texts, three languages each, copied to the sign and comms buffers when the level loads (loader.c).
+  # Text and offset tables only, so nothing is relocated.
+  - name: overlay_level_java_strings
+    type: code
+    start: 0x24CA20
+    vram: 0x80258390
+    vram_symbol: signStrings
+    exclusive_ram_id: level_strings
+    overlay: true
+    subsegments:
+      - [0x24CA20, .data, overlay_level/java/sign_strings] # 3 x (0xC00 text + 0x100 offsets)
+      - [0x24F120, .data, overlay_level/java/comms_strings] # 3 x (0x1800 text + 0x100 offsets)
+
   - name: overlay_level_java_data_tail
     type: bin
-    start: 0x24C090
+    start: 0x253C20
     subsegments:
-      - [0x24C090, bin, overlay_level/java/java_vehicle_types] # 21 * 112 bytes
-      - [0x24C9C0, bin, overlay_level/java/java_signposts]
-      - [0x24CA20, bin, overlay_level/java/java_english_sign_strings]
-      - [0x24D620, bin, overlay_level/java/java_english_sign_string_offsets]
-      - [0x24D720, bin, overlay_level/java/java_french_sign_strings]
-      - [0x24E320, bin, overlay_level/java/java_french_sign_string_offsets]
-      - [0x24E420, bin, overlay_level/java/java_german_sign_strings]
-      - [0x24F020, bin, overlay_level/java/java_german_sign_string_offsets]
-      - [0x24F120, bin, overlay_level/java/java_english_comms_strings]
-      - [0x250920, bin, overlay_level/java/java_english_comms_strings_offsets]
-      - [0x250A20, bin, overlay_level/java/java_french_comms_strings]
-      - [0x252220, bin, overlay_level/java/java_french_comms_strings_offsets]
-      - [0x252320, bin, overlay_level/java/java_german_comms_strings]
-      - [0x253B20, bin, overlay_level/java/java_german_comms_strings_offsets]
       - [0x253C20, bin, overlay_level/java/java_comms_sentence_info] # 0x40 bytes -> per-sentence portrait index table
-      - [0x253C60, bin, overlay_level/java/java_doors] # 0x280 bytes -> 32 x 0x14 bytes. Building type id at +0xC
-      - [0x253EE0, bin, overlay_level/java/java_bc_points] # 0x528 bytes -> 110 x 12 bytes, grouped by building type id
-      - [0x254408, bin, Padding_0x254408]
+
+  # Copied to doors when the level loads (loader.c): linked there, so it moves with core's BSS. No relocations.
+  - name: overlay_level_java_doors
+    type: code
+    start: 0x253C60
+    vram: 0x800522C0
+    vram_symbol: doors
+    exclusive_ram_id: level_doors
+    overlay: true
+    subsegments:
+      - [0x253C60, .data, overlay_level/java/doors] # 32 x Unk800522C0 (0x14 bytes). Building type id at +0xC
+
+  # Copied to bcPoints when the level loads (loader.c). No relocations.
+  - name: overlay_level_java_bc_points
+    type: code
+    start: 0x253EE0
+    vram: 0x80052560
+    vram_symbol: bcPoints
+    exclusive_ram_id: level_bc_points
+    overlay: true
+    subsegments:
+      - [0x253EE0, .data, overlay_level/java/bc_points] # 110 x BuildingCollisionVolume (12 bytes), grouped by building type id Ends with the 8 zero bytes that align the next segment.
 
   - name: overlay_level_america
     type: code
     start: 0x254410
-    vram: 0x802D4CD0
+    vram_class: level_america
+    bss_size: 0x20
     exclusive_ram_id: 802D4CD0
     overlay: true
     subsegments:
       - [0x254410, c, overlay_level/america/254410]
       - [0x25EA90, .data, overlay_level/america/254410]
       - [0x260430, .rodata, overlay_level/america/254410]
-      - [0x2604F0, .rodata, overlay_level/america/254410_rodata]
+      - {start: 0x260570, type: .c_bss, name: overlay_level/america/254410, vram: 0x802E0E30}
 
   - name: overlay_level_america_data
-    type: bin
+    type: bh_mio0_bank
     start: 0x260570
+    decoded_members:
+      - name: terrain_textures
+        start: 0x27DC30
+        end: 0x2A99E3
+        count: 192
+        stride: 0x400
+        format: ci8
+        width: 32
+        height: 32
+        palette_rom: 0x2A99E4 # preview with palette 0; terrain chooses its palette at runtime
+      - name: terrain_palettes
+        start: 0x2A99E4
+        end: 0x2AAC94
+        count: 12
+        stride: 0x200
+        format: pal256
+      - name: sky_texture
+        start: 0x2AACA0
+        end: 0x2AD892
+        count: 1
+        stride: 0xA000
+        format: ci8
+        width: 320
+        height: 128
+        tile_size: [32, 32]
+        palette_rom: 0x2AD894
     subsegments:
       - [0x260570, bin, overlay_level/america/america_height_map] #mio0
       - [0x275DE8, bin, overlay_level/america/america_texture_map] #mio0
@@ -636,48 +899,118 @@ segments:
     type: code
     start: 0x2ADA00
     vram: 0x8032B7D0
+    # A fixed distance into the level's memory, wherever the level is loaded.
+    vram_symbol: (level_america_CLASS_VRAM + 0x56B00)
     exclusive_ram_id: 802D4CD0
     overlay: true
     subsegments:
       - [0x2ADA00, .data, overlay_level/america/alien_types] # 48 * 104 bytes
 
+  # Copied to vehicleTypes when the level loads (loader.c, "LandVehicles:"): linked there, so it moves with the buffers.
+  - name: overlay_level_america_vehicle_types
+    type: code
+    start: 0x2AED80
+    vram: 0x80257A00
+    vram_symbol: vehicleTypes
+    exclusive_ram_id: level_vehicle_types
+    overlay: true
+    subsegments:
+      - [0x2AED80, .data, overlay_level/america/vehicle_types] # 21 x VehicleType (0x70 bytes)
+
+  # Copied to signposts when the level loads (loader.c, "SignPostData:"): linked there, so it moves with the buffers.
+  - name: overlay_level_america_signposts
+    type: code
+    start: 0x2AF6B0
+    vram: 0x80258330
+    vram_symbol: signposts
+    exclusive_ram_id: level_signposts
+    overlay: true
+    subsegments:
+      - [0x2AF6B0, .data, overlay_level/america/signposts] # 32 x SignpostData (3 bytes)
+
+  # The sign and comms texts, three languages each, copied to the sign and comms buffers when the level loads (loader.c).
+  # Text and offset tables only, so nothing is relocated.
+  - name: overlay_level_america_strings
+    type: code
+    start: 0x2AF710
+    vram: 0x80258390
+    vram_symbol: signStrings
+    exclusive_ram_id: level_strings
+    overlay: true
+    subsegments:
+      - [0x2AF710, .data, overlay_level/america/sign_strings] # 3 x (0xC00 text + 0x100 offsets)
+      - [0x2B1E10, .data, overlay_level/america/comms_strings] # 3 x (0x1800 text + 0x100 offsets)
+
   - name: overlay_level_america_data_tail
     type: bin
-    start: 0x2AED80
+    start: 0x2B6910
     subsegments:
-      - [0x2AED80, bin, overlay_level/america/america_vehicle_types] # 21 * 112 bytes
-      - [0x2AF6B0, bin, overlay_level/america/america_signposts]
-      - [0x2AF710, bin, overlay_level/america/america_english_sign_strings]
-      - [0x2B0310, bin, overlay_level/america/america_english_sign_string_offsets]
-      - [0x2B0410, bin, overlay_level/america/america_french_sign_strings]
-      - [0x2B1010, bin, overlay_level/america/america_french_sign_string_offsets]
-      - [0x2B1110, bin, overlay_level/america/america_german_sign_strings]
-      - [0x2B1D10, bin, overlay_level/america/america_german_sign_string_offsets]
-      - [0x2B1E10, bin, overlay_level/america/america_english_comms_strings]
-      - [0x2B3610, bin, overlay_level/america/america_english_comms_strings_offsets]
-      - [0x2B3710, bin, overlay_level/america/america_french_comms_strings]
-      - [0x2B4F10, bin, overlay_level/america/america_french_comms_strings_offsets]
-      - [0x2B5010, bin, overlay_level/america/america_german_comms_strings]
-      - [0x2B6810, bin, overlay_level/america/america_german_comms_strings_offsets]
       - [0x2B6910, bin, overlay_level/america/america_comms_sentence_info] # 0x40 bytes -> per-sentence portrait index table
-      - [0x2B6950, bin, overlay_level/america/america_doors] # 0x280 bytes -> 32 x 0x14 bytes. Building type id at +0xC
-      - [0x2B6BD0, bin, overlay_level/america/america_bc_points] # 0x528 bytes -> 110 x 12 bytes, grouped by building type id
-      - [0x2B70F8, bin, Padding_0x2B70F8]
+
+  # Copied to doors when the level loads (loader.c): linked there, so it moves with core's BSS. No relocations.
+  - name: overlay_level_america_doors
+    type: code
+    start: 0x2B6950
+    vram: 0x800522C0
+    vram_symbol: doors
+    exclusive_ram_id: level_doors
+    overlay: true
+    subsegments:
+      - [0x2B6950, .data, overlay_level/america/doors] # 32 x Unk800522C0 (0x14 bytes). Building type id at +0xC
+
+  # Copied to bcPoints when the level loads (loader.c). No relocations.
+  - name: overlay_level_america_bc_points
+    type: code
+    start: 0x2B6BD0
+    vram: 0x80052560
+    vram_symbol: bcPoints
+    exclusive_ram_id: level_bc_points
+    overlay: true
+    subsegments:
+      - [0x2B6BD0, .data, overlay_level/america/bc_points] # 110 x BuildingCollisionVolume (12 bytes), grouped by building type id Ends with the 8 zero bytes that align the next segment.
 
   - name: overlay_level_siberia
     type: code
     start: 0x2B7100
-    vram: 0x802D4CD0
+    vram_class: level_siberia
+    bss_size: 0x70
     exclusive_ram_id: 802D4CD0
     overlay: true
     subsegments:
       - [0x2B7100, c, overlay_level/siberia/2B7100]
       - [0x2C3220, .data, overlay_level/siberia/2B7100]
       - [0x2C52C0, .rodata, overlay_level/siberia/2B7100]
+      - {start: 0x2C54C0, type: .c_bss, name: overlay_level/siberia/2B7100, vram: 0x802E3090}
 
   - name: overlay_level_siberia_data
-    type: bin
+    type: bh_mio0_bank
     start: 0x2C54C0
+    decoded_members:
+      - name: terrain_textures
+        start: 0x2DDC40
+        end: 0x30A637
+        count: 192
+        stride: 0x400
+        format: ci8
+        width: 32
+        height: 32
+        palette_rom: 0x30A638 # preview with palette 0; terrain chooses its palette at runtime
+      - name: terrain_palettes
+        start: 0x30A638
+        end: 0x30B87B
+        count: 12
+        stride: 0x200
+        format: pal256
+      - name: sky_texture
+        start: 0x30B880
+        end: 0x30F675
+        count: 1
+        stride: 0xA000
+        format: ci8
+        width: 320
+        height: 128
+        tile_size: [32, 32]
+        palette_rom: 0x30F678
     subsegments:
       - [0x2C54C0, bin, overlay_level/siberia/height_map] #mio0
       - [0x2D69A0, bin, overlay_level/siberia/texture_map] #mio0
@@ -703,38 +1036,80 @@ segments:
     type: code
     start: 0x30F720
     vram: 0x8032B7D0
+    # A fixed distance into the level's memory, wherever the level is loaded.
+    vram_symbol: (level_siberia_CLASS_VRAM + 0x56B00)
     exclusive_ram_id: 802D4CD0
     overlay: true
     subsegments:
       - [0x30F720, .data, overlay_level/siberia/alien_types] # 48 * 104 bytes
 
+  # Copied to vehicleTypes when the level loads (loader.c, "LandVehicles:"): linked there, so it moves with the buffers.
+  - name: overlay_level_siberia_vehicle_types
+    type: code
+    start: 0x310AA0
+    vram: 0x80257A00
+    vram_symbol: vehicleTypes
+    exclusive_ram_id: level_vehicle_types
+    overlay: true
+    subsegments:
+      - [0x310AA0, .data, overlay_level/siberia/vehicle_types] # 21 x VehicleType (0x70 bytes)
+
+  # Copied to signposts when the level loads (loader.c, "SignPostData:"): linked there, so it moves with the buffers.
+  - name: overlay_level_siberia_signposts
+    type: code
+    start: 0x3113D0
+    vram: 0x80258330
+    vram_symbol: signposts
+    exclusive_ram_id: level_signposts
+    overlay: true
+    subsegments:
+      - [0x3113D0, .data, overlay_level/siberia/signposts] # 32 x SignpostData (3 bytes)
+
+  # The sign and comms texts, three languages each, copied to the sign and comms buffers when the level loads (loader.c).
+  # Text and offset tables only, so nothing is relocated.
+  - name: overlay_level_siberia_strings
+    type: code
+    start: 0x311430
+    vram: 0x80258390
+    vram_symbol: signStrings
+    exclusive_ram_id: level_strings
+    overlay: true
+    subsegments:
+      - [0x311430, .data, overlay_level/siberia/sign_strings] # 3 x (0xC00 text + 0x100 offsets)
+      - [0x313B30, .data, overlay_level/siberia/comms_strings] # 3 x (0x1800 text + 0x100 offsets)
+
   - name: overlay_level_siberia_data_tail
     type: bin
-    start: 0x310AA0
+    start: 0x318630
     subsegments:
-      - [0x310AA0, bin, overlay_level/siberia/vehicle_types] # 21 * 112 bytes
-      - [0x3113D0, bin, overlay_level/siberia/signposts]
-      - [0x311430, bin, overlay_level/siberia/english_sign_strings]
-      - [0x312030, bin, overlay_level/siberia/english_sign_string_offsets]
-      - [0x312130, bin, overlay_level/siberia/french_sign_strings]
-      - [0x312D30, bin, overlay_level/siberia/french_sign_string_offsets]
-      - [0x312E30, bin, overlay_level/siberia/german_sign_strings]
-      - [0x313A30, bin, overlay_level/siberia/german_sign_string_offsets]
-      - [0x313B30, bin, overlay_level/siberia/english_comms_strings]
-      - [0x315330, bin, overlay_level/siberia/english_comms_string_offsets]
-      - [0x315430, bin, overlay_level/siberia/french_comms_strings]
-      - [0x316C30, bin, overlay_level/siberia/french_comms_string_offsets]
-      - [0x316D30, bin, overlay_level/siberia/german_comms_strings]
-      - [0x318530, bin, overlay_level/siberia/german_comms_string_offsets]
       - [0x318630, bin, overlay_level/siberia/comms_sentence_info] # 0x40 bytes -> per-sentence portrait index table
-      - [0x318670, bin, overlay_level/siberia/doors] # 0x280 bytes -> 32 x 0x14 bytes. Building type id at +0xC
-      - [0x3188F0, bin, overlay_level/siberia/bc_points] # 0x528 bytes -> 110 x 12 bytes, grouped by building type id
-      - [0x318E18, bin, Padding_0x318E18] # 8 bytes
+
+  # Copied to doors when the level loads (loader.c): linked there, so it moves with core's BSS. No relocations.
+  - name: overlay_level_siberia_doors
+    type: code
+    start: 0x318670
+    vram: 0x800522C0
+    vram_symbol: doors
+    exclusive_ram_id: level_doors
+    overlay: true
+    subsegments:
+      - [0x318670, .data, overlay_level/siberia/doors] # 32 x Unk800522C0 (0x14 bytes). Building type id at +0xC
+
+  # Copied to bcPoints when the level loads (loader.c). No relocations.
+  - name: overlay_level_siberia_bc_points
+    type: code
+    start: 0x3188F0
+    vram: 0x80052560
+    vram_symbol: bcPoints
+    exclusive_ram_id: level_bc_points
+    overlay: true
+    subsegments:
+      - [0x3188F0, .data, overlay_level/siberia/bc_points] # 110 x BuildingCollisionVolume (12 bytes), grouped by building type id Ends with the 8 zero bytes that align the next segment.
 
   - name: overlay_level_comet
     type: code
     start: 0x318E20
-    vram: 0x802D4CD0
+    vram_class: level_comet
     exclusive_ram_id: 802D4CD0
     overlay: true
     subsegments:
@@ -743,8 +1118,34 @@ segments:
       - [0x32BB80, .rodata, overlay_level/comet/318E20]
 
   - name: overlay_level_comet_data
-    type: bin
+    type: bh_mio0_bank
     start: 0x32BD80
+    decoded_members:
+      - name: terrain_textures
+        start: 0x343050
+        end: 0x3684BC
+        count: 192
+        stride: 0x400
+        format: ci8
+        width: 32
+        height: 32
+        palette_rom: 0x3684BC # preview with palette 0; terrain chooses its palette at runtime
+      - name: terrain_palettes
+        start: 0x3684BC
+        end: 0x36970C
+        count: 12
+        stride: 0x200
+        format: pal256
+      - name: sky_texture
+        start: 0x369710
+        end: 0x36D000
+        count: 1
+        stride: 0xA000
+        format: ci8
+        width: 320
+        height: 128
+        tile_size: [32, 32]
+        palette_rom: 0x36D000
     subsegments:
       - [0x32BD80, bin, overlay_level/comet/comet_height_map] #mio0
       - [0x33CC00, bin, overlay_level/comet/comet_texture_map] #mio0
@@ -770,37 +1171,107 @@ segments:
     type: code
     start: 0x36D0C0
     vram: 0x80328F70
+    # A fixed distance into the level's memory, wherever the level is loaded.
+    vram_symbol: (level_comet_CLASS_VRAM + 0x542A0)
     exclusive_ram_id: 802D4CD0
     overlay: true
     subsegments:
       - [0x36D0C0, .data, overlay_level/comet/alien_types] # 48 * 104 bytes
 
+  # Copied to vehicleTypes when the level loads (loader.c, "LandVehicles:"): linked there, so it moves with the buffers.
+  - name: overlay_level_comet_vehicle_types
+    type: code
+    start: 0x36E440
+    vram: 0x80257A00
+    vram_symbol: vehicleTypes
+    exclusive_ram_id: level_vehicle_types
+    overlay: true
+    subsegments:
+      - [0x36E440, .data, overlay_level/comet/vehicle_types] # 21 x VehicleType (0x70 bytes)
+
+  # Copied to signposts when the level loads (loader.c, "SignPostData:"): linked there, so it moves with the buffers.
+  - name: overlay_level_comet_signposts
+    type: code
+    start: 0x36ED70
+    vram: 0x80258330
+    vram_symbol: signposts
+    exclusive_ram_id: level_signposts
+    overlay: true
+    subsegments:
+      - [0x36ED70, .data, overlay_level/comet/signposts] # 32 x SignpostData (3 bytes)
+
+  # The sign and comms texts, three languages each, copied to the sign and comms buffers when the level loads (loader.c).
+  # Text and offset tables only, so nothing is relocated.
+  - name: overlay_level_comet_strings
+    type: code
+    start: 0x36EDD0
+    vram: 0x80258390
+    vram_symbol: signStrings
+    exclusive_ram_id: level_strings
+    overlay: true
+    subsegments:
+      - [0x36EDD0, .data, overlay_level/comet/sign_strings] # 3 x (0xC00 text + 0x100 offsets)
+      - [0x3714D0, .data, overlay_level/comet/comms_strings] # 3 x (0x1800 text + 0x100 offsets)
+
   - name: overlay_level_comet_data_tail
     type: bin
-    start: 0x36E440
+    start: 0x375FD0
     subsegments:
-      - [0x36E440, bin, overlay_level/comet/comet_vehicle_types] # 21 * 112 bytes
-      - [0x36ED70, bin, overlay_level/comet/comet_signposts]
-      - [0x36EDD0, bin, overlay_level/comet/comet_english_sign_strings]
-      - [0x36F9D0, bin, overlay_level/comet/comet_english_sign_string_offsets]
-      - [0x36FAD0, bin, overlay_level/comet/comet_french_sign_strings]
-      - [0x3706D0, bin, overlay_level/comet/comet_french_sign_string_offsets]
-      - [0x3707D0, bin, overlay_level/comet/comet_german_sign_strings]
-      - [0x3713D0, bin, overlay_level/comet/comet_german_sign_string_offsets]
-      - [0x3714D0, bin, overlay_level/comet/comet_english_comms_strings]
-      - [0x372CD0, bin, overlay_level/comet/comet_english_comms_string_offsets]
-      - [0x372DD0, bin, overlay_level/comet/comet_french_comms_strings]
-      - [0x3745D0, bin, overlay_level/comet/comet_french_comms_string_offsets]
-      - [0x3746D0, bin, overlay_level/comet/comet_german_comms_strings]
-      - [0x375ED0, bin, overlay_level/comet/comet_german_comms_string_offsets]
       - [0x375FD0, bin, overlay_level/comet/comet_comms_sentence_info] # 0x40 bytes -> per-sentence portrait index table
-      - [0x376010, bin, overlay_level/comet/comet_doors] # 0x280 bytes -> 32 x 0x14 bytes. Building type id at +0xC
-      - [0x376290, bin, overlay_level/comet/comet_bc_points] # 0x528 bytes -> 110 x 12 bytes, grouped by building type id
-      - [0x3767B8, bin, Padding_0x3767B8]
 
-  - name: unknown
-    type: bin
+  # Copied to doors when the level loads (loader.c): linked there, so it moves with core's BSS. No relocations.
+  - name: overlay_level_comet_doors
+    type: code
+    start: 0x376010
+    vram: 0x800522C0
+    vram_symbol: doors
+    exclusive_ram_id: level_doors
+    overlay: true
+    subsegments:
+      - [0x376010, .data, overlay_level/comet/doors] # 32 x Unk800522C0 (0x14 bytes). Building type id at +0xC
+
+  # Copied to bcPoints when the level loads (loader.c). No relocations.
+  - name: overlay_level_comet_bc_points
+    type: code
+    start: 0x376290
+    vram: 0x80052560
+    vram_symbol: bcPoints
+    exclusive_ram_id: level_bc_points
+    overlay: true
+    subsegments:
+      - [0x376290, .data, overlay_level/comet/bc_points] # 110 x BuildingCollisionVolume (12 bytes), grouped by building type id Ends with the 8 zero bytes that align the next segment.
+
+  - name: hud_icons  # data: asset
+    type: bh_mio0_bank
     start: 0x3767C0
+    decoded_members:
+      - name: hud_atlas
+        start: 0x3767C0
+        end: 0x379553
+        count: 25
+        stride: 0x240
+        format: ci8
+        width: 24
+        height: 24
+        palette_rom: 0x379554
+      - name: font_atlas
+        start: 0x379690
+        end: 0x37EB8C
+        count: 432
+        stride: 0x80
+        format: ci4
+        width: 16
+        height: 16
+        palette_rom: 0x37EB8C
+      - name: message_icon_atlas
+        start: 0x37EBD0
+        end: 0x37F5E2
+        count: 6
+        stride: 0x240
+        format: ci8
+        width: 24
+        height: 24
+        palette_rom: 0x37F5E4
     subsegments:
       - [0x3767C0, bin, icons] # MIO0 HuD icons, weapons, pause menu
       - [0x379554, bin, icons_palette] # MIO0
@@ -808,6 +1279,10 @@ segments:
       - [0x37EB8C, bin, japanese_and_english_font_palette] # MIO0
       - [0x37EBD0, bin, message_alert_icons] # MIO0 "E" in circle - multiple frames
       - [0x37F5E4, bin, message_alert_icons_palette] # MIO0
+  - name: greece_inside_layouts  # data: asset
+    type: bin
+    start: 0x37F840
+    subsegments:
       - [0x37F840, bin, greece_inside_layouts] #  0x100 in size each.
       # Position reflects door number from building instances
       #  0x100 in size each
@@ -942,36 +1417,1354 @@ segments:
       - [0x438D34, bin, alien_hivemind_palette] # MIO0
       - [0x438F80, bin, tortured_daisy_portrait] # MIO0
       - [0x43A0EC, bin, tortured_daisy_palette] # MIO0
-      - [0x43A340, bin, intro_models] # This might actually be multiple chunks?
-      - [0x4EBF80, bin, detailed_adam_model] # and more?
-      - [0x500A00, bin, general_gameplay_models]
-#        - [0x500A00, 0x501900, "bin", "textures"]
-#        - [0x501900, 0x504100, "bin", "alpha_one"]
+  - name: intro_models  # data: asset
+    type: group
+    start: 0x43A340
+    vram: 0x4000000  # loaded as segment 0x04 by func_80011BE8_127E8 (base D_8006AA70)
+    subalign: 8
+    subsegments:
+      - [0x43A340, vtx, models/intro_models/vtx_43A340]
+      - [0x43A380, bh_gfx, models/intro_models/dl_43A380]  # D_4000040 (52690.c)
+      - [0x43A3B0, vtx, models/intro_models/vtx_43A3B0]
+      - [0x43A4B0, bh_gfx, models/intro_models/dl_43A4B0]  # D_4000170 (52690.c)
+      - [0x43A590, vtx, models/intro_models/vtx_43A590]
+      - [0x43C590, bh_gfx, models/intro_models/dl_43C590]  # D_4002250 (52690.c)
+      - [0x43CEE0, ia8, models/intro_models/large_digits, 32, 320]  # 0-9, 32x32 each, D_4002BA0 (52690.c)
+      - [0x43F6E0, ia8, models/intro_models/counter_tiles, 16, 512]  # 32 tiles of 16x16, tile n and n+16 loaded together, D_40053A0 (52690.c)
+      - [0x4416E0, ia8, models/intro_models/globe_greece, 64, 64]  # D_80094A1C_64ECC (52690.c) level globes
+      - [0x4426E0, ia8, models/intro_models/globe_java, 64, 64]
+      - [0x4436E0, ia8, models/intro_models/globe_america, 64, 64]
+      - [0x4446E0, ia8, models/intro_models/globe_siberia, 64, 64]
+      - [0x4456E0, ia8, models/intro_models/globe_comet, 64, 64]
+      - [0x4466E0, ia8, models/intro_models/hexagonal_insignia_a, 64, 64]
+      - [0x4476E0, ia8, models/intro_models/hexagonal_insignia_b, 64, 64]
+      - [0x4486E0, rgba16, models/intro_models/tex_4486E0, 16, 16]
+      - [0x4488E0, rgba16, models/intro_models/tex_4488E0, 16, 16]
+      - [0x448AE0, rgba16, models/intro_models/tex_448AE0, 16, 16]
+      - [0x448CE0, rgba16, models/intro_models/tex_448CE0, 16, 16]
+      - [0x448EE0, rgba16, models/intro_models/tex_448EE0, 16, 16]
+      - [0x4490E0, rgba16, models/intro_models/tex_4490E0, 16, 16]
+      - [0x4492E0, vtx, models/intro_models/vtx_4492E0]
+      - [0x4493F0, bh_gfx, models/intro_models/dl_4493F0]
+      - [0x4494D8, vtx, models/intro_models/vtx_4494D8]
+      - [0x449618, bh_gfx, models/intro_models/dl_449618]
+      - [0x449790, vtx, models/intro_models/vtx_449790]
+      - [0x4498F0, bh_gfx, models/intro_models/dl_4498F0]
+      - [0x4499F8, vtx, models/intro_models/vtx_4499F8]
+      - [0x449AC8, bh_gfx, models/intro_models/dl_449AC8]
+      - [0x449C18, vtx, models/intro_models/vtx_449C18]
+      - [0x449D58, bh_gfx, models/intro_models/dl_449D58]
+      - [0x449ED0, vtx, models/intro_models/vtx_449ED0]
+      - [0x44A030, bh_gfx, models/intro_models/dl_44A030]
+      - [0x44A138, vtx, models/intro_models/vtx_44A138]
+      - [0x44A2D8, bh_gfx, models/intro_models/dl_44A2D8]
+      - [0x44A478, vtx, models/intro_models/vtx_44A478]
+      - [0x44A508, bh_gfx, models/intro_models/dl_44A508]
+      - [0x44A548, vtx, models/intro_models/vtx_44A548]
+      - [0x44A9B8, bh_gfx, models/intro_models/dl_44A9B8]
+      - [0x44ABF8, vtx, models/intro_models/vtx_44ABF8]
+      - [0x44AC88, bh_gfx, models/intro_models/dl_44AC88]
+      - [0x44ACD8, vtx, models/intro_models/vtx_44ACD8]
+      - [0x44AE18, bh_gfx, models/intro_models/dl_44AE18]
+      - [0x44AF28, vtx, models/intro_models/vtx_44AF28]
+      - [0x44AFD8, bh_gfx, models/intro_models/dl_44AFD8]
+      - [0x44B0A8, vtx, models/intro_models/vtx_44B0A8]
+      - [0x44B148, bh_gfx, models/intro_models/dl_44B148]
+      - [0x44B198, vtx, models/intro_models/vtx_44B198]
+      - [0x44B308, bh_gfx, models/intro_models/dl_44B308]
+      - [0x44B418, vtx, models/intro_models/vtx_44B418]
+      - [0x44B868, bh_gfx, models/intro_models/dl_44B868]
+      - [0x44BA68, vtx, models/intro_models/vtx_44BA68]
+      - [0x44BBD8, bh_gfx, models/intro_models/dl_44BBD8]
+      - [0x44BD58, bh_gfx, models/intro_models/dl_44BD58]
+      - [0x44BED0, rgba16, models/intro_models/tex_44BED0, 32, 32]
+      - [0x44C6D0, rgba16, models/intro_models/tex_44C6D0, 32, 32]
+      - [0x44CED0, rgba16, models/intro_models/tex_44CED0, 32, 32]
+      - [0x44D6D0, rgba16, models/intro_models/tex_44D6D0, 32, 32]
+      - [0x44DED0, rgba16, models/intro_models/tex_44DED0, 32, 32]
+      - [0x44E6D0, rgba16, models/intro_models/tex_44E6D0, 32, 32]
+      - [0x44EED0, rgba16, models/intro_models/tex_44EED0, 32, 32]
+      - [0x44F6D0, rgba16, models/intro_models/tex_44F6D0, 32, 32]
+      - [0x44FED0, rgba16, models/intro_models/tex_44FED0, 32, 32]
+      - [0x4506D0, rgba16, models/intro_models/tex_4506D0, 32, 32]
+      - [0x450ED0, vtx, models/intro_models/vtx_450ED0]
+      - [0x453C30, bh_gfx, models/intro_models/dl_453C30]
+      - [0x454A88, bin]  # padding
+      - [0x454A90, rgba16, models/intro_models/blue_control_panel, 32, 32]
+      - [0x455290, rgba16, models/intro_models/blue_framed_surface, 32, 32]
+      - [0x455A90, rgba16, models/intro_models/panel_composite, 32, 32]
+      - [0x456290, vtx, models/intro_models/vtx_456290]
+      - [0x4582D0, bh_gfx, models/intro_models/dl_4582D0]
+      - [0x458A20, vtx, models/intro_models/vtx_458A20]
+      - [0x45A310, bh_gfx, models/intro_models/dl_45A310]
+      - [0x45A878, bh_gfx, models/intro_models/dl_45A878]
+      - [0x45A8A0, rgba16, models/intro_models/orange_gradient, 32, 32]
+      - [0x45B0A0, vtx, models/intro_models/vtx_45B0A0]
+      - [0x45D580, bh_gfx, models/intro_models/dl_45D580]
+      - [0x45DA98, bin]  # padding
+      - [0x45DAA0, rgba16, models/intro_models/tex_45DAA0, 32, 32]
+      - [0x45E2A0, rgba16, models/intro_models/tex_45E2A0, 32, 32]
+      - [0x45EAA0, rgba16, models/intro_models/tex_45EAA0, 32, 32]
+      - [0x45F2A0, rgba16, models/intro_models/upright_door_marked_2, 32, 32]
+      - [0x45FAA0, rgba16, models/intro_models/tex_45FAA0, 32, 32]
+      - [0x4602A0, rgba16, models/intro_models/tex_4602A0, 32, 32]
+      - [0x460AA0, rgba16, models/intro_models/tex_460AA0, 32, 32]
+      - [0x4612A0, rgba16, models/intro_models/tex_4612A0, 32, 32]
+      - [0x461AA0, rgba16, models/intro_models/tex_461AA0, 32, 32]
+      - [0x4622A0, rgba16, models/intro_models/face_on_monitor, 32, 32]
+      - [0x462AA0, rgba16, models/intro_models/tex_462AA0, 32, 32]
+      - [0x4632A0, rgba16, models/intro_models/wall_panel_marked_2, 32, 32]
+      - [0x463AA0, vtx, models/intro_models/vtx_463AA0]
+      - [0x463C80, bh_gfx, models/intro_models/dl_463C80]
+      - [0x463E18, vtx, models/intro_models/vtx_463E18]
+      - [0x463FF8, bh_gfx, models/intro_models/dl_463FF8]
+      - [0x464190, vtx, models/intro_models/vtx_464190]
+      - [0x4641F0, bh_gfx, models/intro_models/dl_4641F0]
+      - [0x464288, vtx, models/intro_models/vtx_464288]
+      - [0x4642E8, bh_gfx, models/intro_models/dl_4642E8]
+      - [0x464380, vtx, models/intro_models/vtx_464380]
+      - [0x466670, bh_gfx, models/intro_models/dl_466670]
+      - [0x467130, bh_gfx, models/intro_models/dl_467130]
+      - [0x4671A0, rgba16, models/intro_models/tex_4671A0, 32, 32]
+      - [0x4679A0, rgba16, models/intro_models/tex_4679A0, 32, 32]
+      - [0x4681A0, rgba16, models/intro_models/tex_4681A0, 32, 32]
+      - [0x4689A0, vtx, models/intro_models/vtx_4689A0]
+      - [0x468B60, bh_gfx, models/intro_models/dl_468B60]
+      - [0x468CF0, bh_gfx, models/intro_models/dl_468CF0]
+      - [0x468D00, rgba16, models/intro_models/tex_468D00, 32, 32]
+      - [0x469500, rgba16, models/intro_models/tex_469500, 32, 32]
+      - [0x469D00, rgba16, models/intro_models/tex_469D00, 32, 32]
+      - [0x46A500, rgba16, models/intro_models/tex_46A500, 32, 32]
+      - [0x46AD00, rgba16, models/intro_models/tex_46AD00, 32, 32]
+      - [0x46B500, rgba16, models/intro_models/tex_46B500, 32, 32]
+      - [0x46BD00, rgba16, models/intro_models/tex_46BD00, 32, 32]
+      - [0x46C500, rgba16, models/intro_models/tex_46C500, 32, 32]
+      - [0x46CD00, rgba16, models/intro_models/tex_46CD00, 32, 32]
+      - [0x46D500, rgba16, models/intro_models/tex_46D500, 32, 32]
+      - [0x46DD00, rgba16, models/intro_models/tex_46DD00, 32, 32]
+      - [0x46E500, rgba16, models/intro_models/tex_46E500, 32, 32]
+      - [0x46ED00, rgba16, models/intro_models/tex_46ED00, 32, 32]
+      - [0x46F500, rgba16, models/intro_models/tex_46F500, 32, 32]
+      - [0x46FD00, rgba16, models/intro_models/tex_46FD00, 32, 32]
+      - [0x470500, vtx, models/intro_models/vtx_470500]
+      - [0x4706A0, bh_gfx, models/intro_models/dl_4706A0]
+      - [0x4707F0, vtx, models/intro_models/vtx_4707F0]
+      - [0x470990, bh_gfx, models/intro_models/dl_470990]
+      - [0x470AE0, vtx, models/intro_models/vtx_470AE0]
+      - [0x471C60, bh_gfx, models/intro_models/dl_471C60]
+      - [0x472520, bh_gfx, models/intro_models/dl_472520]
+      - [0x472560, rgba16, models/intro_models/tex_472560, 32, 32]
+      - [0x472D60, rgba16, models/intro_models/tex_472D60, 32, 32]
+      - [0x473560, rgba16, models/intro_models/tex_473560, 32, 32]
+      - [0x473D60, rgba16, models/intro_models/tex_473D60, 32, 32]
+      - [0x474560, rgba16, models/intro_models/tex_474560, 32, 32]
+      - [0x474D60, rgba16, models/intro_models/tex_474D60, 32, 32]
+      - [0x475560, vtx, models/intro_models/vtx_475560]
+      - [0x4764E0, bh_gfx, models/intro_models/dl_4764E0]
+      - [0x476A70, bh_gfx, models/intro_models/dl_476A70]
+      - [0x476A80, rgba16, models/intro_models/tex_476A80, 32, 32]
+      - [0x477280, rgba16, models/intro_models/tex_477280, 32, 32]
+      - [0x477A80, rgba16, models/intro_models/tex_477A80, 16, 16]
+      - [0x477C80, rgba16, models/intro_models/tex_477C80, 16, 16]
+      - [0x477E80, vtx, models/intro_models/vtx_477E80]
+      - [0x478C90, bh_gfx, models/intro_models/dl_478C90]
+      - [0x479130, vtx, models/intro_models/vtx_479130]
+      - [0x479990, bh_gfx, models/intro_models/dl_479990]
+      - [0x479CE0, vtx, models/intro_models/vtx_479CE0]
+      - [0x47A010, bh_gfx, models/intro_models/dl_47A010]
+      - [0x47A248, bh_gfx, models/intro_models/dl_47A248]
+      - [0x47A288, bin]  # padding
+      - [0x47A290, rgba16, models/intro_models/tex_47A290, 16, 16]
+      - [0x47A490, rgba16, models/intro_models/tex_47A490, 32, 32]
+      - [0x47AC90, vtx, models/intro_models/vtx_47AC90]
+      - [0x47D5E0, bh_gfx, models/intro_models/dl_47D5E0]
+      - [0x47DEB0, rgba16, models/intro_models/tex_47DEB0, 32, 32]
+      - [0x47E6B0, rgba16, models/intro_models/tex_47E6B0, 32, 32]
+      - [0x47EEB0, rgba16, models/intro_models/tex_47EEB0, 32, 32]
+      - [0x47F6B0, rgba16, models/intro_models/tex_47F6B0, 32, 32]
+      - [0x47FEB0, rgba16, models/intro_models/tex_47FEB0, 32, 32]
+      - [0x4806B0, rgba16, models/intro_models/tex_4806B0, 32, 32]
+      - [0x480EB0, rgba16, models/intro_models/tex_480EB0, 32, 32]
+      - [0x4816B0, rgba16, models/intro_models/tex_4816B0, 32, 32]
+      - [0x481EB0, vtx, models/intro_models/vtx_481EB0]
+      - [0x481EF0, bh_gfx, models/intro_models/dl_481EF0]
+      - [0x481FA0, vtx, models/intro_models/vtx_481FA0]
+      - [0x481FE0, bh_gfx, models/intro_models/dl_481FE0]
+      - [0x482090, vtx, models/intro_models/vtx_482090]
+      - [0x4820D0, bh_gfx, models/intro_models/dl_4820D0]
+      - [0x482180, vtx, models/intro_models/vtx_482180]
+      - [0x482F00, bh_gfx, models/intro_models/dl_482F00]
+      - [0x4834A0, bh_gfx, models/intro_models/dl_4834A0]
+      - [0x4834F8, bin]  # padding
+      - [0x483500, rgba16, models/intro_models/tex_483500, 32, 32]
+      - [0x483D00, vtx, models/intro_models/vtx_483D00]
+      - [0x483D40, bh_gfx, models/intro_models/dl_483D40]
+      - [0x483DD8, bh_gfx, models/intro_models/dl_483DD8]
+      - [0x483DE8, bin]  # padding
+      - [0x483DF0, rgba16, models/intro_models/tex_483DF0, 16, 16]
+      - [0x483FF0, rgba16, models/intro_models/tex_483FF0, 32, 32]
+      - [0x4847F0, rgba16, models/intro_models/tex_4847F0, 16, 16]
+      - [0x4849F0, rgba16, models/intro_models/tex_4849F0, 16, 32]
+      - [0x484DF0, rgba16, models/intro_models/tex_484DF0, 16, 16]
+      - [0x484FF0, rgba16, models/intro_models/tex_484FF0, 16, 16]
+      - [0x4851F0, rgba16, models/intro_models/tex_4851F0, 16, 16]
+      - [0x4853F0, rgba16, models/intro_models/tex_4853F0, 32, 32]
+      - [0x485BF0, vtx, models/intro_models/vtx_485BF0]
+      - [0x48A350, bh_gfx, models/intro_models/dl_48A350]  # D_4050010 (40720.c)
+      - [0x48B320, vtx, models/intro_models/vtx_48B320]
+      - [0x48BCF0, bh_gfx, models/intro_models/dl_48BCF0]  # D_40519B0 (40720.c)
+      - [0x48C088, bin]  # padding
+      - [0x48C090, rgba16, models/intro_models/solid_orange_material, 32, 32]
+      - [0x48C890, vtx, models/intro_models/vtx_48C890]
+      - [0x48D040, bh_gfx, models/intro_models/dl_48D040]
+      - [0x48D200, vtx, models/intro_models/vtx_48D200]
+      - [0x48D7A0, bh_gfx, models/intro_models/dl_48D7A0]
+      - [0x48D8A8, vtx, models/intro_models/vtx_48D8A8]
+      - [0x48D928, bh_gfx, models/intro_models/dl_48D928]
+      - [0x48D970, vtx, models/intro_models/vtx_48D970]
+      - [0x48DDD0, bh_gfx, models/intro_models/dl_48DDD0]
+      - [0x48DED8, vtx, models/intro_models/vtx_48DED8]
+      - [0x48F888, bh_gfx, models/intro_models/dl_48F888]
+      - [0x48FCC0, vtx, models/intro_models/vtx_48FCC0]
+      - [0x48FDD0, bh_gfx, models/intro_models/dl_48FDD0]
+      - [0x48FE48, vtx, models/intro_models/vtx_48FE48]
+      - [0x48FF48, bh_gfx, models/intro_models/dl_48FF48]
+      - [0x48FFD8, vtx, models/intro_models/vtx_48FFD8]
+      - [0x490718, bh_gfx, models/intro_models/dl_490718]
+      - [0x490970, vtx, models/intro_models/vtx_490970]
+      - [0x491F90, bh_gfx, models/intro_models/dl_491F90]
+      - [0x4922B0, vtx, models/intro_models/vtx_4922B0]
+      - [0x492690, bh_gfx, models/intro_models/dl_492690]
+      - [0x4927A8, vtx, models/intro_models/vtx_4927A8]
+      - [0x492B28, bh_gfx, models/intro_models/dl_492B28]
+      - [0x492CA0, vtx, models/intro_models/vtx_492CA0]
+      - [0x494290, bh_gfx, models/intro_models/dl_494290]
+      - [0x4945B0, vtx, models/intro_models/vtx_4945B0]
+      - [0x4949A0, bh_gfx, models/intro_models/dl_4949A0]
+      - [0x494B28, vtx, models/intro_models/vtx_494B28]
+      - [0x494EA8, bh_gfx, models/intro_models/dl_494EA8]
+      - [0x495088, vtx, models/intro_models/vtx_495088]
+      - [0x4957F8, bh_gfx, models/intro_models/dl_4957F8]
+      - [0x4959C8, vtx, models/intro_models/vtx_4959C8]
+      - [0x495E58, bh_gfx, models/intro_models/dl_495E58]
+      - [0x495FC0, bh_gfx, models/intro_models/dl_495FC0]
+      - [0x496138, bin]  # padding
+      - [0x496140, rgba16, models/intro_models/tex_496140, 16, 16]
+      - [0x496340, vtx, models/intro_models/vtx_496340]
+      - [0x496410, bh_gfx, models/intro_models/dl_496410]
+      - [0x4964E0, vtx, models/intro_models/vtx_4964E0]
+      - [0x496820, bh_gfx, models/intro_models/dl_496820]
+      - [0x4969C8, vtx, models/intro_models/vtx_4969C8]
+      - [0x496A58, bh_gfx, models/intro_models/dl_496A58]
+      - [0x496B28, vtx, models/intro_models/vtx_496B28]
+      - [0x496B78, bh_gfx, models/intro_models/dl_496B78]
+      - [0x496C18, vtx, models/intro_models/vtx_496C18]
+      - [0x496CA8, bh_gfx, models/intro_models/dl_496CA8]
+      - [0x496D78, vtx, models/intro_models/vtx_496D78]
+      - [0x496DC8, bh_gfx, models/intro_models/dl_496DC8]
+      - [0x496E68, vtx, models/intro_models/vtx_496E68]
+      - [0x496EE8, bh_gfx, models/intro_models/dl_496EE8]
+      - [0x496F98, vtx, models/intro_models/vtx_496F98]
+      - [0x497008, bh_gfx, models/intro_models/dl_497008]
+      - [0x4970B8, vtx, models/intro_models/vtx_4970B8]
+      - [0x497138, bh_gfx, models/intro_models/dl_497138]
+      - [0x4971E8, vtx, models/intro_models/vtx_4971E8]
+      - [0x497258, bh_gfx, models/intro_models/dl_497258]
+      - [0x497308, vtx, models/intro_models/vtx_497308]
+      - [0x497388, bh_gfx, models/intro_models/dl_497388]
+      - [0x497438, vtx, models/intro_models/vtx_497438]
+      - [0x4974A8, bh_gfx, models/intro_models/dl_4974A8]
+      - [0x497558, vtx, models/intro_models/vtx_497558]
+      - [0x4975D8, bh_gfx, models/intro_models/dl_4975D8]
+      - [0x497688, vtx, models/intro_models/vtx_497688]
+      - [0x4976F8, bh_gfx, models/intro_models/dl_4976F8]
+      - [0x4977A8, vtx, models/intro_models/vtx_4977A8]
+      - [0x497C98, bh_gfx, models/intro_models/dl_497C98]
+      - [0x497E80, bh_gfx, models/intro_models/dl_497E80]
+      - [0x497FE0, rgba16, models/intro_models/tex_497FE0, 32, 32]
+      - [0x4987E0, rgba16, models/intro_models/tex_4987E0, 32, 32]
+      - [0x498FE0, rgba16, models/intro_models/tex_498FE0, 16, 16]
+      - [0x4991E0, rgba16, models/intro_models/tex_4991E0, 16, 16]
+      - [0x4993E0, vtx, models/intro_models/vtx_4993E0]
+      - [0x49A1F0, bh_gfx, models/intro_models/dl_49A1F0]
+      - [0x49A680, vtx, models/intro_models/vtx_49A680]
+      - [0x49AEE0, bh_gfx, models/intro_models/dl_49AEE0]
+      - [0x49B220, vtx, models/intro_models/vtx_49B220]
+      - [0x49B550, bh_gfx, models/intro_models/dl_49B550]
+      - [0x49B778, bh_gfx, models/intro_models/dl_49B778]
+      - [0x49B7B8, bin]  # padding
+      - [0x49B7C0, rgba16, models/intro_models/tex_49B7C0, 32, 32]
+      - [0x49BFC0, vtx, models/intro_models/vtx_49BFC0]
+      - [0x49C000, bh_gfx, models/intro_models/dl_49C000]
+      - [0x49C0C0, vtx, models/intro_models/vtx_49C0C0]
+      - [0x49D080, bh_gfx, models/intro_models/dl_49D080]
+      - [0x49D240, vtx, models/intro_models/vtx_49D240]
+      - [0x49F520, bh_gfx, models/intro_models/dl_49F520]
+      - [0x49F8C8, vtx, models/intro_models/vtx_49F8C8]
+      - [0x4A1A88, bh_gfx, models/intro_models/dl_4A1A88]
+      - [0x4A1E10, bh_gfx, models/intro_models/dl_4A1E10]
+      - [0x4A1E50, i4, models/intro_models/smoke_frames_a, 32, 512]  # 16 frames of 32x32, D_4067B10 (52690.c)
+      - [0x4A3E50, i4, models/intro_models/smoke_frames_b, 32, 512]  # 16 frames of 32x32, D_4069B10 (52690.c)
+      - [0x4A5E50, vtx, models/intro_models/vtx_4A5E50]
+      - [0x4A5FA0, bh_gfx, models/intro_models/dl_4A5FA0]  # D_406BC60 (52690.c)
+      - [0x4A6028, bin]  # padding
+      - [0x4A6030, rgba16, models/intro_models/upright_door_1, 32, 32]
+      - [0x4A6830, rgba16, models/intro_models/wall_panel_1, 32, 32]
+      - [0x4A7030, rgba16, models/intro_models/upright_door_2, 32, 32]
+      - [0x4A7830, rgba16, models/intro_models/wall_panel_2, 32, 32]
+      - [0x4A8030, rgba16, models/intro_models/red_silhouette, 32, 32]
+      - [0x4A8830, rgba16, models/intro_models/orange_surface, 32, 32]
+      - [0x4A9030, rgba16, models/intro_models/face_on_monitor_2, 32, 32]
+      - [0x4A9830, rgba16, models/intro_models/static_a, 32, 32]
+      - [0x4AA030, rgba16, models/intro_models/static_b, 32, 32]
+      - [0x4AA830, rgba16, models/intro_models/static_c, 32, 32]
+      - [0x4AB030, rgba16, models/intro_models/static_d, 32, 32]
+      - [0x4AB830, rgba16, models/intro_models/tex_4AB830, 32, 32]
+      - [0x4AC030, vtx, models/intro_models/vtx_4AC030]
+      - [0x4AC250, bh_gfx, models/intro_models/dl_4AC250]
+      - [0x4AC328, vtx, models/intro_models/vtx_4AC328]
+      - [0x4AC568, bh_gfx, models/intro_models/dl_4AC568]
+      - [0x4AC638, vtx, models/intro_models/vtx_4AC638]
+      - [0x4AC878, bh_gfx, models/intro_models/dl_4AC878]
+      - [0x4AC948, vtx, models/intro_models/vtx_4AC948]
+      - [0x4ACB88, bh_gfx, models/intro_models/dl_4ACB88]
+      - [0x4ACC58, vtx, models/intro_models/vtx_4ACC58]
+      - [0x4ACE98, bh_gfx, models/intro_models/dl_4ACE98]
+      - [0x4ACF68, bh_gfx, models/intro_models/dl_4ACF68]
+      - [0x4ACFD8, bin]  # padding
+      - [0x4ACFE0, rgba16, models/intro_models/tex_4ACFE0, 32, 32]
+      - [0x4AD7E0, vtx, models/intro_models/vtx_4AD7E0]
+      - [0x4ADB10, bh_gfx, models/intro_models/dl_4ADB10]
+      - [0x4ADCB8, bh_gfx, models/intro_models/dl_4ADCB8]
+      - [0x4ADCC8, bin]  # padding
+      - [0x4ADCD0, i4, models/intro_models/irregular_gradient_0, 32, 32]
+      - [0x4ADED0, i4, models/intro_models/irregular_gradient_1, 32, 32]
+      - [0x4AE0D0, i4, models/intro_models/irregular_gradient_2, 32, 32]
+      - [0x4AE2D0, i4, models/intro_models/irregular_gradient_3, 32, 32]
+      - [0x4AE4D0, i4, models/intro_models/irregular_gradient_4, 32, 32]
+      - [0x4AE6D0, i4, models/intro_models/irregular_gradient_5, 32, 32]
+      - [0x4AE8D0, i4, models/intro_models/irregular_gradient_6, 32, 32]
+      - [0x4AEAD0, i4, models/intro_models/irregular_gradient_7, 32, 32]
+      - [0x4AECD0, rgba16, models/intro_models/tex_4AECD0, 16, 16]
+      - [0x4AEED0, rgba16, models/intro_models/tex_4AEED0, 32, 32]
+      - [0x4AF6D0, rgba16, models/intro_models/tex_4AF6D0, 32, 32]
+      - [0x4AFED0, rgba16, models/intro_models/tex_4AFED0, 16, 16]
+      - [0x4B00D0, rgba16, models/intro_models/tex_4B00D0, 16, 16]
+      - [0x4B02D0, rgba16, models/intro_models/tex_4B02D0, 16, 16]
+      - [0x4B04D0, rgba16, models/intro_models/tex_4B04D0, 16, 16]
+      - [0x4B06D0, rgba16, models/intro_models/tex_4B06D0, 32, 32]
+      - [0x4B0ED0, vtx, models/intro_models/vtx_4B0ED0]
+      - [0x4B1190, bh_gfx, models/intro_models/dl_4B1190]
+      - [0x4B13B8, vtx, models/intro_models/vtx_4B13B8]
+      - [0x4B1678, bh_gfx, models/intro_models/dl_4B1678]
+      - [0x4B1898, vtx, models/intro_models/vtx_4B1898]
+      - [0x4B1C98, bh_gfx, models/intro_models/dl_4B1C98]
+      - [0x4B1E60, vtx, models/intro_models/vtx_4B1E60]
+      - [0x4B27C0, bh_gfx, models/intro_models/dl_4B27C0]
+      - [0x4B2B30, vtx, models/intro_models/vtx_4B2B30]
+      - [0x4B2DF0, bh_gfx, models/intro_models/dl_4B2DF0]
+      - [0x4B2FE8, vtx, models/intro_models/vtx_4B2FE8]
+      - [0x4B39D8, bh_gfx, models/intro_models/dl_4B39D8]
+      - [0x4B3CE0, bh_gfx, models/intro_models/dl_4B3CE0]
+      - [0x4B3D68, bin]  # padding
+      - [0x4B3D70, rgba16, models/intro_models/tex_4B3D70, 32, 32]
+      - [0x4B4570, vtx, models/intro_models/vtx_4B4570]
+      - [0x4B4D10, bh_gfx, models/intro_models/dl_4B4D10]
+      - [0x4B4EC0, vtx, models/intro_models/vtx_4B4EC0]
+      - [0x4B4F50, bh_gfx, models/intro_models/dl_4B4F50]
+      - [0x4B4FF8, bh_gfx, models/intro_models/dl_4B4FF8]
+      - [0x4B5020, rgba16, models/intro_models/tex_4B5020, 16, 16]
+      - [0x4B5220, vtx, models/intro_models/vtx_4B5220]
+      - [0x4B5280, bh_gfx, models/intro_models/dl_4B5280]
+      - [0x4B52D0, vtx, models/intro_models/vtx_4B52D0]
+      - [0x4B53D0, bh_gfx, models/intro_models/dl_4B53D0]
+      - [0x4B5460, vtx, models/intro_models/vtx_4B5460]
+      - [0x4B55E0, bh_gfx, models/intro_models/dl_4B55E0]
+      - [0x4B5698, vtx, models/intro_models/vtx_4B5698]
+      - [0x4B56F8, bh_gfx, models/intro_models/dl_4B56F8]
+      - [0x4B5748, vtx, models/intro_models/vtx_4B5748]
+      - [0x4B5808, bh_gfx, models/intro_models/dl_4B5808]
+      - [0x4B5880, vtx, models/intro_models/vtx_4B5880]
+      - [0x4B5A00, bh_gfx, models/intro_models/dl_4B5A00]
+      - [0x4B5AB8, vtx, models/intro_models/vtx_4B5AB8]
+      - [0x4B5B08, bh_gfx, models/intro_models/dl_4B5B08]
+      - [0x4B5B50, vtx, models/intro_models/vtx_4B5B50]
+      - [0x4B5E90, bh_gfx, models/intro_models/dl_4B5E90]
+      - [0x4B6040, vtx, models/intro_models/vtx_4B6040]
+      - [0x4B60A0, bh_gfx, models/intro_models/dl_4B60A0]
+      - [0x4B60E8, vtx, models/intro_models/vtx_4B60E8]
+      - [0x4B6198, bh_gfx, models/intro_models/dl_4B6198]
+      - [0x4B6210, vtx, models/intro_models/vtx_4B6210]
+      - [0x4B62E0, bh_gfx, models/intro_models/dl_4B62E0]
+      - [0x4B6368, vtx, models/intro_models/vtx_4B6368]
+      - [0x4B6418, bh_gfx, models/intro_models/dl_4B6418]
+      - [0x4B6488, vtx, models/intro_models/vtx_4B6488]
+      - [0x4B65D8, bh_gfx, models/intro_models/dl_4B65D8]
+      - [0x4B66A0, vtx, models/intro_models/vtx_4B66A0]
+      - [0x4B6820, bh_gfx, models/intro_models/dl_4B6820]
+      - [0x4B68D0, vtx, models/intro_models/vtx_4B68D0]
+      - [0x4B6B70, bh_gfx, models/intro_models/dl_4B6B70]
+      - [0x4B6C90, vtx, models/intro_models/vtx_4B6C90]
+      - [0x4B6D40, bh_gfx, models/intro_models/dl_4B6D40]
+      - [0x4B6DA8, bh_gfx, models/intro_models/dl_4B6DA8]
+      - [0x4B6F20, rgba16, models/intro_models/tex_4B6F20, 32, 32]
+      - [0x4B7720, rgba16, models/intro_models/tex_4B7720, 32, 32]
+      - [0x4B7F20, vtx, models/intro_models/vtx_4B7F20]
+      - [0x4B8660, bh_gfx, models/intro_models/dl_4B8660]
+      - [0x4B8968, bh_gfx, models/intro_models/dl_4B8968]
+      - [0x4B8978, bin]  # padding
+      - [0x4B8980, rgba16, models/intro_models/tex_4B8980, 32, 32]
+      - [0x4B9180, vtx, models/intro_models/vtx_4B9180]
+      - [0x4B9200, bh_gfx, models/intro_models/dl_4B9200]
+      - [0x4B92C8, bh_gfx, models/intro_models/dl_4B92C8]
+      - [0x4B92D8, bin]  # padding
+      - [0x4B92E0, rgba16, models/intro_models/brown_panel, 32, 32]
+      - [0x4B9AE0, rgba16, models/intro_models/brown_panel_composite, 32, 32]
+      - [0x4BA2E0, rgba16, models/intro_models/dark_control_panel, 32, 32]
+      - [0x4BAAE0, rgba16, models/intro_models/blue_framed_surface_2, 32, 32]
+      - [0x4BB2E0, rgba16, models/intro_models/blue_panel_composite, 32, 32]
+      - [0x4BBAE0, rgba16, models/intro_models/blue_control_panel_2, 32, 32]
+      - [0x4BC2E0, bin, models/intro_models/lights_4BC2E0]  # Lights1 (ambient + 1 directional), not loaded by a list here
+      - [0x4BC2F8, bin, models/intro_models/lights_4BC2F8]  # Lights1 (ambient + 1 directional), loaded by the lists after it
+      - [0x4BC310, bin, models/intro_models/lights_4BC310]  # Lights1 (ambient + 1 directional), loaded by the lists after it
+      - [0x4BC328, bin, models/intro_models/lights_4BC328]  # Lights1 (ambient + 1 directional), loaded by the lists after it
+      - [0x4BC340, vtx, models/intro_models/vtx_4BC340]
+      - [0x4BC790, bh_gfx, models/intro_models/dl_4BC790]
+      - [0x4BC930, vtx, models/intro_models/vtx_4BC930]
+      - [0x4BD8A0, bh_gfx, models/intro_models/dl_4BD8A0]
+      - [0x4BDD90, vtx, models/intro_models/vtx_4BDD90]
+      - [0x4BF390, bh_gfx, models/intro_models/dl_4BF390]
+      - [0x4BFA28, bin]  # padding
+      - [0x4BFA30, ci8, models/intro_models/earth_horizon, 32, 640]  # 320x64 image as 20 32x32 tiles in row order (func_80005C5C_685C), D_40856F0 (40720.c, 4DC90.c)
+      - [0x4C4A30, palette, models/intro_models/earth_horizon]  # D_408A6F0
+      - [0x4C4C30, ci8, models/intro_models/starfield, 32, 2560]  # 320x256 image as 80 32x32 tiles in row order (func_80005C5C_685C), drawn 240 high, D_408A8F0 (40720.c)
+      - [0x4D8C30, palette, models/intro_models/starfield]  # D_409E8F0
+      - [0x4D8E30, ci8, models/intro_models/bordered_rectangle, 32, 128, models/intro_models/starfield]  # 64x64 image as 4 32x32 tiles in row order (func_80005C5C_685C); not referenced by name, five index values, palette assumed
+      - [0x4D9E30, rgba16, models/intro_models/tex_4D9E30, 32, 32]
+      - [0x4DA630, vtx, models/intro_models/vtx_4DA630]
+      - [0x4DAD00, bh_gfx, models/intro_models/dl_4DAD00]
+      - [0x4DAF08, vtx, models/intro_models/vtx_4DAF08]
+      - [0x4DB2D8, bh_gfx, models/intro_models/dl_4DB2D8]
+      - [0x4DB470, vtx, models/intro_models/vtx_4DB470]
+      - [0x4DBB60, bh_gfx, models/intro_models/dl_4DBB60]
+      - [0x4DBD80, vtx, models/intro_models/vtx_4DBD80]
+      - [0x4DC3E0, bh_gfx, models/intro_models/dl_4DC3E0]
+      - [0x4DC5F0, vtx, models/intro_models/vtx_4DC5F0]
+      - [0x4DCB90, bh_gfx, models/intro_models/dl_4DCB90]
+      - [0x4DCDA0, vtx, models/intro_models/vtx_4DCDA0]
+      - [0x4DD600, bh_gfx, models/intro_models/dl_4DD600]
+      - [0x4DD908, vtx, models/intro_models/vtx_4DD908]
+      - [0x4DE688, bh_gfx, models/intro_models/dl_4DE688]
+      - [0x4DEA78, vtx, models/intro_models/vtx_4DEA78]
+      - [0x4DF588, bh_gfx, models/intro_models/dl_4DF588]
+      - [0x4DF828, bin]  # padding
+      - [0x4DF830, vtx, models/intro_models/vtx_4DF830]
+      - [0x4E0990, bh_gfx, models/intro_models/dl_4E0990]  # D_40A6650 (40720.c)
+      - [0x4E0CB0, rgba16, models/intro_models/tex_4E0CB0, 32, 32]
+      - [0x4E14B0, vtx, models/intro_models/vtx_4E14B0]
+      - [0x4E32B0, bh_gfx, models/intro_models/dl_4E32B0]  # D_40A8F70 (40720.c)
+      - [0x4E3778, bin]  # padding
+      - [0x4E3780, ci8, models/intro_models/body_harvest_logo_small, 32, 192]  # 96x64 image as 6 32x32 tiles in row order (func_80005C5C_685C), D_40A9440 (40720.c)
+      - [0x4E4F80, palette, models/intro_models/body_harvest_logo_small]  # D_40AAC40
+      - [0x4E5180, ci8, models/intro_models/midway_logo, 32, 864]  # 288x96 image as 27 32x32 tiles in row order (func_80005C5C_685C), D_40AAE40 (40720.c)
+      - [0x4EBD80, palette, models/intro_models/midway_logo]  # D_40B1A40; only the first 16 colours are used
+      - [0x4EBDA0, bin, models/intro_models/midway_logo_palette_fill]  # rest of the 256-entry TLUT: 240 entries of 0x0001
+  - name: detailed_adam_model  # data: asset
+    type: group
+    start: 0x4EBF80
+    vram: 0x1000000  # loaded as segment 0x01 (func_800119A8_125A8); general_gameplay_models follows it at 0x01014A80
+    subalign: 8
+    subsegments:
+      - [0x4EBF80, ci4, models/detailed_adam_model/tex_4EBF80, 16, 16]
+      - [0x4EC000, palette, models/detailed_adam_model/tex_4EBF80]
+      - [0x4EC020, ci4, models/detailed_adam_model/tex_4EC020, 16, 16]
+      - [0x4EC0A0, palette, models/detailed_adam_model/tex_4EC020]
+      - [0x4EC0C0, ci4, models/detailed_adam_model/tex_4EC0C0, 16, 16]
+      - [0x4EC140, palette, models/detailed_adam_model/tex_4EC0C0]
+      - [0x4EC160, ci4, models/detailed_adam_model/tex_4EC160, 16, 16]
+      - [0x4EC1E0, palette, models/detailed_adam_model/tex_4EC160]
+      - [0x4EC200, ci4, models/detailed_adam_model/tex_4EC200, 16, 16]
+      - [0x4EC280, palette, models/detailed_adam_model/tex_4EC200]
+      - [0x4EC2A0, ci4, models/detailed_adam_model/tex_4EC2A0, 16, 16]
+      - [0x4EC320, palette, models/detailed_adam_model/tex_4EC2A0]
+      - [0x4EC340, ci4, models/detailed_adam_model/tex_4EC340, 16, 16]
+      - [0x4EC3C0, palette, models/detailed_adam_model/tex_4EC340]
+      - [0x4EC3E0, vtx, models/detailed_adam_model/vtx_4EC3E0]
+      - [0x4EC4C0, bh_gfx, models/detailed_adam_model/dl_4EC4C0]
+      - [0x4EC660, vtx, models/detailed_adam_model/vtx_4EC660]
+      - [0x4EC7B0, bh_gfx, models/detailed_adam_model/dl_4EC7B0]
+      - [0x4EC9C0, vtx, models/detailed_adam_model/vtx_4EC9C0]
+      - [0x4ECB20, bh_gfx, models/detailed_adam_model/dl_4ECB20]
+      - [0x4ECCE0, vtx, models/detailed_adam_model/vtx_4ECCE0]
+      - [0x4ECDC0, bh_gfx, models/detailed_adam_model/dl_4ECDC0]
+      - [0x4ECF60, vtx, models/detailed_adam_model/vtx_4ECF60]
+      - [0x4ED0B0, bh_gfx, models/detailed_adam_model/dl_4ED0B0]
+      - [0x4ED2C0, vtx, models/detailed_adam_model/vtx_4ED2C0]
+      - [0x4ED420, bh_gfx, models/detailed_adam_model/dl_4ED420]
+      - [0x4ED5C0, vtx, models/detailed_adam_model/vtx_4ED5C0]
+      - [0x4ED760, bh_gfx, models/detailed_adam_model/dl_4ED760]
+      - [0x4ED960, vtx, models/detailed_adam_model/vtx_4ED960]
+      - [0x4ED9F0, bh_gfx, models/detailed_adam_model/dl_4ED9F0]
+      - [0x4EDA20, vtx, models/detailed_adam_model/vtx_4EDA20]
+      - [0x4EDAD0, bh_gfx, models/detailed_adam_model/dl_4EDAD0]  # D_1001B50: also set as segment 0x06 by A49A0.c, and D_8009D260[0]/[8] in 1648A0.c
+      - [0x4EDBD0, vtx, models/detailed_adam_model/vtx_4EDBD0]
+      - [0x4EDCB0, bh_gfx, models/detailed_adam_model/dl_4EDCB0]
+      - [0x4EDD00, vtx, models/detailed_adam_model/vtx_4EDD00]
+      - [0x4EDEB0, bh_gfx, models/detailed_adam_model/dl_4EDEB0]
+      - [0x4EDFF0, vtx, models/detailed_adam_model/vtx_4EDFF0]
+      - [0x4EE0A0, bh_gfx, models/detailed_adam_model/dl_4EE0A0]
+      - [0x4EE1A0, vtx, models/detailed_adam_model/vtx_4EE1A0]
+      - [0x4EE290, bh_gfx, models/detailed_adam_model/dl_4EE290]
+      - [0x4EE2E0, vtx, models/detailed_adam_model/vtx_4EE2E0]
+      - [0x4EE450, bh_gfx, models/detailed_adam_model/dl_4EE450]
+      - [0x4EE5F8, vtx, models/detailed_adam_model/vtx_4EE5F8]
+      - [0x4EEB58, bh_gfx, models/detailed_adam_model/dl_4EEB58]
+      - [0x4EEDC8, vtx, models/detailed_adam_model/vtx_4EEDC8]
+      - [0x4EEF88, bh_gfx, models/detailed_adam_model/dl_4EEF88]
+      - [0x4EF160, bh_gfx, models/detailed_adam_model/adam_root]  # root list D_10031E0 (A49A0.c, F9230.c, 1648A0.c): draws every part list above plus segment 0x06
+      - [0x4EF2F0, ci4, models/detailed_adam_model/blue_globe, 32, 32]
+      - [0x4EF4F0, palette, models/detailed_adam_model/blue_globe]
+      - [0x4EF510, ia8, models/detailed_adam_model/bright_vertical_effect, 32, 32]
+      - [0x4EF910, ia8, models/detailed_adam_model/static_frames, 16, 128]  # 8 frames of 16x16, D_1003990 (53F0.c, BF9C0.c)
+      - [0x4F0110, ci4, models/detailed_adam_model/tex_4F0110, 16, 16]
+      - [0x4F0190, palette, models/detailed_adam_model/tex_4F0110]
+      - [0x4F01B0, ci4, models/detailed_adam_model/tex_4F01B0, 32, 32]
+      - [0x4F03B0, palette, models/detailed_adam_model/tex_4F01B0]
+      - [0x4F03D0, ci4, models/detailed_adam_model/tex_4F03D0, 16, 16]
+      - [0x4F0450, palette, models/detailed_adam_model/tex_4F03D0]
+      - [0x4F0470, ci4, models/detailed_adam_model/tex_4F0470, 16, 16]
+      - [0x4F04F0, palette, models/detailed_adam_model/tex_4F0470]
+      - [0x4F0510, ci4, models/detailed_adam_model/tex_4F0510, 16, 16]
+      - [0x4F0590, palette, models/detailed_adam_model/tex_4F0510]
+      - [0x4F05B0, vtx, models/detailed_adam_model/vtx_4F05B0]
+      - [0x4F0970, bh_gfx, models/detailed_adam_model/dl_4F0970]  # D_8009D260[1] in 1648A0.c (per player/vehicle type)
+      - [0x4F0B30, vtx, models/detailed_adam_model/vtx_4F0B30]
+      - [0x4F0D30, bh_gfx, models/detailed_adam_model/dl_4F0D30]  # D_8009D260[2]/[3] in 1648A0.c (per player/vehicle type)
+      - [0x4F0E70, vtx, models/detailed_adam_model/vtx_4F0E70]
+      - [0x4F1020, bh_gfx, models/detailed_adam_model/dl_4F1020]  # D_8009D260[7] in 1648A0.c (per player/vehicle type)
+      - [0x4F1170, vtx, models/detailed_adam_model/vtx_4F1170]
+      - [0x4F1460, bh_gfx, models/detailed_adam_model/dl_4F1460]  # D_8009D260[4] in 1648A0.c (per player/vehicle type)
+      - [0x4F1618, vtx, models/detailed_adam_model/vtx_4F1618]
+      - [0x4F1848, bh_gfx, models/detailed_adam_model/dl_4F1848]  # D_8009D260[5] in 1648A0.c (per player/vehicle type)
+      - [0x4F1A68, vtx, models/detailed_adam_model/vtx_4F1A68]
+      - [0x4F1C48, bh_gfx, models/detailed_adam_model/dl_4F1C48]  # D_8009D260[6] in 1648A0.c (per player/vehicle type)
+      - [0x4F1E18, vtx, models/detailed_adam_model/vtx_4F1E18]
+      - [0x4F2218, bh_gfx, models/detailed_adam_model/dl_4F2218]  # D_8009D260[9] in 1648A0.c (per player/vehicle type)
+      - [0x4F2470, rgba16, models/detailed_adam_model/shaded_sphere_quadrant_a, 16, 16]
+      - [0x4F2670, rgba16, models/detailed_adam_model/shaded_sphere_quadrant_b, 16, 16]
+      - [0x4F2870, rgba16, models/detailed_adam_model/shaded_sphere_quadrant_c, 16, 16]
+      - [0x4F2A70, rgba16, models/detailed_adam_model/shaded_sphere_quadrant_d, 16, 16]
+      - [0x4F2C70, ia8, models/detailed_adam_model/fuel_can_icon, 24, 24]
+      - [0x4F2EB0, ia8, models/detailed_adam_model/heart_icon, 24, 24]
+      - [0x4F30F0, ia8, models/detailed_adam_model/skull_icon, 24, 24]
+      - [0x4F3330, ia8, models/detailed_adam_model/creature_icon, 24, 24]
+      - [0x4F3570, ia8, models/detailed_adam_model/vehicle_icon, 24, 24]
+      - [0x4F37B0, ia8, models/detailed_adam_model/building_icon, 24, 24]
+      - [0x4F39F0, i4, models/detailed_adam_model/flame_frames, 32, 512]  # 16 frames of 32x32, D_1007A70 (CFE30.c, 16AF30.c)
+      - [0x4F59F0, i4, models/detailed_adam_model/radar_arc, 32, 32]  # D_1009A70 (AAA70.c)
+      - [0x4F5BF0, i4, models/detailed_adam_model/hud_digits, 16, 240]  # 15 frames of 16x16, D_1009C70 (AAA70.c, 148000.c, 173B60.c)
+      - [0x4F6370, i4, models/detailed_adam_model/hud_reticle_sheet, 64, 64]  # not loaded by name; format from how it renders
+      - [0x4F6B70, vtx, models/detailed_adam_model/vtx_4F6B70]
+      - [0x4F6C30, bh_gfx, models/detailed_adam_model/dl_4F6C30]  # D_100ACB0 (AAA70.c)
+      - [0x4F6C68, bin]  # padding
+      - [0x4F6C70, i4, models/detailed_adam_model/small_sphere, 16, 16]  # D_100ACF0 (CFE30.c)
+      - [0x4F6CF0, i4, models/detailed_adam_model/glow_dot, 16, 16]  # D_100AD70 (CFE30.c)
+      - [0x4F6D70, i4, models/detailed_adam_model/rectangle_frame, 32, 16]  # D_100ADF0 (148000.c)
+      - [0x4F6E70, i4, models/detailed_adam_model/glow_frames, 16, 64]  # 4 frames of 16x16, D_100AEF0 (CFE30.c)
+      - [0x4F7070, i4, models/detailed_adam_model/noise, 32, 32]  # D_100B0F0 (CFE30.c)
+      - [0x4F7270, i4, models/detailed_adam_model/swirl, 32, 32]  # D_100B2F0 (CFE30.c)
+      - [0x4F7470, i4, models/detailed_adam_model/lightning_frames, 32, 128]  # 4 frames of 32x32, D_100B4F0 (52690.c, CFE30.c)
+      - [0x4F7C70, i4, models/detailed_adam_model/gradient_line, 32, 1]  # D_100BCF0 (CFE30.c)
+      - [0x4F7C80, i4, models/detailed_adam_model/streaks, 32, 32]  # D_100BD00 (CFE30.c)
+      - [0x4F7E80, i4, models/detailed_adam_model/bubble_frames, 32, 128]  # 4 frames of 32x32, D_100BF00 (CFE30.c, 16AF30.c)
+      - [0x4F8680, i4, models/detailed_adam_model/burst_frames, 32, 256]  # 8 frames of 32x32, D_100C700 (CFE30.c, particle types 7/8)
+      - [0x4F9680, ia8, models/detailed_adam_model/shaded_ball, 16, 16]  # D_100D700 (52690.c, 16AF30.c, CFE30.c)
+      - [0x4F9780, i4, models/detailed_adam_model/star_flash, 32, 32]  # D_100D800 (CFE30.c, particle types 0/6/17)
+      - [0x4F9980, i4, models/detailed_adam_model/filled_circle, 32, 32]  # D_100DA00 (16AF30.c, CFE30.c, particle type 15)
+      - [0x4F9B80, i4, models/detailed_adam_model/ring, 32, 32]  # D_100DC00 (52690.c, 16AF30.c, CFE30.c)
+      - [0x4F9D80, i4, models/detailed_adam_model/blob, 16, 16]  # D_100DE00 (16AF30.c)
+      - [0x4F9E00, i4, models/detailed_adam_model/soft_glow, 32, 32]  # D_100DE80 (52690.c, CFE30.c)
+      - [0x4FA000, i4, models/detailed_adam_model/smoke_puff, 32, 32]  # D_100E080 (52690.c, 16AF30.c, CFE30.c, most particle types)
+      - [0x4FA200, i4, models/detailed_adam_model/glowing_ring, 32, 32]  # D_100E280 (CFE30.c, particle types 3/5)
+      - [0x4FA400, i4, models/detailed_adam_model/ripple_frames, 16, 128]  # 8 frames of 16x16, D_100E480 (CFE30.c)
+      - [0x4FA800, i4, models/detailed_adam_model/spark_frames, 16, 128]  # 8 frames of 16x16, D_100E880 (16AF30.c, CFE30.c, particle type 13)
+      - [0x4FAC00, ci8, models/detailed_adam_model/pickup_orb_heart_red, 32, 32]  # CI8, all seven share the palette below; D_800A2620 (16AF30.c), D_8013DC80 (CFE30.c)
+      - [0x4FB000, ci8, models/detailed_adam_model/pickup_orb_heart_white, 32, 32, models/detailed_adam_model/pickup_orb_heart_red]
+      - [0x4FB400, ci8, models/detailed_adam_model/pickup_orb_stars, 32, 32, models/detailed_adam_model/pickup_orb_heart_red]
+      - [0x4FB800, ci8, models/detailed_adam_model/pickup_orb_sparkle, 32, 32, models/detailed_adam_model/pickup_orb_heart_red]
+      - [0x4FBC00, ci8, models/detailed_adam_model/pickup_orb_fire, 32, 32, models/detailed_adam_model/pickup_orb_heart_red]
+      - [0x4FC000, ci8, models/detailed_adam_model/pickup_orb_star, 32, 32, models/detailed_adam_model/pickup_orb_heart_red]
+      - [0x4FC400, ci8, models/detailed_adam_model/pickup_orb_shell, 32, 32, models/detailed_adam_model/pickup_orb_heart_red]
+      - [0x4FC800, palette, models/detailed_adam_model/pickup_orb_heart_red]  # 256 colours, D_1010880
+      - [0x4FCA00, i4, models/detailed_adam_model/ring_outline, 32, 32]  # D_1010A80 (A49A0.c)
+      - [0x4FCC00, rgba32, models/detailed_adam_model/ring_quadrants_1, 16, 64]  # four 16x16 quadrants, D_1010C80 (53F0.c)
+      - [0x4FDC00, rgba32, models/detailed_adam_model/ring_quadrants_2, 16, 64]  # four 16x16 quadrants, D_1011C80 (53F0.c)
+      - [0x4FEC00, i8, models/detailed_adam_model/ring_overlay_quadrants_1, 16, 64]  # four 16x16 quadrants, D_1012C80 (53F0.c)
+      - [0x4FF000, i8, models/detailed_adam_model/ring_overlay_quadrants_2, 16, 64]  # four 16x16 quadrants, D_1013080 (53F0.c)
+      - [0x4FF400, rgba16, models/detailed_adam_model/curved_metallic_highlight, 16, 16]
+      - [0x4FF600, rgba16, models/detailed_adam_model/mechanical_control_panel, 32, 32]
+      - [0x4FFE00, rgba16, models/detailed_adam_model/tex_4FFE00, 16, 16]  # D_1013E80 (101840.c)
+      - [0x500000, rgba16, models/detailed_adam_model/tex_500000, 16, 16]  # D_1014080 (101840.c)
+      - [0x500200, rgba16, models/detailed_adam_model/tex_500200, 16, 16]  # not loaded by name
+      - [0x500400, rgba16, models/detailed_adam_model/tex_500400, 16, 16]  # D_1014480 (101840.c)
+      - [0x500600, rgba16, models/detailed_adam_model/tex_500600, 16, 16]  # D_1014680 (101840.c)
+      - [0x500800, rgba16, models/detailed_adam_model/tex_500800, 16, 16]  # D_1014880 (101840.c)
+  - name: general_gameplay_models  # data: asset
+    type: group
+    start: 0x500A00
+    # Loaded as segment 0x05 (func_800119F4_125F4), so its lists address it as 0x05xxxxxx.
+    # (It is also reachable as segment 0x01 + 0x14A80, after detailed_adam_model.)
+    vram: 0x5000000
+    subalign: 8
+    subsegments:
+      - [0x500A00, i4, models/general_gameplay_models/shadow_oval, 64, 32]  # not loaded by a list here; format from how it renders
+      - [0x500E00, ci4, models/general_gameplay_models/tex_500E00, 32, 32]
+      - [0x501000, palette, models/general_gameplay_models/tex_500E00]
+      - [0x501020, ci4, models/general_gameplay_models/tex_501020, 16, 16]
+      - [0x5010A0, palette, models/general_gameplay_models/tex_501020]
+      - [0x5010C0, ci4, models/general_gameplay_models/tex_5010C0, 32, 32]
+      - [0x5012C0, palette, models/general_gameplay_models/tex_5010C0]
+      - [0x5012E0, ci4, models/general_gameplay_models/tex_5012E0, 16, 16]
+      - [0x501360, palette, models/general_gameplay_models/tex_5012E0]
       - [0x501380, ci4, models/alpha_one/tex_501380, 64, 16]
       - [0x501580, palette, models/alpha_one/tex_501380]
-      - [0x5015A0, bin]
-#        - [0x504110, 0x504858, "bin", "human_01"] # Each is used as a frame of animation!
-#        - [0x504858, 0x504FA0, "bin", "human_02"]
-#        - [0x504FA0, 0x5056E8, "bin", "human_03"]
-#        - [0x5056E8, 0x505E30, "bin", "human_04"]
-#        - [0x505E30, 0x506578, "bin", "human_05"]
-#        - [0x506578, 0x506CC0, "bin", "human_06"]
-#        - [0x506CC0, 0x507408, "bin", "human_07"]
-#        - [0x507408, 0x507B50, "bin", "human_08"]
-#        - [0x507B50, 0x5080C8, "bin", "human_09"]
-#        - [0x5080C8, 0x508600, "bin", "human_10"]
-#        - [0x508600, 0x508B68, "bin", "human_11"]
-#        - [0x508B68, 0x5090D8, "bin", "human_12"]
-#        - [0x5090D8, 0x509640, "bin", "human_13"]
-#        - [0x509640, 0x509BA8, "bin", "human_14"]
-#        - [0x509BA8, 0x50A118, "bin", "human_15"]
-# 514xxx prototype human running animation ?
-# 52EB10 HUD compass icon
-# 532BA0 HUD waypoint, harvester, shield generator icons
+      - [0x5015A0, ci4, models/general_gameplay_models/tex_5015A0, 16, 16]
+      - [0x501620, palette, models/general_gameplay_models/tex_5015A0]
+      - [0x501640, ci4, models/general_gameplay_models/tex_501640, 32, 32]
+      - [0x501840, palette, models/general_gameplay_models/tex_501640]
+      - [0x501860, ci4, models/general_gameplay_models/tex_501860, 16, 16]
+      - [0x5018E0, palette, models/general_gameplay_models/tex_501860]
+      - [0x501900, vtx, models/general_gameplay_models/vtx_501900]
+      - [0x503740, bh_gfx, models/general_gameplay_models/alpha_1_spacecraft]
+      - [0x504108, bin]  # padding
+      - [0x504110, vtx, models/general_gameplay_models/vtx_504110]
+      - [0x5046D0, bh_gfx, models/general_gameplay_models/human_walking_high_lod_1]
+      - [0x504858, vtx, models/general_gameplay_models/vtx_504858]
+      - [0x504E18, bh_gfx, models/general_gameplay_models/human_walking_high_lod_2]
+      - [0x504FA0, vtx, models/general_gameplay_models/vtx_504FA0]
+      - [0x505560, bh_gfx, models/general_gameplay_models/human_walking_high_lod_3]
+      - [0x5056E8, vtx, models/general_gameplay_models/vtx_5056E8]
+      - [0x505CA8, bh_gfx, models/general_gameplay_models/human_walking_high_lod_4]
+      - [0x505E30, vtx, models/general_gameplay_models/vtx_505E30]
+      - [0x5063F0, bh_gfx, models/general_gameplay_models/human_walking_high_lod_5]
+      - [0x506578, vtx, models/general_gameplay_models/vtx_506578]
+      - [0x506B38, bh_gfx, models/general_gameplay_models/human_walking_high_lod_6]
+      - [0x506CC0, vtx, models/general_gameplay_models/vtx_506CC0]
+      - [0x507280, bh_gfx, models/general_gameplay_models/human_walking_high_lod_7]
+      - [0x507408, vtx, models/general_gameplay_models/vtx_507408]
+      - [0x5079C8, bh_gfx, models/general_gameplay_models/human_walking_high_lod_8]
+      - [0x507B50, vtx, models/general_gameplay_models/vtx_507B50]
+      - [0x507FD0, bh_gfx, models/general_gameplay_models/human_walking_medium_lod_1]
+      - [0x5080C8, vtx, models/general_gameplay_models/vtx_5080C8]
+      - [0x508508, bh_gfx, models/general_gameplay_models/human_walking_medium_lod_2]
+      - [0x508600, vtx, models/general_gameplay_models/vtx_508600]
+      - [0x508A70, bh_gfx, models/general_gameplay_models/human_walking_medium_lod_3]
+      - [0x508B68, vtx, models/general_gameplay_models/vtx_508B68]
+      - [0x508FD8, bh_gfx, models/general_gameplay_models/human_walking_medium_lod_4]
+      - [0x5090D8, vtx, models/general_gameplay_models/vtx_5090D8]
+      - [0x509548, bh_gfx, models/general_gameplay_models/human_walking_medium_lod_5]
+      - [0x509640, vtx, models/general_gameplay_models/vtx_509640]
+      - [0x509AB0, bh_gfx, models/general_gameplay_models/human_walking_medium_lod_6]
+      - [0x509BA8, vtx, models/general_gameplay_models/vtx_509BA8]
+      - [0x50A018, bh_gfx, models/general_gameplay_models/human_walking_medium_lod_7]
+      - [0x50A118, vtx, models/general_gameplay_models/vtx_50A118]
+      - [0x50A588, bh_gfx, models/general_gameplay_models/human_walking_medium_lod_8]
+      - [0x50A688, bin]  # padding
+      - [0x50A690, vtx, models/general_gameplay_models/vtx_50A690]
+      - [0x50A8A0, bh_gfx, models/general_gameplay_models/human_walking_low_lod_1]
+      - [0x50A928, vtx, models/general_gameplay_models/vtx_50A928]
+      - [0x50AB38, bh_gfx, models/general_gameplay_models/human_walking_low_lod_2]
+      - [0x50ABC0, vtx, models/general_gameplay_models/vtx_50ABC0]
+      - [0x50ADD0, bh_gfx, models/general_gameplay_models/human_walking_low_lod_3]
+      - [0x50AE58, vtx, models/general_gameplay_models/vtx_50AE58]
+      - [0x50B068, bh_gfx, models/general_gameplay_models/human_walking_low_lod_4]
+      - [0x50B0F0, vtx, models/general_gameplay_models/vtx_50B0F0]
+      - [0x50B300, bh_gfx, models/general_gameplay_models/human_walking_low_lod_5]
+      - [0x50B388, vtx, models/general_gameplay_models/vtx_50B388]
+      - [0x50B598, bh_gfx, models/general_gameplay_models/human_walking_low_lod_6]
+      - [0x50B620, vtx, models/general_gameplay_models/vtx_50B620]
+      - [0x50B830, bh_gfx, models/general_gameplay_models/human_walking_low_lod_7]
+      - [0x50B8B8, vtx, models/general_gameplay_models/vtx_50B8B8]
+      - [0x50BAC8, bh_gfx, models/general_gameplay_models/human_walking_low_lod_8]
+      - [0x50BB50, vtx, models/general_gameplay_models/vtx_50BB50]
+      - [0x50BC70, bh_gfx, models/general_gameplay_models/human_walking_minimum_lod_1]
+      - [0x50BCC0, vtx, models/general_gameplay_models/vtx_50BCC0]
+      - [0x50BDE0, bh_gfx, models/general_gameplay_models/human_walking_minimum_lod_2]
+      - [0x50BE30, vtx, models/general_gameplay_models/vtx_50BE30]
+      - [0x50BF50, bh_gfx, models/general_gameplay_models/human_walking_minimum_lod_3]
+      - [0x50BFA0, vtx, models/general_gameplay_models/vtx_50BFA0]
+      - [0x50C0C0, bh_gfx, models/general_gameplay_models/human_walking_minimum_lod_4]
+      - [0x50C110, vtx, models/general_gameplay_models/vtx_50C110]
+      - [0x50C230, bh_gfx, models/general_gameplay_models/human_walking_minimum_lod_5]
+      - [0x50C280, vtx, models/general_gameplay_models/vtx_50C280]
+      - [0x50C3A0, bh_gfx, models/general_gameplay_models/human_walking_minimum_lod_6]
+      - [0x50C3F0, vtx, models/general_gameplay_models/vtx_50C3F0]
+      - [0x50C510, bh_gfx, models/general_gameplay_models/human_walking_minimum_lod_7]
+      - [0x50C560, vtx, models/general_gameplay_models/vtx_50C560]
+      - [0x50C680, bh_gfx, models/general_gameplay_models/human_walking_minimum_lod_8]
+      - [0x50C6D0, vtx, models/general_gameplay_models/vtx_50C6D0]
+      - [0x50CC90, bh_gfx, models/general_gameplay_models/dl_50CC90]
+      - [0x50CE18, vtx, models/general_gameplay_models/vtx_50CE18]
+      - [0x50D3D8, bh_gfx, models/general_gameplay_models/dl_50D3D8]
+      - [0x50D560, vtx, models/general_gameplay_models/vtx_50D560]
+      - [0x50DB20, bh_gfx, models/general_gameplay_models/dl_50DB20]
+      - [0x50DCA8, vtx, models/general_gameplay_models/vtx_50DCA8]
+      - [0x50E268, bh_gfx, models/general_gameplay_models/dl_50E268]
+      - [0x50E3F0, vtx, models/general_gameplay_models/vtx_50E3F0]
+      - [0x50E9B0, bh_gfx, models/general_gameplay_models/dl_50E9B0]
+      - [0x50EB38, vtx, models/general_gameplay_models/vtx_50EB38]
+      - [0x50F0F8, bh_gfx, models/general_gameplay_models/dl_50F0F8]
+      - [0x50F280, vtx, models/general_gameplay_models/vtx_50F280]
+      - [0x50F840, bh_gfx, models/general_gameplay_models/dl_50F840]
+      - [0x50F9C8, vtx, models/general_gameplay_models/vtx_50F9C8]
+      - [0x50FF88, bh_gfx, models/general_gameplay_models/dl_50FF88]
+      - [0x510110, vtx, models/general_gameplay_models/vtx_510110]
+      - [0x510550, bh_gfx, models/general_gameplay_models/dl_510550]
+      - [0x510648, vtx, models/general_gameplay_models/vtx_510648]
+      - [0x510A88, bh_gfx, models/general_gameplay_models/dl_510A88]
+      - [0x510B80, vtx, models/general_gameplay_models/vtx_510B80]
+      - [0x510FC0, bh_gfx, models/general_gameplay_models/dl_510FC0]
+      - [0x5110B8, vtx, models/general_gameplay_models/vtx_5110B8]
+      - [0x5114F8, bh_gfx, models/general_gameplay_models/dl_5114F8]
+      - [0x5115F0, vtx, models/general_gameplay_models/vtx_5115F0]
+      - [0x511A30, bh_gfx, models/general_gameplay_models/dl_511A30]
+      - [0x511B28, vtx, models/general_gameplay_models/vtx_511B28]
+      - [0x511F68, bh_gfx, models/general_gameplay_models/dl_511F68]
+      - [0x512060, vtx, models/general_gameplay_models/vtx_512060]
+      - [0x5124A0, bh_gfx, models/general_gameplay_models/dl_5124A0]
+      - [0x512598, vtx, models/general_gameplay_models/vtx_512598]
+      - [0x5129D8, bh_gfx, models/general_gameplay_models/dl_5129D8]
+      - [0x512AD0, vtx, models/general_gameplay_models/vtx_512AD0]
+      - [0x512CE0, bh_gfx, models/general_gameplay_models/dl_512CE0]
+      - [0x512D68, vtx, models/general_gameplay_models/vtx_512D68]
+      - [0x512F78, bh_gfx, models/general_gameplay_models/dl_512F78]
+      - [0x513000, vtx, models/general_gameplay_models/vtx_513000]
+      - [0x513210, bh_gfx, models/general_gameplay_models/dl_513210]
+      - [0x513298, vtx, models/general_gameplay_models/vtx_513298]
+      - [0x5134A8, bh_gfx, models/general_gameplay_models/dl_5134A8]
+      - [0x513530, vtx, models/general_gameplay_models/vtx_513530]
+      - [0x513740, bh_gfx, models/general_gameplay_models/dl_513740]
+      - [0x5137C8, vtx, models/general_gameplay_models/vtx_5137C8]
+      - [0x5139D8, bh_gfx, models/general_gameplay_models/dl_5139D8]
+      - [0x513A60, vtx, models/general_gameplay_models/vtx_513A60]
+      - [0x513C70, bh_gfx, models/general_gameplay_models/dl_513C70]
+      - [0x513CF8, vtx, models/general_gameplay_models/vtx_513CF8]
+      - [0x513F08, bh_gfx, models/general_gameplay_models/dl_513F08]
+      - [0x513F90, vtx, models/general_gameplay_models/vtx_513F90]
+      - [0x5140B0, bh_gfx, models/general_gameplay_models/dl_5140B0]
+      - [0x514100, vtx, models/general_gameplay_models/vtx_514100]
+      - [0x514220, bh_gfx, models/general_gameplay_models/dl_514220]
+      - [0x514270, vtx, models/general_gameplay_models/vtx_514270]
+      - [0x514390, bh_gfx, models/general_gameplay_models/dl_514390]
+      - [0x5143E0, vtx, models/general_gameplay_models/vtx_5143E0]
+      - [0x514500, bh_gfx, models/general_gameplay_models/dl_514500]
+      - [0x514550, vtx, models/general_gameplay_models/vtx_514550]
+      - [0x514670, bh_gfx, models/general_gameplay_models/dl_514670]
+      - [0x5146C0, vtx, models/general_gameplay_models/vtx_5146C0]
+      - [0x5147E0, bh_gfx, models/general_gameplay_models/dl_5147E0]
+      - [0x514830, vtx, models/general_gameplay_models/vtx_514830]
+      - [0x514950, bh_gfx, models/general_gameplay_models/dl_514950]
+      - [0x5149A0, vtx, models/general_gameplay_models/vtx_5149A0]
+      - [0x514AC0, bh_gfx, models/general_gameplay_models/dl_514AC0]
+      - [0x514B10, vtx, models/general_gameplay_models/vtx_514B10]
+      - [0x5150D0, bh_gfx, models/general_gameplay_models/dl_5150D0]
+      - [0x515258, vtx, models/general_gameplay_models/vtx_515258]
+      - [0x515818, bh_gfx, models/general_gameplay_models/dl_515818]
+      - [0x5159A0, vtx, models/general_gameplay_models/vtx_5159A0]
+      - [0x515F60, bh_gfx, models/general_gameplay_models/dl_515F60]
+      - [0x5160E8, vtx, models/general_gameplay_models/vtx_5160E8]
+      - [0x5166A8, bh_gfx, models/general_gameplay_models/dl_5166A8]
+      - [0x516830, vtx, models/general_gameplay_models/vtx_516830]
+      - [0x516DF0, bh_gfx, models/general_gameplay_models/dl_516DF0]
+      - [0x516F78, vtx, models/general_gameplay_models/vtx_516F78]
+      - [0x517538, bh_gfx, models/general_gameplay_models/dl_517538]
+      - [0x5176C0, vtx, models/general_gameplay_models/vtx_5176C0]
+      - [0x517C80, bh_gfx, models/general_gameplay_models/dl_517C80]
+      - [0x517E08, vtx, models/general_gameplay_models/vtx_517E08]
+      - [0x5183C8, bh_gfx, models/general_gameplay_models/dl_5183C8]
+      - [0x518550, vtx, models/general_gameplay_models/vtx_518550]
+      - [0x518990, bh_gfx, models/general_gameplay_models/dl_518990]
+      - [0x518A88, vtx, models/general_gameplay_models/vtx_518A88]
+      - [0x518EC8, bh_gfx, models/general_gameplay_models/dl_518EC8]
+      - [0x518FC0, vtx, models/general_gameplay_models/vtx_518FC0]
+      - [0x519400, bh_gfx, models/general_gameplay_models/dl_519400]
+      - [0x5194F8, vtx, models/general_gameplay_models/vtx_5194F8]
+      - [0x519938, bh_gfx, models/general_gameplay_models/dl_519938]
+      - [0x519A30, vtx, models/general_gameplay_models/vtx_519A30]
+      - [0x519E70, bh_gfx, models/general_gameplay_models/dl_519E70]
+      - [0x519F68, vtx, models/general_gameplay_models/vtx_519F68]
+      - [0x51A3A8, bh_gfx, models/general_gameplay_models/dl_51A3A8]
+      - [0x51A4A0, vtx, models/general_gameplay_models/vtx_51A4A0]
+      - [0x51A8E0, bh_gfx, models/general_gameplay_models/dl_51A8E0]
+      - [0x51A9D8, vtx, models/general_gameplay_models/vtx_51A9D8]
+      - [0x51AE18, bh_gfx, models/general_gameplay_models/dl_51AE18]
+      - [0x51AF10, vtx, models/general_gameplay_models/vtx_51AF10]
+      - [0x51B120, bh_gfx, models/general_gameplay_models/dl_51B120]
+      - [0x51B1A8, vtx, models/general_gameplay_models/vtx_51B1A8]
+      - [0x51B3B8, bh_gfx, models/general_gameplay_models/dl_51B3B8]
+      - [0x51B440, vtx, models/general_gameplay_models/vtx_51B440]
+      - [0x51B650, bh_gfx, models/general_gameplay_models/dl_51B650]
+      - [0x51B6D8, vtx, models/general_gameplay_models/vtx_51B6D8]
+      - [0x51B8E8, bh_gfx, models/general_gameplay_models/dl_51B8E8]
+      - [0x51B970, vtx, models/general_gameplay_models/vtx_51B970]
+      - [0x51BB80, bh_gfx, models/general_gameplay_models/dl_51BB80]
+      - [0x51BC08, vtx, models/general_gameplay_models/vtx_51BC08]
+      - [0x51BE18, bh_gfx, models/general_gameplay_models/dl_51BE18]
+      - [0x51BEA0, vtx, models/general_gameplay_models/vtx_51BEA0]
+      - [0x51C0B0, bh_gfx, models/general_gameplay_models/dl_51C0B0]
+      - [0x51C138, vtx, models/general_gameplay_models/vtx_51C138]
+      - [0x51C348, bh_gfx, models/general_gameplay_models/dl_51C348]
+      - [0x51C3D0, vtx, models/general_gameplay_models/vtx_51C3D0]
+      - [0x51C4F0, bh_gfx, models/general_gameplay_models/dl_51C4F0]
+      - [0x51C540, vtx, models/general_gameplay_models/vtx_51C540]
+      - [0x51C660, bh_gfx, models/general_gameplay_models/dl_51C660]
+      - [0x51C6B0, vtx, models/general_gameplay_models/vtx_51C6B0]
+      - [0x51C7D0, bh_gfx, models/general_gameplay_models/dl_51C7D0]
+      - [0x51C820, vtx, models/general_gameplay_models/vtx_51C820]
+      - [0x51C940, bh_gfx, models/general_gameplay_models/dl_51C940]
+      - [0x51C990, vtx, models/general_gameplay_models/vtx_51C990]
+      - [0x51CAB0, bh_gfx, models/general_gameplay_models/dl_51CAB0]
+      - [0x51CB00, vtx, models/general_gameplay_models/vtx_51CB00]
+      - [0x51CC20, bh_gfx, models/general_gameplay_models/dl_51CC20]
+      - [0x51CC70, vtx, models/general_gameplay_models/vtx_51CC70]
+      - [0x51CD90, bh_gfx, models/general_gameplay_models/dl_51CD90]
+      - [0x51CDE0, vtx, models/general_gameplay_models/vtx_51CDE0]
+      - [0x51CF00, bh_gfx, models/general_gameplay_models/dl_51CF00]
+      - [0x51CF50, vtx, models/general_gameplay_models/vtx_51CF50]
+      - [0x51D510, bh_gfx, models/general_gameplay_models/dl_51D510]
+      - [0x51D698, vtx, models/general_gameplay_models/vtx_51D698]
+      - [0x51DC58, bh_gfx, models/general_gameplay_models/dl_51DC58]
+      - [0x51DDE0, vtx, models/general_gameplay_models/vtx_51DDE0]
+      - [0x51E3A0, bh_gfx, models/general_gameplay_models/dl_51E3A0]
+      - [0x51E528, vtx, models/general_gameplay_models/vtx_51E528]
+      - [0x51EAE8, bh_gfx, models/general_gameplay_models/dl_51EAE8]
+      - [0x51EC70, vtx, models/general_gameplay_models/vtx_51EC70]
+      - [0x51F230, bh_gfx, models/general_gameplay_models/dl_51F230]
+      - [0x51F3B8, vtx, models/general_gameplay_models/vtx_51F3B8]
+      - [0x51F978, bh_gfx, models/general_gameplay_models/dl_51F978]
+      - [0x51FB00, vtx, models/general_gameplay_models/vtx_51FB00]
+      - [0x5200C0, bh_gfx, models/general_gameplay_models/dl_5200C0]
+      - [0x520248, vtx, models/general_gameplay_models/vtx_520248]
+      - [0x520808, bh_gfx, models/general_gameplay_models/dl_520808]
+      - [0x520990, vtx, models/general_gameplay_models/vtx_520990]
+      - [0x520DD0, bh_gfx, models/general_gameplay_models/dl_520DD0]
+      - [0x520EC8, vtx, models/general_gameplay_models/vtx_520EC8]
+      - [0x521308, bh_gfx, models/general_gameplay_models/dl_521308]
+      - [0x521400, vtx, models/general_gameplay_models/vtx_521400]
+      - [0x521840, bh_gfx, models/general_gameplay_models/dl_521840]
+      - [0x521938, vtx, models/general_gameplay_models/vtx_521938]
+      - [0x521D78, bh_gfx, models/general_gameplay_models/dl_521D78]
+      - [0x521E70, vtx, models/general_gameplay_models/vtx_521E70]
+      - [0x5222B0, bh_gfx, models/general_gameplay_models/dl_5222B0]
+      - [0x5223A8, vtx, models/general_gameplay_models/vtx_5223A8]
+      - [0x5227E8, bh_gfx, models/general_gameplay_models/dl_5227E8]
+      - [0x5228E0, vtx, models/general_gameplay_models/vtx_5228E0]
+      - [0x522D20, bh_gfx, models/general_gameplay_models/dl_522D20]
+      - [0x522E18, vtx, models/general_gameplay_models/vtx_522E18]
+      - [0x523258, bh_gfx, models/general_gameplay_models/dl_523258]
+      - [0x523350, vtx, models/general_gameplay_models/vtx_523350]
+      - [0x523560, bh_gfx, models/general_gameplay_models/dl_523560]
+      - [0x5235E8, vtx, models/general_gameplay_models/vtx_5235E8]
+      - [0x5237F8, bh_gfx, models/general_gameplay_models/dl_5237F8]
+      - [0x523880, vtx, models/general_gameplay_models/vtx_523880]
+      - [0x523A90, bh_gfx, models/general_gameplay_models/dl_523A90]
+      - [0x523B18, vtx, models/general_gameplay_models/vtx_523B18]
+      - [0x523D28, bh_gfx, models/general_gameplay_models/dl_523D28]
+      - [0x523DB0, vtx, models/general_gameplay_models/vtx_523DB0]
+      - [0x523FC0, bh_gfx, models/general_gameplay_models/dl_523FC0]
+      - [0x524048, vtx, models/general_gameplay_models/vtx_524048]
+      - [0x524258, bh_gfx, models/general_gameplay_models/dl_524258]
+      - [0x5242E0, vtx, models/general_gameplay_models/vtx_5242E0]
+      - [0x5244F0, bh_gfx, models/general_gameplay_models/dl_5244F0]
+      - [0x524578, vtx, models/general_gameplay_models/vtx_524578]
+      - [0x524788, bh_gfx, models/general_gameplay_models/dl_524788]
+      - [0x524810, vtx, models/general_gameplay_models/vtx_524810]
+      - [0x524930, bh_gfx, models/general_gameplay_models/dl_524930]
+      - [0x524980, vtx, models/general_gameplay_models/vtx_524980]
+      - [0x524AA0, bh_gfx, models/general_gameplay_models/dl_524AA0]
+      - [0x524AF0, vtx, models/general_gameplay_models/vtx_524AF0]
+      - [0x524C10, bh_gfx, models/general_gameplay_models/dl_524C10]
+      - [0x524C60, vtx, models/general_gameplay_models/vtx_524C60]
+      - [0x524D80, bh_gfx, models/general_gameplay_models/dl_524D80]
+      - [0x524DD0, vtx, models/general_gameplay_models/vtx_524DD0]
+      - [0x524EF0, bh_gfx, models/general_gameplay_models/dl_524EF0]
+      - [0x524F40, vtx, models/general_gameplay_models/vtx_524F40]
+      - [0x525060, bh_gfx, models/general_gameplay_models/dl_525060]
+      - [0x5250B0, vtx, models/general_gameplay_models/vtx_5250B0]
+      - [0x5251D0, bh_gfx, models/general_gameplay_models/dl_5251D0]
+      - [0x525220, vtx, models/general_gameplay_models/vtx_525220]
+      - [0x525340, bh_gfx, models/general_gameplay_models/dl_525340]
+      - [0x525390, vtx, models/general_gameplay_models/vtx_525390]
+      - [0x525950, bh_gfx, models/general_gameplay_models/dl_525950]
+      - [0x525AD8, vtx, models/general_gameplay_models/vtx_525AD8]
+      - [0x526098, bh_gfx, models/general_gameplay_models/dl_526098]
+      - [0x526220, vtx, models/general_gameplay_models/vtx_526220]
+      - [0x5267E0, bh_gfx, models/general_gameplay_models/dl_5267E0]
+      - [0x526968, vtx, models/general_gameplay_models/vtx_526968]
+      - [0x526F28, bh_gfx, models/general_gameplay_models/dl_526F28]
+      - [0x5270B0, vtx, models/general_gameplay_models/vtx_5270B0]
+      - [0x527670, bh_gfx, models/general_gameplay_models/dl_527670]
+      - [0x5277F8, vtx, models/general_gameplay_models/vtx_5277F8]
+      - [0x527DB8, bh_gfx, models/general_gameplay_models/dl_527DB8]
+      - [0x527F40, vtx, models/general_gameplay_models/vtx_527F40]
+      - [0x528500, bh_gfx, models/general_gameplay_models/dl_528500]
+      - [0x528688, vtx, models/general_gameplay_models/vtx_528688]
+      - [0x528C48, bh_gfx, models/general_gameplay_models/dl_528C48]
+      - [0x528DD0, vtx, models/general_gameplay_models/vtx_528DD0]
+      - [0x529210, bh_gfx, models/general_gameplay_models/dl_529210]
+      - [0x529308, vtx, models/general_gameplay_models/vtx_529308]
+      - [0x529748, bh_gfx, models/general_gameplay_models/dl_529748]
+      - [0x529840, vtx, models/general_gameplay_models/vtx_529840]
+      - [0x529C80, bh_gfx, models/general_gameplay_models/dl_529C80]
+      - [0x529D78, vtx, models/general_gameplay_models/vtx_529D78]
+      - [0x52A1B8, bh_gfx, models/general_gameplay_models/dl_52A1B8]
+      - [0x52A2B0, vtx, models/general_gameplay_models/vtx_52A2B0]
+      - [0x52A6F0, bh_gfx, models/general_gameplay_models/dl_52A6F0]
+      - [0x52A7E8, vtx, models/general_gameplay_models/vtx_52A7E8]
+      - [0x52AC28, bh_gfx, models/general_gameplay_models/dl_52AC28]
+      - [0x52AD20, vtx, models/general_gameplay_models/vtx_52AD20]
+      - [0x52B160, bh_gfx, models/general_gameplay_models/dl_52B160]
+      - [0x52B258, vtx, models/general_gameplay_models/vtx_52B258]
+      - [0x52B698, bh_gfx, models/general_gameplay_models/dl_52B698]
+      - [0x52B790, vtx, models/general_gameplay_models/vtx_52B790]
+      - [0x52B9A0, bh_gfx, models/general_gameplay_models/dl_52B9A0]
+      - [0x52BA28, vtx, models/general_gameplay_models/vtx_52BA28]
+      - [0x52BC38, bh_gfx, models/general_gameplay_models/dl_52BC38]
+      - [0x52BCC0, vtx, models/general_gameplay_models/vtx_52BCC0]
+      - [0x52BED0, bh_gfx, models/general_gameplay_models/dl_52BED0]
+      - [0x52BF58, vtx, models/general_gameplay_models/vtx_52BF58]
+      - [0x52C168, bh_gfx, models/general_gameplay_models/dl_52C168]
+      - [0x52C1F0, vtx, models/general_gameplay_models/vtx_52C1F0]
+      - [0x52C400, bh_gfx, models/general_gameplay_models/dl_52C400]
+      - [0x52C488, vtx, models/general_gameplay_models/vtx_52C488]
+      - [0x52C698, bh_gfx, models/general_gameplay_models/dl_52C698]
+      - [0x52C720, vtx, models/general_gameplay_models/vtx_52C720]
+      - [0x52C930, bh_gfx, models/general_gameplay_models/dl_52C930]
+      - [0x52C9B8, vtx, models/general_gameplay_models/vtx_52C9B8]
+      - [0x52CBC8, bh_gfx, models/general_gameplay_models/dl_52CBC8]
+      - [0x52CC50, vtx, models/general_gameplay_models/vtx_52CC50]
+      - [0x52CD70, bh_gfx, models/general_gameplay_models/dl_52CD70]
+      - [0x52CDC0, vtx, models/general_gameplay_models/vtx_52CDC0]
+      - [0x52CEE0, bh_gfx, models/general_gameplay_models/dl_52CEE0]
+      - [0x52CF30, vtx, models/general_gameplay_models/vtx_52CF30]
+      - [0x52D050, bh_gfx, models/general_gameplay_models/dl_52D050]
+      - [0x52D0A0, vtx, models/general_gameplay_models/vtx_52D0A0]
+      - [0x52D1C0, bh_gfx, models/general_gameplay_models/dl_52D1C0]
+      - [0x52D210, vtx, models/general_gameplay_models/vtx_52D210]
+      - [0x52D330, bh_gfx, models/general_gameplay_models/dl_52D330]
+      - [0x52D380, vtx, models/general_gameplay_models/vtx_52D380]
+      - [0x52D4A0, bh_gfx, models/general_gameplay_models/dl_52D4A0]
+      - [0x52D4F0, vtx, models/general_gameplay_models/vtx_52D4F0]
+      - [0x52D610, bh_gfx, models/general_gameplay_models/dl_52D610]
+      - [0x52D660, vtx, models/general_gameplay_models/vtx_52D660]
+      - [0x52D780, bh_gfx, models/general_gameplay_models/dl_52D780]
+      - [0x52D7D0, vtx, models/general_gameplay_models/vtx_52D7D0]
+      - [0x52DD90, bh_gfx, models/general_gameplay_models/dl_52DD90]
+      - [0x52DF18, bin]  # padding
+      - [0x52DF20, vtx, models/general_gameplay_models/vtx_52DF20]
+      - [0x52E360, bh_gfx, models/general_gameplay_models/dl_52E360]
+      - [0x52E458, bin]  # padding
+      - [0x52E460, vtx, models/general_gameplay_models/vtx_52E460]
+      - [0x52E8A0, bh_gfx, models/general_gameplay_models/dl_52E8A0]
+      - [0x52E998, bin]  # padding
+      - [0x52E9A0, vtx, models/general_gameplay_models/vtx_52E9A0]
+      - [0x52EAC0, bh_gfx, models/general_gameplay_models/dl_52EAC0]
+      - [0x52EB10, ia8, models/general_gameplay_models/hud_compass, 32, 32]  # AAA70.c (D_502E110)
+      - [0x52EF10, ci4, models/general_gameplay_models/tex_52EF10, 32, 32]
+      - [0x52F110, palette, models/general_gameplay_models/tex_52EF10]
+      - [0x52F130, ci4, models/general_gameplay_models/tex_52F130, 16, 16]
+      - [0x52F1B0, palette, models/general_gameplay_models/tex_52F130]
+      - [0x52F1D0, ci4, models/general_gameplay_models/tex_52F1D0, 16, 16]
+      - [0x52F250, palette, models/general_gameplay_models/tex_52F1D0]
+      - [0x52F270, ci4, models/general_gameplay_models/tex_52F270, 16, 16]
+      - [0x52F2F0, palette, models/general_gameplay_models/tex_52F270]
+      - [0x52F310, vtx, models/general_gameplay_models/vtx_52F310]
+      - [0x52F360, bh_gfx, models/general_gameplay_models/dl_52F360]
+      - [0x52F440, vtx, models/general_gameplay_models/vtx_52F440]
+      - [0x52F550, bh_gfx, models/general_gameplay_models/dl_52F550]
+      - [0x52F698, vtx, models/general_gameplay_models/vtx_52F698]
+      - [0x52FA98, bh_gfx, models/general_gameplay_models/dl_52FA98]
+      - [0x52FC30, vtx, models/general_gameplay_models/vtx_52FC30]
+      - [0x52FC70, bh_gfx, models/general_gameplay_models/dl_52FC70]
+      - [0x52FCB8, vtx, models/general_gameplay_models/vtx_52FCB8]
+      - [0x52FCF8, bh_gfx, models/general_gameplay_models/dl_52FCF8]
+      - [0x52FD40, vtx, models/general_gameplay_models/vtx_52FD40]
+      - [0x52FD80, bh_gfx, models/general_gameplay_models/dl_52FD80]
+      - [0x52FE60, vtx, models/general_gameplay_models/vtx_52FE60]
+      - [0x52FEA0, bh_gfx, models/general_gameplay_models/dl_52FEA0]
+      - [0x52FF80, vtx, models/general_gameplay_models/vtx_52FF80]
+      - [0x5300E0, bh_gfx, models/general_gameplay_models/dl_5300E0]
+      - [0x530130, vtx, models/general_gameplay_models/vtx_530130]
+      - [0x5303E0, bh_gfx, models/general_gameplay_models/dl_5303E0]
+      - [0x5304E0, vtx, models/general_gameplay_models/vtx_5304E0]
+      - [0x530970, bh_gfx, models/general_gameplay_models/dl_530970]
+      - [0x530AA8, vtx, models/general_gameplay_models/vtx_530AA8]
+      - [0x530D58, bh_gfx, models/general_gameplay_models/dl_530D58]
+      - [0x530E48, vtx, models/general_gameplay_models/vtx_530E48]
+      - [0x531098, bh_gfx, models/general_gameplay_models/dl_531098]
+      - [0x531180, vtx, models/general_gameplay_models/vtx_531180]
+      - [0x5313D0, bh_gfx, models/general_gameplay_models/dl_5313D0]
+      - [0x531498, bin]  # padding
+      - [0x5314A0, vtx, models/general_gameplay_models/vtx_5314A0]
+      - [0x5315A0, bh_gfx, models/general_gameplay_models/dl_5315A0]
+      - [0x5315E8, vtx, models/general_gameplay_models/vtx_5315E8]
+      - [0x5316E8, bh_gfx, models/general_gameplay_models/dl_5316E8]
+      - [0x531730, vtx, models/general_gameplay_models/vtx_531730]
+      - [0x531830, bh_gfx, models/general_gameplay_models/dl_531830]
+      - [0x531878, vtx, models/general_gameplay_models/vtx_531878]
+      - [0x531918, bh_gfx, models/general_gameplay_models/dl_531918]
+      - [0x531958, vtx, models/general_gameplay_models/vtx_531958]
+      - [0x5319F8, bh_gfx, models/general_gameplay_models/dl_5319F8]
+      - [0x531A38, vtx, models/general_gameplay_models/vtx_531A38]
+      - [0x531AD8, bh_gfx, models/general_gameplay_models/dl_531AD8]
+      - [0x531B18, vtx, models/general_gameplay_models/vtx_531B18]
+      - [0x531CE8, bh_gfx, models/general_gameplay_models/dl_531CE8]
+      - [0x531D68, bin]  # padding
+      - [0x531D70, vtx, models/general_gameplay_models/vtx_531D70]
+      - [0x531EB0, bh_gfx, models/general_gameplay_models/dl_531EB0]
+      - [0x531F50, vtx, models/general_gameplay_models/vtx_531F50]
+      - [0x532050, bh_gfx, models/general_gameplay_models/dl_532050]
+      - [0x5320E0, vtx, models/general_gameplay_models/vtx_5320E0]
+      - [0x5321A0, bh_gfx, models/general_gameplay_models/dl_5321A0]
+      - [0x532220, vtx, models/general_gameplay_models/vtx_532220]
+      - [0x5322A0, bh_gfx, models/general_gameplay_models/dl_5322A0]
+      - [0x532310, vtx, models/general_gameplay_models/vtx_532310]
+      - [0x532390, bh_gfx, models/general_gameplay_models/dl_532390]
+      - [0x532400, vtx, models/general_gameplay_models/vtx_532400]
+      - [0x5325C0, bh_gfx, models/general_gameplay_models/dl_5325C0]
+      - [0x532650, vtx, models/general_gameplay_models/vtx_532650]
+      - [0x5327B0, bh_gfx, models/general_gameplay_models/dl_5327B0]
+      - [0x532830, vtx, models/general_gameplay_models/vtx_532830]
+      - [0x532930, bh_gfx, models/general_gameplay_models/dl_532930]
+      - [0x532998, vtx, models/general_gameplay_models/vtx_532998]
+      - [0x532A38, bh_gfx, models/general_gameplay_models/dl_532A38]
+      - [0x532A90, vtx, models/general_gameplay_models/vtx_532A90]
+      - [0x532B30, bh_gfx, models/general_gameplay_models/dl_532B30]
+      - [0x532B88, bin]  # padding
+      - [0x532B90, ci4, models/general_gameplay_models/map_icon_waypoint, 32, 32]  # map marker, A49A0.c/AAA70.c (D_5032190)
+      - [0x532D90, palette, models/general_gameplay_models/map_icon_waypoint]
+      - [0x532DB0, ia4, models/general_gameplay_models/map_icon_harvester, 32, 32]  # A49A0.c, alien types 25/26
+      - [0x532FB0, ia4, models/general_gameplay_models/map_icon_shield_generator, 32, 32]  # A49A0.c, alien type 24
+      - [0x5331B0, ia8, models/general_gameplay_models/sparkle_frames, 16, 128]  # 8 frames of 16x16, 884C0.c/CFE30.c
+      - [0x5339B0, vtx, models/general_gameplay_models/vtx_5339B0]
+      - [0x533CA0, bh_gfx, models/general_gameplay_models/dl_533CA0]
+      - [0x533D90, bin, models/general_gameplay_models/lights_533D90]  # Lights1 (ambient + 1 directional), loaded by the list before it
+      - [0x533DA8, vtx, models/general_gameplay_models/vtx_533DA8]
+      - [0x534168, bh_gfx, models/general_gameplay_models/dl_534168]
+      - [0x534220, rgba16, models/general_gameplay_models/tex_534220, 16, 16]
+      - [0x534420, rgba16, models/general_gameplay_models/tex_534420, 16, 16]
+      - [0x534620, vtx, models/general_gameplay_models/vtx_534620]
+      - [0x534800, bh_gfx, models/general_gameplay_models/dl_534800]
+      - [0x5349A0, ia8, models/general_gameplay_models/splash_frames, 16, 256]  # 16 frames of 16x16; not loaded by a list here, format from how it renders
+      - [0x5359A0, bin, models/general_gameplay_models/lights_5359A0]  # Lights1 (ambient + 1 directional), loaded by the list before it
+      - [0x5359B8, vtx, models/general_gameplay_models/vtx_5359B8]
+      - [0x535A18, bh_gfx, models/general_gameplay_models/dl_535A18]
+      - [0x535A58, vtx, models/general_gameplay_models/vtx_535A58]
+      - [0x535AB8, bh_gfx, models/general_gameplay_models/dl_535AB8]
+      - [0x535AF8, vtx, models/general_gameplay_models/vtx_535AF8]
+      - [0x535C18, bh_gfx, models/general_gameplay_models/dl_535C18]
+      - [0x535C68, vtx, models/general_gameplay_models/vtx_535C68]
+      - [0x535CC8, bh_gfx, models/general_gameplay_models/dl_535CC8]
+      - [0x535D10, vtx, models/general_gameplay_models/vtx_535D10]
+      - [0x535E30, bh_gfx, models/general_gameplay_models/dl_535E30]
+      - [0x535E80, vtx, models/general_gameplay_models/vtx_535E80]
+      - [0x535F10, bh_gfx, models/general_gameplay_models/dl_535F10]
+      - [0x535F58, vtx, models/general_gameplay_models/vtx_535F58]
+      - [0x5360D8, bh_gfx, models/general_gameplay_models/dl_5360D8]
+      - [0x536130, vtx, models/general_gameplay_models/vtx_536130]
+      - [0x5361F0, bh_gfx, models/general_gameplay_models/dl_5361F0]
+      - [0x536238, bin]  # padding
+      - [0x536240, ci4, models/general_gameplay_models/tex_536240, 32, 32]
+      - [0x536440, palette, models/general_gameplay_models/tex_536240]
+      - [0x536460, ci4, models/general_gameplay_models/tex_536460, 16, 16]
+      - [0x5364E0, palette, models/general_gameplay_models/tex_536460]
+      - [0x536500, ci4, models/general_gameplay_models/tex_536500, 16, 16]
+      - [0x536580, palette, models/general_gameplay_models/tex_536500]
+      - [0x5365A0, ci4, models/general_gameplay_models/tex_5365A0, 16, 16]
+      - [0x536620, palette, models/general_gameplay_models/tex_5365A0]
+      - [0x536640, vtx, models/general_gameplay_models/vtx_536640]
+      - [0x5377D0, bh_gfx, models/general_gameplay_models/dl_5377D0]
+      - [0x537C50, bh_gfx, models/general_gameplay_models/dl_537C50]
+      - [0x537C60, ci4, models/general_gameplay_models/tex_537C60, 32, 32]
+      - [0x537E60, palette, models/general_gameplay_models/tex_537C60]
+      - [0x537E80, ci4, models/general_gameplay_models/tex_537E80, 32, 32]
+      - [0x538080, palette, models/general_gameplay_models/tex_537E80]
+      - [0x5380A0, vtx, models/general_gameplay_models/vtx_5380A0]
+      - [0x538300, bh_gfx, models/general_gameplay_models/dl_538300]
+      - [0x538448, vtx, models/general_gameplay_models/vtx_538448]
+      - [0x538628, bh_gfx, models/general_gameplay_models/dl_538628]
+      - [0x538710, bh_gfx, models/general_gameplay_models/dl_538710]
+      - [0x538738, bin]  # padding
+      - [0x538740, ci4, models/general_gameplay_models/tex_538740, 32, 32]
+      - [0x538940, palette, models/general_gameplay_models/tex_538740]
+      - [0x538960, vtx, models/general_gameplay_models/vtx_538960]
+      - [0x5389A0, bh_gfx, models/general_gameplay_models/dl_5389A0]
+      - [0x538A60, vtx, models/general_gameplay_models/vtx_538A60]
+      - [0x538AA0, bh_gfx, models/general_gameplay_models/dl_538AA0]
+      - [0x538B60, vtx, models/general_gameplay_models/vtx_538B60]
+      - [0x538DA0, bh_gfx, models/general_gameplay_models/dl_538DA0]
+      - [0x538F38, bh_gfx, models/general_gameplay_models/dl_538F38]
+      - [0x538F78, bin]  # padding
+      - [0x538F80, ci4, models/general_gameplay_models/wooden_panel, 32, 32]
+      - [0x539180, palette, models/general_gameplay_models/wooden_panel]
+      - [0x5391A0, ci4, models/general_gameplay_models/tex_5391A0, 32, 32]
+      - [0x5393A0, palette, models/general_gameplay_models/tex_5391A0]
+      - [0x5393C0, vtx, models/general_gameplay_models/vtx_5393C0]
+      - [0x539400, bh_gfx, models/general_gameplay_models/dl_539400]
+      - [0x5394B0, vtx, models/general_gameplay_models/vtx_5394B0]
+      - [0x5395B0, bh_gfx, models/general_gameplay_models/dl_5395B0]
+      - [0x539608, vtx, models/general_gameplay_models/vtx_539608]
+      - [0x539748, bh_gfx, models/general_gameplay_models/dl_539748]
+      - [0x5397D8, ci4, models/general_gameplay_models/tex_5397D8, 32, 32]
+      - [0x5399D8, palette, models/general_gameplay_models/tex_5397D8]
+      - [0x5399F8, bh_gfx, models/general_gameplay_models/dl_5399F8]
+      - [0x539B18, ci4, models/general_gameplay_models/tex_539B18, 32, 32]
+      - [0x539D18, palette, models/general_gameplay_models/tex_539B18]
+      - [0x539D38, vtx, models/general_gameplay_models/vtx_539D38]
+      - [0x539ED8, bh_gfx, models/general_gameplay_models/dl_539ED8]
+      - [0x539FE0, vtx, models/general_gameplay_models/vtx_539FE0]
+      - [0x53A020, bh_gfx, models/general_gameplay_models/dl_53A020]
+      - [0x53A090, ci4, models/general_gameplay_models/blue_tapered_effect, 64, 32]  # a fish
+      - [0x53A490, palette, models/general_gameplay_models/blue_tapered_effect]
+      - [0x53A4B0, ci4, models/general_gameplay_models/fish_b, 64, 32]  # CFE30.c (D_5039AB0)
+      - [0x53A8B0, palette, models/general_gameplay_models/fish_b]
+      - [0x53A8D0, ci4, models/general_gameplay_models/tex_53A8D0, 32, 32]
+      - [0x53AAD0, palette, models/general_gameplay_models/tex_53A8D0]
+      - [0x53AAF0, ci4, models/general_gameplay_models/tex_53AAF0, 32, 32]
+      - [0x53ACF0, palette, models/general_gameplay_models/tex_53AAF0]
+      - [0x53AD10, vtx, models/general_gameplay_models/vtx_53AD10]
+      - [0x53AE80, bh_gfx, models/general_gameplay_models/dl_53AE80]
+      - [0x53B008, vtx, models/general_gameplay_models/vtx_53B008]
+      - [0x53B178, bh_gfx, models/general_gameplay_models/dl_53B178]
+      - [0x53B300, vtx, models/general_gameplay_models/vtx_53B300]
+      - [0x53B460, bh_gfx, models/general_gameplay_models/dl_53B460]
+      - [0x53B528, vtx, models/general_gameplay_models/vtx_53B528]
+      - [0x53B9C8, bh_gfx, models/general_gameplay_models/dl_53B9C8]
+      - [0x53BB38, vtx, models/general_gameplay_models/vtx_53BB38]
+      - [0x53BF88, bh_gfx, models/general_gameplay_models/dl_53BF88]
+      - [0x53C068, vtx, models/general_gameplay_models/vtx_53C068]
+      - [0x53C3A8, bh_gfx, models/general_gameplay_models/dl_53C3A8]
+      - [0x53C4C8, vtx, models/general_gameplay_models/vtx_53C4C8]
+      - [0x53CA48, bh_gfx, models/general_gameplay_models/dl_53CA48]
+      - [0x53CB58, vtx, models/general_gameplay_models/vtx_53CB58]
+      - [0x53CE08, bh_gfx, models/general_gameplay_models/dl_53CE08]
+      - [0x53CF20, vtx, models/general_gameplay_models/vtx_53CF20]
+      - [0x53D0B0, bh_gfx, models/general_gameplay_models/dl_53D0B0]
+      - [0x53D170, vtx, models/general_gameplay_models/vtx_53D170]
+      - [0x53D1C0, bh_gfx, models/general_gameplay_models/dl_53D1C0]
+      - [0x53D2A8, bin]  # padding
+      - [0x53D2B0, ia8, models/general_gameplay_models/compass_ring, 32, 32]  # AAA70.c (D_503C8B0)
+      - [0x53D6B0, vtx, models/general_gameplay_models/vtx_53D6B0]
+      - [0x53D820, bh_gfx, models/general_gameplay_models/dl_53D820]
+      - [0x53D958, bin]  # padding
+      - [0x53D960, ia16, models/general_gameplay_models/speckled_effect_tile_1, 16, 16]  # 13DA70.c/884C0.c animate D_503CF60
+      - [0x53DB60, ia16, models/general_gameplay_models/speckled_effect_tile_2, 16, 16]
+      - [0x53DD60, ia16, models/general_gameplay_models/speckled_effect_tile_3, 16, 16]
+      - [0x53DF60, ia16, models/general_gameplay_models/speckled_effect_tile_4, 16, 16]
+      - [0x53E160, ia16, models/general_gameplay_models/speckled_effect_tile_5, 16, 16]
+      - [0x53E360, ia16, models/general_gameplay_models/speckled_effect_tile_6, 16, 16]
+      - [0x53E560, ia16, models/general_gameplay_models/speckled_effect_tile_7, 16, 16]
+      - [0x53E760, ia16, models/general_gameplay_models/eighth_speckled_effect_tile, 16, 16]
+      - [0x53E960, ci4, models/general_gameplay_models/tex_53E960, 16, 16]
+      - [0x53E9E0, palette, models/general_gameplay_models/tex_53E960]
+      - [0x53EA00, ci4, models/general_gameplay_models/tex_53EA00, 16, 16]
+      - [0x53EA80, palette, models/general_gameplay_models/tex_53EA00]
+      - [0x53EAA0, ci4, models/general_gameplay_models/tex_53EAA0, 16, 16]
+      - [0x53EB20, palette, models/general_gameplay_models/tex_53EAA0]
+      - [0x53EB40, vtx, models/general_gameplay_models/vtx_53EB40]
+      - [0x53ED30, bh_gfx, models/general_gameplay_models/dl_53ED30]
+      - [0x53ED98, vtx, models/general_gameplay_models/vtx_53ED98]
+      - [0x53EE98, bh_gfx, models/general_gameplay_models/dl_53EE98]
+      - [0x53EFC0, vtx, models/general_gameplay_models/vtx_53EFC0]
+      - [0x53F0F0, bh_gfx, models/general_gameplay_models/dl_53F0F0]
+      - [0x53F188, vtx, models/general_gameplay_models/vtx_53F188]
+      - [0x53F268, bh_gfx, models/general_gameplay_models/dl_53F268]
+      - [0x53F2B0, vtx, models/general_gameplay_models/vtx_53F2B0]
+      - [0x53F3C0, bh_gfx, models/general_gameplay_models/dl_53F3C0]
+      - [0x53F4E8, vtx, models/general_gameplay_models/vtx_53F4E8]
+      - [0x53F618, bh_gfx, models/general_gameplay_models/dl_53F618]
+      - [0x53F6B0, vtx, models/general_gameplay_models/vtx_53F6B0]
+      - [0x53F750, bh_gfx, models/general_gameplay_models/dl_53F750]
+      - [0x53F798, vtx, models/general_gameplay_models/vtx_53F798]
+      - [0x53FB18, bh_gfx, models/general_gameplay_models/dl_53FB18]
+      - [0x53FD20, vtx, models/general_gameplay_models/vtx_53FD20]
+      - [0x53FDB0, bh_gfx, models/general_gameplay_models/dl_53FDB0]
+      - [0x53FDF0, vtx, models/general_gameplay_models/vtx_53FDF0]
+      - [0x53FF30, bh_gfx, models/general_gameplay_models/dl_53FF30]
+      - [0x540090, vtx, models/general_gameplay_models/vtx_540090]
+      - [0x5402F0, bh_gfx, models/general_gameplay_models/dl_5402F0]
+      - [0x5404E0, vtx, models/general_gameplay_models/vtx_5404E0]
+      - [0x540570, bh_gfx, models/general_gameplay_models/dl_540570]
+      - [0x5405D0, vtx, models/general_gameplay_models/vtx_5405D0]
+      - [0x5408C0, bh_gfx, models/general_gameplay_models/dl_5408C0]
+      - [0x540A78, vtx, models/general_gameplay_models/vtx_540A78]
+      - [0x540D08, bh_gfx, models/general_gameplay_models/dl_540D08]
+      - [0x540EF8, vtx, models/general_gameplay_models/vtx_540EF8]
+      - [0x540FC8, bh_gfx, models/general_gameplay_models/dl_540FC8]
+      - [0x541048, vtx, models/general_gameplay_models/vtx_541048]
+      - [0x5410F8, bh_gfx, models/general_gameplay_models/dl_5410F8]
+      - [0x541170, bh_gfx, models/general_gameplay_models/dl_541170]
+      - [0x5412E8, bin]  # padding
+      - [0x5412F0, bh_gfx, models/general_gameplay_models/dl_5412F0]
+      - [0x541480, rgba16, models/general_gameplay_models/alien_skin_0, 16, 16]  # 884C0.c picks one by alienId % 5
+      - [0x541680, rgba16, models/general_gameplay_models/alien_skin_1, 16, 16]
+      - [0x541880, rgba16, models/general_gameplay_models/alien_skin_2, 16, 16]
+      - [0x541A80, rgba16, models/general_gameplay_models/alien_skin_3, 16, 16]
+      - [0x541C80, rgba16, models/general_gameplay_models/alien_skin_4, 16, 16]
+      - [0x541E80, rgba16, models/general_gameplay_models/alien_skin_5, 16, 16]  # D_5041480
+      - [0x542080, rgba16, models/general_gameplay_models/human_face, 16, 16]  # D_5041680
+      - [0x542280, rgba16, models/general_gameplay_models/alien_face, 16, 16]  # D_5041880
+      - [0x542480, i8, models/general_gameplay_models/cloud_noise, 64, 64]  # BF9C0.c (D_5041A80)
+      - [0x543480, ci4, models/general_gameplay_models/tex_543480, 16, 16]
+      - [0x543500, palette, models/general_gameplay_models/tex_543480]
+      - [0x543520, ci4, models/general_gameplay_models/tex_543520, 16, 16]
+      - [0x5435A0, palette, models/general_gameplay_models/tex_543520]
+      - [0x5435C0, ci4, models/general_gameplay_models/tex_5435C0, 16, 16]
+      - [0x543640, palette, models/general_gameplay_models/tex_5435C0]
+      - [0x543660, ci4, models/general_gameplay_models/tex_543660, 16, 16]
+      - [0x5436E0, palette, models/general_gameplay_models/tex_543660]
+      - [0x543700, ci4, models/general_gameplay_models/tex_543700, 16, 16]
+      - [0x543780, palette, models/general_gameplay_models/tex_543700]
+      - [0x5437A0, ci4, models/general_gameplay_models/tex_5437A0, 16, 16]
+      - [0x543820, palette, models/general_gameplay_models/tex_5437A0]
+      - [0x543840, vtx, models/general_gameplay_models/vtx_543840]
+      - [0x544FA0, bh_gfx, models/general_gameplay_models/dl_544FA0]
+      - [0x545AD8, bin]  # padding
+      - [0x545AE0, ia16, models/general_gameplay_models/tex_545AE0, 32, 32]
+      - [0x5462E0, vtx, models/general_gameplay_models/vtx_5462E0]
+      - [0x5465C0, bh_gfx, models/general_gameplay_models/dl_5465C0]
+      - [0x5466D8, bin]  # padding
+      - [0x5466E0, ci4, models/general_gameplay_models/tex_5466E0, 16, 32]
+      - [0x5467E0, palette, models/general_gameplay_models/tex_5466E0]
+      - [0x546800, ci4, models/general_gameplay_models/tex_546800, 16, 16]
+      - [0x546880, palette, models/general_gameplay_models/tex_546800]
+      - [0x5468A0, vtx, models/general_gameplay_models/vtx_5468A0]
+      - [0x546C50, bh_gfx, models/general_gameplay_models/dl_546C50]
+      - [0x546E30, vtx, models/general_gameplay_models/vtx_546E30]
+      - [0x546E70, bh_gfx, models/general_gameplay_models/dl_546E70]
+      - [0x546F50, vtx, models/general_gameplay_models/vtx_546F50]
+      - [0x5472F0, bh_gfx, models/general_gameplay_models/dl_5472F0]
+      - [0x547460, bh_gfx, models/general_gameplay_models/dl_547460]
+      - [0x547468, rgba16, models/general_gameplay_models/blue_circular_surface, 32, 32]
+      - [0x547C68, bin]  # padding
+      - [0x547C70, i4, models/general_gameplay_models/striped_texture, 32, 32]
+      - [0x547E70, rgba16, models/general_gameplay_models/color_ramp, 32, 1]  # 101840.c (D_5047470)
+      - [0x547EB0, rgba16, models/general_gameplay_models/dash_strip, 32, 1]
+      - [0x547EF0, i4, models/general_gameplay_models/smoke_frames_a, 32, 512]  # 16 frames of 32x32, CFE30.c (D_50474F0)
+      - [0x549EF0, i4, models/general_gameplay_models/smoke_frames_b, 32, 512]  # 16 frames of 32x32, CFE30.c (D_50494F0)
+      - [0x54BEF0, vtx, models/general_gameplay_models/vtx_54BEF0]
+      - [0x54C040, bh_gfx, models/general_gameplay_models/dl_54C040]
+      - [0x54C0C8, bin]  # padding
+      - [0x54C0D0, vtx, models/general_gameplay_models/vtx_54C0D0]
+      - [0x54C170, bh_gfx, models/general_gameplay_models/dl_54C170]
+      - [0x54C1B0, vtx, models/general_gameplay_models/vtx_54C1B0]
+      - [0x54C460, bh_gfx, models/general_gameplay_models/dl_54C460]
+      - [0x54C588, vtx, models/general_gameplay_models/vtx_54C588]
+      - [0x54C698, bh_gfx, models/general_gameplay_models/dl_54C698]
+      - [0x54C710, vtx, models/general_gameplay_models/vtx_54C710]
+      - [0x54C810, bh_gfx, models/general_gameplay_models/dl_54C810]
+      - [0x54C868, vtx, models/general_gameplay_models/vtx_54C868]
+      - [0x54C968, bh_gfx, models/general_gameplay_models/dl_54C968]
+      - [0x54C9C0, rgba16, models/general_gameplay_models/tex_54C9C0, 32, 32]
+      - [0x54D1C0, rgba16, models/general_gameplay_models/tex_54D1C0, 32, 32]
+      - [0x54D9C0, vtx, models/general_gameplay_models/vtx_54D9C0]
+      - [0x54DBD0, bh_gfx, models/general_gameplay_models/signpost]
+      - [0x54DCF8, bin]  # padding
+      - [0x54DD00, ci4, models/general_gameplay_models/tex_54DD00, 16, 16]
+      - [0x54DD80, palette, models/general_gameplay_models/tex_54DD00]
+      - [0x54DDA0, vtx, models/general_gameplay_models/vtx_54DDA0]
+      - [0x54DE20, bh_gfx, models/general_gameplay_models/dl_54DE20]
+      - [0x54DEE8, bin]  # padding
+      - [0x54DEF0, ci4, models/general_gameplay_models/tex_54DEF0, 32, 32]
+      - [0x54E0F0, palette, models/general_gameplay_models/tex_54DEF0]
+      - [0x54E110, ci4, models/general_gameplay_models/tex_54E110, 32, 32]
+      - [0x54E310, palette, models/general_gameplay_models/tex_54E110]
+      - [0x54E330, ci4, models/general_gameplay_models/tex_54E330, 32, 32]
+      - [0x54E530, palette, models/general_gameplay_models/tex_54E330]
+      - [0x54E550, ci4, models/general_gameplay_models/tex_54E550, 16, 16]
+      - [0x54E5D0, palette, models/general_gameplay_models/tex_54E550]
+      - [0x54E5F0, ci4, models/general_gameplay_models/tex_54E5F0, 32, 32]
+      - [0x54E7F0, palette, models/general_gameplay_models/tex_54E5F0]
+      - [0x54E810, ci4, models/general_gameplay_models/tex_54E810, 32, 32]
+      - [0x54EA10, palette, models/general_gameplay_models/tex_54E810]
+      - [0x54EA30, vtx, models/general_gameplay_models/vtx_54EA30]
+      - [0x54EA70, bh_gfx, models/general_gameplay_models/dl_54EA70]
+      - [0x54EB30, vtx, models/general_gameplay_models/vtx_54EB30]
+      - [0x54EC30, bh_gfx, models/general_gameplay_models/dl_54EC30]
+      - [0x54EC78, vtx, models/general_gameplay_models/vtx_54EC78]
+      - [0x54EDB8, bh_gfx, models/general_gameplay_models/dl_54EDB8]
+      - [0x54EEA8, vtx, models/general_gameplay_models/vtx_54EEA8]
+      - [0x54F288, bh_gfx, models/general_gameplay_models/three_wooden_boards]
+      - [0x54F3B8, vtx, models/general_gameplay_models/vtx_54F3B8]
+      - [0x54F558, bh_gfx, models/general_gameplay_models/dl_54F558]
+      - [0x54F650, vtx, models/general_gameplay_models/vtx_54F650]
+      - [0x54F690, bh_gfx, models/general_gameplay_models/dl_54F690]
+      - [0x54F750, vtx, models/general_gameplay_models/vtx_54F750]
+      - [0x54F7A0, bh_gfx, models/general_gameplay_models/dl_54F7A0]
+      - [0x54F860, vtx, models/general_gameplay_models/vtx_54F860]
+      - [0x54F960, bh_gfx, models/general_gameplay_models/dl_54F960]
+      - [0x54FA48, vtx, models/general_gameplay_models/vtx_54FA48]
+      - [0x54FB48, bh_gfx, models/general_gameplay_models/dl_54FB48]
+      - [0x54FB90, vtx, models/general_gameplay_models/vtx_54FB90]
+      - [0x54FCD0, bh_gfx, models/general_gameplay_models/dl_54FCD0]
+      - [0x54FDC0, vtx, models/general_gameplay_models/vtx_54FDC0]
+      - [0x54FE00, bh_gfx, models/general_gameplay_models/dl_54FE00]
+      - [0x54FEC0, vtx, models/general_gameplay_models/vtx_54FEC0]
+      - [0x54FF30, bh_gfx, models/general_gameplay_models/dl_54FF30]
+      - [0x54FF70, ci4, models/general_gameplay_models/tex_54FF70, 32, 32]
+      - [0x550170, palette, models/general_gameplay_models/tex_54FF70]
+      - [0x550190, ci4, models/general_gameplay_models/tex_550190, 32, 32]
+      - [0x550390, palette, models/general_gameplay_models/tex_550190]
+      - [0x5503B0, vtx, models/general_gameplay_models/vtx_5503B0]
+      - [0x5504B0, bh_gfx, models/general_gameplay_models/dl_5504B0]
+      - [0x550580, vtx, models/general_gameplay_models/vtx_550580]
+      - [0x5505C0, bh_gfx, models/general_gameplay_models/dl_5505C0]
+      - [0x5505F8, vtx, models/general_gameplay_models/vtx_5505F8]
+      - [0x550738, bh_gfx, models/general_gameplay_models/dl_550738]
+      - [0x550818, bin]  # padding
+      - [0x550820, ci4, models/general_gameplay_models/tex_550820, 32, 32]
+      - [0x550A20, palette, models/general_gameplay_models/tex_550820]
+      - [0x550A40, vtx, models/general_gameplay_models/vtx_550A40]
+      - [0x551240, bh_gfx, models/general_gameplay_models/dl_551240]
+      - [0x5513D8, bh_gfx, models/general_gameplay_models/dl_5513D8]
+      - [0x5513E8, bin]  # padding
+      - [0x5513F0, ci4, models/general_gameplay_models/tex_5513F0, 32, 32]
+      - [0x5515F0, palette, models/general_gameplay_models/tex_5513F0]
+      - [0x551610, ci4, models/general_gameplay_models/tex_551610, 32, 32]
+      - [0x551810, palette, models/general_gameplay_models/tex_551610]
+      - [0x551830, ci4, models/general_gameplay_models/tex_551830, 32, 32]
+      - [0x551A30, palette, models/general_gameplay_models/tex_551830]
+      - [0x551A50, ci4, models/general_gameplay_models/tex_551A50, 32, 32]
+      - [0x551C50, palette, models/general_gameplay_models/tex_551A50]
+      - [0x551C70, ci4, models/general_gameplay_models/tex_551C70, 16, 16]
+      - [0x551CF0, palette, models/general_gameplay_models/tex_551C70]
+      - [0x551D10, vtx, models/general_gameplay_models/vtx_551D10]
+      - [0x552050, bh_gfx, models/general_gameplay_models/dl_552050]
+      - [0x552258, vtx, models/general_gameplay_models/vtx_552258]
+      - [0x552548, bh_gfx, models/general_gameplay_models/dl_552548]
+      - [0x5527C8, vtx, models/general_gameplay_models/vtx_5527C8]
+      - [0x552A28, bh_gfx, models/general_gameplay_models/dl_552A28]
+      - [0x552C20, vtx, models/general_gameplay_models/vtx_552C20]
+      - [0x552DD0, bh_gfx, models/general_gameplay_models/alpha_1_hovercraft_turbine_blades]
+      - [0x552E38, vtx, models/general_gameplay_models/vtx_552E38]
+      - [0x5557E8, bh_gfx, models/general_gameplay_models/alpha_1_hovercraft]
+      - [0x556420, vtx, models/general_gameplay_models/vtx_556420]
+      - [0x556600, bh_gfx, models/general_gameplay_models/dl_556600]
+      - [0x556698, bin]  # padding
+      - [0x5566A0, ia4, models/general_gameplay_models/font_glyphs, 32, 1056]  # 33 glyphs of 32x32 (A-Z, digits), 13DA70.c
+      - [0x55A8A0, ia4, models/general_gameplay_models/glyph_ampersand, 32, 32]  # 13DA70.c, character '&'
+      - [0x55AAA0, ia4, models/general_gameplay_models/glyph_e_acute, 32, 32]  # 13DA70.c, character e acute
+      - [0x55ACA0, ia4, models/general_gameplay_models/glyph_e_grave, 32, 32]  # 13DA70.c, character e grave
+      - [0x55AEA0, ia4, models/general_gameplay_models/glyph_colon, 32, 32]  # 13DA70.c, character ':'
+# Notes from earlier exploration, not yet tied to the entries above:
+# 0x504110-0x50CF40: 8-frame animated models (each frame a vtx + list), in four LODs, repeated for several models
 # 0x541980 Adam driving model
 # 0x54CA20 signpost
-# 0x552E40 Alpha 1 hovercraft
-
+# 0x552E40 Alpha 1 hovercraft (vtx_552E40 / dl_5557E8)
+  - name: item_models  # data: asset
+    type: bin
+    start: 0x55B0A0
+    subsegments:
       - [0x55B0A0, bin, item_models] # item textures, then models
 #        - [0x5610A0, 0x5612E0, "bin", "weapon_crystal"] // 0F006140
 #        - [0x, 0x, "bin", "alien_artifact"] // 0F006758?
@@ -1015,6 +2808,10 @@ segments:
 #        - [0x, 0x, "bin", "kris_hilt"] // 0F01E358
 #        - [0x, 0x, "bin", "kris_handle"] // 0F01E588
 #        - [0x5796B0, 0x579D48, "rua_rua_idol"] // 80311500 0F01EA70
+  - name: greece_models  # data: asset
+    type: bin
+    start: 0x579D50
+    subsegments:
       - [0x579D50, bin, greece_models]
 #        - [0x579D50, 0x5838F0, "bin", "textures"] // I4 format
 #        - [0x5838F0, 0x584210, "bin", "watergate_structure"]
@@ -1045,30 +2842,461 @@ segments:
 #        - [0x594708, 0x595848, "bin", "house_two_blue_roofs"]
 #        - [0x595848, 0x596100, "bin", "broken_column"]
 #        - [0x596100, 0x597350, "bin", "bridge_end"] # Strange. Includes own texture
+  - name: java_models  # data: asset
+    type: bin
+    start: 0x5DCBB0
+    subsegments:
       - [0x5DCBB0, bin, UNMAPPED_0x5DCBB0]
-#    5dcbb0                Java model bank
 #        63d1b0                Start of Kubelwagon display-list
 #        63e3e0                Start of landing craft display-list
-#    64edf0                America model bank
-#    6bfbb0                Siberia model bank
-#    72fda0                Comet model bank
-#    770c70                Boss monsters model bank
-      - [0x791C20, bin, misc_interior_models]
-      - [0x7A4400, bin, greece_interior_models]
-      - [0x7E6E50, bin, greece_interior_textures] # MIO0
-      - [0x7F9530, bin, java_interior_models]
-      - [0x83B9B0, bin, java_interior_textures] # MIO0
-      - [0x8463D0, bin, america_interior_models]
-      - [0x88BE20, bin, america_interior_textures] # MIO0
-      - [0x898450, bin, siberia_interior_models]
-      - [0x8D9D80, bin, siberia_interior_textures] # MIO0
-      - [0x8E4084, bin, comet_interior_models]
-      - [0x8F3850, bin, comet_interior_textures] # MIO0
-# 94e500 Daisy portrait (not compressed)
-# 94fb00 Black Adam portrait (not compressed)
-# 951100 Robot Helper portrait (not compressed)
-# 952700 Tortured Daisy portrait (not compressed)
-# 953D00 Greece Pilot portrait dupe ? (not compressed)
-#  953000                music data begins around hereish check usf files for more precision
-      - [0x8F4958, bin, UNKNOWN_0x8F4958]
+  - [0x64EDF0, bin, america_models]  # data: asset
+  - [0x6BFBB0, bin, siberia_models]  # data: asset
+  - name: comet_models  # data: asset
+    type: group
+    start: 0x72FDA0
+    subsegments:
+      - [0x72FDA0, bin, comet_models]
+      - [0x770870, ia8, models/comet_models/vertical_symmetric_silhouette, 32, 32]
+  - [0x770C70, bin, boss_models]  # data: asset
+  - name: misc_interior_models  # data: asset
+    type: group
+    start: 0x791C20
+    vram: 0x5000000  # loaded as segment 0x05 by func_80011B14_12714 (base D_8006AA6C) for interiors
+    subalign: 8
+    subsegments:
+      - [0x791C20, ci4, models/misc_interior_models/tex_791C20, 16, 16]
+      - [0x791CA0, palette, models/misc_interior_models/tex_791C20]
+      - [0x791CC0, ci4, models/misc_interior_models/tex_791CC0, 32, 32]
+      - [0x791EC0, palette, models/misc_interior_models/tex_791CC0]
+      - [0x791EE0, ci4, models/misc_interior_models/tex_791EE0, 32, 32]
+      - [0x7920E0, palette, models/misc_interior_models/tex_791EE0]
+      - [0x792100, ci4, models/misc_interior_models/tex_792100, 32, 32]
+      - [0x792300, palette, models/misc_interior_models/tex_792100]
+      - [0x792320, ci4, models/misc_interior_models/tex_792320, 32, 32]
+      - [0x792520, palette, models/misc_interior_models/tex_792320]
+      - [0x792540, ci4, models/misc_interior_models/tex_792540, 32, 32]
+      - [0x792740, palette, models/misc_interior_models/tex_792540]
+      - [0x792760, ci4, models/misc_interior_models/tex_792760, 32, 32]
+      - [0x792960, palette, models/misc_interior_models/tex_792760]
+      - [0x792980, ci4, models/misc_interior_models/tex_792980, 32, 32]
+      - [0x792B80, palette, models/misc_interior_models/tex_792980]
+      - [0x792BA0, ci4, models/misc_interior_models/tex_792BA0, 32, 32]
+      - [0x792DA0, palette, models/misc_interior_models/tex_792BA0]
+      - [0x792DC0, ci4, models/misc_interior_models/tex_792DC0, 32, 32]
+      - [0x792FC0, palette, models/misc_interior_models/tex_792DC0]
+      - [0x792FE0, ci4, models/misc_interior_models/tex_792FE0, 16, 16]
+      - [0x793060, palette, models/misc_interior_models/tex_792FE0]
+      - [0x793080, ci4, models/misc_interior_models/tex_793080, 16, 16]
+      - [0x793100, palette, models/misc_interior_models/tex_793080]
+      - [0x793120, ci4, models/misc_interior_models/tex_793120, 32, 32]
+      - [0x793320, palette, models/misc_interior_models/tex_793120]
+      - [0x793340, ci4, models/misc_interior_models/tex_793340, 32, 32]
+      - [0x793540, palette, models/misc_interior_models/tex_793340]
+      - [0x793560, ci4, models/misc_interior_models/tex_793560, 32, 32]
+      - [0x793760, palette, models/misc_interior_models/tex_793560]
+      - [0x793780, ci4, models/misc_interior_models/tex_793780, 32, 32]
+      - [0x793980, palette, models/misc_interior_models/tex_793780]
+      - [0x7939A0, ci4, models/misc_interior_models/tex_7939A0, 32, 32]
+      - [0x793BA0, palette, models/misc_interior_models/tex_7939A0]
+      - [0x793BC0, ci4, models/misc_interior_models/tex_793BC0, 32, 32]
+      - [0x793DC0, palette, models/misc_interior_models/tex_793BC0]
+      - [0x793DE0, ci4, models/misc_interior_models/tex_793DE0, 32, 32]
+      - [0x793FE0, palette, models/misc_interior_models/tex_793DE0]
+      - [0x794000, ci4, models/misc_interior_models/tex_794000, 32, 32]
+      - [0x794200, palette, models/misc_interior_models/tex_794000]
+      - [0x794220, ci4, models/misc_interior_models/tex_794220, 32, 32]
+      - [0x794420, palette, models/misc_interior_models/tex_794220]
+      - [0x794440, ci4, models/misc_interior_models/tex_794440, 32, 32]
+      - [0x794640, palette, models/misc_interior_models/tex_794440]
+      - [0x794660, ci4, models/misc_interior_models/tex_794660, 32, 32]
+      - [0x794860, palette, models/misc_interior_models/tex_794660]
+      - [0x794880, ci4, models/misc_interior_models/tex_794880, 32, 32]
+      - [0x794A80, palette, models/misc_interior_models/tex_794880]
+      - [0x794AA0, ci4, models/misc_interior_models/tex_794AA0, 32, 32]
+      - [0x794CA0, palette, models/misc_interior_models/tex_794AA0]
+      - [0x794CC0, ci4, models/misc_interior_models/tex_794CC0, 32, 32]
+      - [0x794EC0, palette, models/misc_interior_models/tex_794CC0]
+      - [0x794EE0, ci4, models/misc_interior_models/tex_794EE0, 16, 16]
+      - [0x794F60, palette, models/misc_interior_models/tex_794EE0]
+      - [0x794F80, ci4, models/misc_interior_models/tex_794F80, 32, 32]
+      - [0x795180, palette, models/misc_interior_models/tex_794F80]
+      - [0x7951A0, vtx, models/misc_interior_models/vtx_7951A0]
+      - [0x7951E0, bh_gfx, models/misc_interior_models/dl_7951E0]  # not referenced
+      - [0x7952A0, vtx, models/misc_interior_models/vtx_7952A0]
+      - [0x795320, bh_gfx, models/misc_interior_models/dl_795320]
+      - [0x795400, vtx, models/misc_interior_models/vtx_795400]
+      - [0x7955D0, bh_gfx, models/misc_interior_models/dl_7955D0]
+      - [0x795800, vtx, models/misc_interior_models/vtx_795800]
+      - [0x795A40, bh_gfx, models/misc_interior_models/dl_795A40]
+      - [0x795CB8, vtx, models/misc_interior_models/vtx_795CB8]
+      - [0x795EF8, bh_gfx, models/misc_interior_models/dl_795EF8]
+      - [0x7960A0, vtx, models/misc_interior_models/vtx_7960A0]
+      - [0x7963C0, bh_gfx, models/misc_interior_models/dl_7963C0]
+      - [0x796598, vtx, models/misc_interior_models/vtx_796598]
+      - [0x796B88, bh_gfx, models/misc_interior_models/dl_796B88]
+      - [0x796EA8, vtx, models/misc_interior_models/vtx_796EA8]
+      - [0x7977B8, bh_gfx, models/misc_interior_models/dl_7977B8]
+      - [0x797BB8, vtx, models/misc_interior_models/vtx_797BB8]
+      - [0x797CF8, bh_gfx, models/misc_interior_models/dl_797CF8]
+      - [0x797E38, vtx, models/misc_interior_models/vtx_797E38]
+      - [0x797EB8, bh_gfx, models/misc_interior_models/dl_797EB8]
+      - [0x797F98, vtx, models/misc_interior_models/vtx_797F98]
+      - [0x798098, bh_gfx, models/misc_interior_models/dl_798098]
+      - [0x798120, vtx, models/misc_interior_models/vtx_798120]
+      - [0x798760, bh_gfx, models/misc_interior_models/dl_798760]
+      - [0x798A38, vtx, models/misc_interior_models/vtx_798A38]
+      - [0x798D38, bh_gfx, models/misc_interior_models/dl_798D38]
+      - [0x798EE8, vtx, models/misc_interior_models/vtx_798EE8]
+      - [0x799268, bh_gfx, models/misc_interior_models/dl_799268]
+      - [0x799488, vtx, models/misc_interior_models/vtx_799488]
+      - [0x7999A8, bh_gfx, models/misc_interior_models/dl_7999A8]
+      - [0x799B58, vtx, models/misc_interior_models/vtx_799B58]
+      - [0x79A1E8, bh_gfx, models/misc_interior_models/dl_79A1E8]
+      - [0x79A548, vtx, models/misc_interior_models/vtx_79A548]
+      - [0x79B088, bh_gfx, models/misc_interior_models/dl_79B088]
+      - [0x79B610, vtx, models/misc_interior_models/vtx_79B610]
+      - [0x79BBB0, bh_gfx, models/misc_interior_models/dl_79BBB0]
+      - [0x79BDE8, vtx, models/misc_interior_models/vtx_79BDE8]
+      - [0x79C148, bh_gfx, models/misc_interior_models/dl_79C148]
+      - [0x79C368, vtx, models/misc_interior_models/vtx_79C368]
+      - [0x79C6C8, bh_gfx, models/misc_interior_models/dl_79C6C8]
+      - [0x79C8F0, vtx, models/misc_interior_models/vtx_79C8F0]
+      - [0x79D190, bh_gfx, models/misc_interior_models/dl_79D190]
+      - [0x79D560, vtx, models/misc_interior_models/vtx_79D560]
+      - [0x79DDC0, bh_gfx, models/misc_interior_models/dl_79DDC0]
+      - [0x79E490, vtx, models/misc_interior_models/vtx_79E490]
+      - [0x79E840, bh_gfx, models/misc_interior_models/dl_79E840]
+      - [0x79EA78, vtx, models/misc_interior_models/vtx_79EA78]
+      - [0x79F0D8, bh_gfx, models/misc_interior_models/dl_79F0D8]
+      - [0x79F340, vtx, models/misc_interior_models/vtx_79F340]
+      - [0x79F530, bh_gfx, models/misc_interior_models/dl_79F530]
+      - [0x79F698, vtx, models/misc_interior_models/vtx_79F698]
+      - [0x79FC88, bh_gfx, models/misc_interior_models/dl_79FC88]
+      - [0x79FF58, vtx, models/misc_interior_models/vtx_79FF58]
+      - [0x7A0AF8, bh_gfx, models/misc_interior_models/dl_7A0AF8]
+      - [0x7A1140, bh_gfx, models/misc_interior_models/dl_7A1140]  # 0x0500F520, interiorObjectCatalogue (158330.c)
+      - [0x7A1150, bh_gfx, models/misc_interior_models/dl_7A1150]  # 0x0500F530, interiorObjectCatalogue (158330.c)
+      - [0x7A1160, bh_gfx, models/misc_interior_models/dl_7A1160]  # 0x0500F540, interiorObjectCatalogue (158330.c)
+      - [0x7A1188, bh_gfx, models/misc_interior_models/dl_7A1188]  # 0x0500F568, interiorObjectCatalogue (158330.c)
+      - [0x7A1198, bh_gfx, models/misc_interior_models/dl_7A1198]  # 0x0500F578, interiorObjectCatalogue (158330.c)
+      - [0x7A11A8, bh_gfx, models/misc_interior_models/dl_7A11A8]  # 0x0500F588, interiorObjectCatalogue (158330.c)
+      - [0x7A11B8, bh_gfx, models/misc_interior_models/dl_7A11B8]  # 0x0500F598, interiorObjectCatalogue (158330.c)
+      - [0x7A11C8, bh_gfx, models/misc_interior_models/dl_7A11C8]  # 0x0500F5A8, interiorObjectCatalogue (158330.c)
+      - [0x7A11F0, bh_gfx, models/misc_interior_models/dl_7A11F0]  # 0x0500F5D0, interiorObjectCatalogue (158330.c)
+      - [0x7A1218, bh_gfx, models/misc_interior_models/dl_7A1218]  # 0x0500F5F8, interiorObjectCatalogue (158330.c)
+      - [0x7A1228, bh_gfx, models/misc_interior_models/dl_7A1228]  # 0x0500F608, interiorObjectCatalogue (158330.c)
+      - [0x7A1238, bh_gfx, models/misc_interior_models/dl_7A1238]  # 0x0500F618, interiorObjectCatalogue (158330.c)
+      - [0x7A1248, bh_gfx, models/misc_interior_models/dl_7A1248]  # 0x0500F628, interiorObjectCatalogue (158330.c)
+      - [0x7A1258, bh_gfx, models/misc_interior_models/dl_7A1258]  # 0x0500F638, interiorObjectCatalogue (158330.c)
+      - [0x7A1268, bh_gfx, models/misc_interior_models/dl_7A1268]  # 0x0500F648, interiorObjectCatalogue (158330.c)
+      - [0x7A1278, bh_gfx, models/misc_interior_models/dl_7A1278]  # 0x0500F658, interiorObjectCatalogue (158330.c)
+      - [0x7A1288, bh_gfx, models/misc_interior_models/dl_7A1288]  # 0x0500F668, interiorObjectCatalogue (158330.c)
+      - [0x7A1298, bh_gfx, models/misc_interior_models/dl_7A1298]  # 0x0500F678, interiorObjectCatalogue (158330.c)
+      - [0x7A12A8, bh_gfx, models/misc_interior_models/dl_7A12A8]  # 0x0500F688, interiorObjectCatalogue (158330.c)
+      - [0x7A12B8, bh_gfx, models/misc_interior_models/dl_7A12B8]  # 0x0500F698, interiorObjectCatalogue (158330.c)
+      - [0x7A12C8, bh_gfx, models/misc_interior_models/dl_7A12C8]  # 0x0500F6A8, interiorObjectCatalogue (158330.c)
+      - [0x7A12D8, bh_gfx, models/misc_interior_models/dl_7A12D8]  # 0x0500F6B8, interiorObjectCatalogue (158330.c)
+      - [0x7A12E8, bh_gfx, models/misc_interior_models/dl_7A12E8]  # 0x0500F6C8, interiorObjectCatalogue (158330.c)
+      - [0x7A12F8, bin]  # padding
+      - [0x7A1300, ci4, models/misc_interior_models/tex_7A1300, 32, 32]
+      - [0x7A1500, palette, models/misc_interior_models/tex_7A1300]
+      - [0x7A1520, ci4, models/misc_interior_models/tex_7A1520, 16, 16]
+      - [0x7A15A0, palette, models/misc_interior_models/tex_7A1520]
+      - [0x7A15C0, ci4, models/misc_interior_models/tex_7A15C0, 16, 16]
+      - [0x7A1640, palette, models/misc_interior_models/tex_7A15C0]
+      - [0x7A1660, vtx, models/misc_interior_models/vtx_7A1660]
+      - [0x7A1780, bh_gfx, models/misc_interior_models/dl_7A1780]
+      - [0x7A1830, vtx, models/misc_interior_models/vtx_7A1830]
+      - [0x7A1910, bh_gfx, models/misc_interior_models/dl_7A1910]
+      - [0x7A1998, vtx, models/misc_interior_models/vtx_7A1998]
+      - [0x7A19E8, bh_gfx, models/misc_interior_models/dl_7A19E8]
+      - [0x7A1A30, vtx, models/misc_interior_models/vtx_7A1A30]
+      - [0x7A1D40, bh_gfx, models/misc_interior_models/dl_7A1D40]
+      - [0x7A1F28, vtx, models/misc_interior_models/vtx_7A1F28]
+      - [0x7A2018, bh_gfx, models/misc_interior_models/dl_7A2018]
+      - [0x7A20A0, vtx, models/misc_interior_models/vtx_7A20A0]
+      - [0x7A3A10, bh_gfx, models/misc_interior_models/dl_7A3A10]
+      - [0x7A4370, bh_gfx, models/misc_interior_models/dl_7A4370]  # 0x05012750, D_8009E4C8_186588 (1648A0.c)
+      - [0x7A43F8, bin]  # padding
+  - [0x7A4400, bin, greece_interior_models]  # data: asset
+  - name: greece_interior_textures  # data: asset
+    type: bh_mio0_bank
+    start: 0x7E6E50
+    decoded_members:
+      - name: room_textures
+        start: 0x7E6E50
+        end: 0x7F9530
+        format: rgba16
+        # Group bounds in decoded bytes, followed by the widths of its square images.
+        ranges:
+          - [0x00000, 0x01800, room_0_group_0, [32, 16, 16, 16, 16, 32]]
+          - [0x01800, 0x03000, room_0_group_1, [32, 16, 16, 16, 16, 32]]
+          - [0x03000, 0x04800, room_0_group_2, [32, 16, 16, 16, 16, 32]]
+          - [0x04800, 0x06000, room_0_group_3, [32, 16, 16, 16, 16, 32]]
+          - [0x06000, 0x07800, room_0_group_4, [32, 16, 16, 16, 16, 32]]
+          - [0x07800, 0x09000, room_0_group_5, [32, 16, 16, 16, 16, 32]]
+          - [0x09000, 0x0A000, room_1_group_0, [32, 16, 16, 16, 16]]
+          - [0x0A000, 0x0B000, room_1_group_1, [32, 16, 16, 16, 16]]
+          - [0x0B000, 0x0C000, room_1_group_2, [32, 16, 16, 16, 16]]
+          - [0x0C000, 0x0D000, room_1_group_3, [32, 16, 16, 16, 16]]
+          - [0x0D000, 0x0E000, room_1_group_4, [32, 16, 16, 16, 16]]
+          - [0x0E000, 0x0F000, room_1_group_5, [32, 16, 16, 16, 16]]
+          - [0x0F000, 0x10000, room_2_group_0, [16, 16, 32, 16, 16]]
+          - [0x10000, 0x11000, room_2_group_1, [16, 16, 32, 16, 16]]
+          - [0x11000, 0x12000, room_2_group_2, [16, 16, 32, 16, 16]]
+          - [0x12000, 0x13000, room_2_group_3, [16, 16, 32, 16, 16]]
+          - [0x13000, 0x14000, room_2_group_4, [16, 16, 32, 16, 16]]
+          - [0x14000, 0x15000, room_2_group_5, [16, 16, 32, 16, 16]]
+          - [0x15000, 0x16000, room_3_group_0, [32, 16, 16, 16, 16]]
+          - [0x16000, 0x17000, room_3_group_1, [32, 16, 16, 16, 16]]
+          - [0x17000, 0x18000, room_3_group_2, [32, 16, 16, 16, 16]]
+          - [0x18000, 0x19000, room_3_group_3, [32, 16, 16, 16, 16]]
+          - [0x19000, 0x1A000, room_3_group_4, [32, 16, 16, 16, 16]]
+          - [0x1A000, 0x1B000, room_3_group_5, [32, 16, 16, 16, 16]]
+          - [0x1B000, 0x1C600, room_4_group_0, [32, 16, 16, 16, 32]]
+          - [0x1C600, 0x1DC00, room_4_group_1, [32, 16, 16, 16, 32]]
+          - [0x1DC00, 0x1F200, room_4_group_2, [32, 16, 16, 16, 32]]
+          - [0x1F200, 0x20800, room_4_group_3, [32, 16, 16, 16, 32]]
+          - [0x20800, 0x21E00, room_4_group_4, [32, 16, 16, 16, 32]]
+          - [0x21E00, 0x23400, room_4_group_5, [32, 16, 16, 16, 32]]
+          - [0x23400, 0x24000, room_5_group_0, [32, 16, 16]]
+  - [0x7F9530, bin, java_interior_models]  # data: asset
+  - name: java_interior_textures  # data: asset
+    type: bh_mio0_bank
+    start: 0x83B9B0
+    decoded_members:
+      - name: room_textures
+        start: 0x83B9B0
+        end: 0x8463CF
+        format: rgba16
+        # Group bounds in decoded bytes, followed by the widths of its square images.
+        ranges:
+          - [0x00000, 0x01000, room_0_group_0, [16, 16, 32, 16, 16]]
+          - [0x01000, 0x02000, room_0_group_1, [16, 16, 32, 16, 16]]
+          - [0x02000, 0x03000, room_0_group_2, [16, 16, 32, 16, 16]]
+          - [0x03000, 0x04000, room_1_group_0, [16, 16, 32, 16, 16]]
+          - [0x04000, 0x05000, room_1_group_1, [16, 16, 32, 16, 16]]
+          - [0x05000, 0x06000, room_1_group_2, [16, 16, 32, 16, 16]]
+          - [0x06000, 0x07000, room_1_group_3, [16, 16, 32, 16, 16]]
+          - [0x07000, 0x08000, room_1_group_4, [16, 16, 32, 16, 16]]
+          - [0x08000, 0x09000, room_1_group_5, [16, 16, 32, 16, 16]]
+          - [0x09000, 0x0A200, room_2_group_0, [16, 16, 32, 16, 16, 16]]
+          - [0x0A200, 0x0B400, room_2_group_1, [16, 16, 32, 16, 16, 16]]
+          - [0x0B400, 0x0C600, room_2_group_2, [16, 16, 32, 16, 16, 16]]
+          - [0x0C600, 0x0D800, room_2_group_3, [16, 16, 32, 16, 16, 16]]
+          - [0x0D800, 0x0EA00, room_2_group_4, [16, 16, 32, 16, 16, 16]]
+          - [0x0EA00, 0x0FC00, room_2_group_5, [16, 16, 32, 16, 16, 16]]
+          - [0x0FC00, 0x10C00, room_3_group_0, [16, 16, 32, 16, 16]]
+          - [0x10C00, 0x11C00, room_3_group_1, [16, 16, 32, 16, 16]]
+          - [0x11C00, 0x12C00, room_3_group_2, [16, 16, 32, 16, 16]]
+          - [0x12C00, 0x13C00, room_3_group_3, [16, 16, 32, 16, 16]]
+          - [0x13C00, 0x14C00, room_3_group_4, [16, 16, 32, 16, 16]]
+          - [0x14C00, 0x15800, room_5_group_0, [32, 16, 16]]
+  - [0x8463D0, bin, america_interior_models]  # data: asset
+  - name: america_interior_textures  # data: asset
+    type: bh_mio0_bank
+    start: 0x88BE20
+    decoded_members:
+      - name: room_textures
+        start: 0x88BE20
+        end: 0x898450
+        format: rgba16
+        # Group bounds in decoded bytes, followed by the widths of its square images.
+        # The last 16x16 in set 2 matches Siberia set 4 at group offset 0x1000.
+        ranges:
+          - [0x00000, 0x01000, room_0_group_0, [16, 16, 32, 16, 16]]
+          - [0x01000, 0x02000, room_0_group_1, [16, 16, 32, 16, 16]]
+          - [0x02000, 0x03000, room_0_group_2, [16, 16, 32, 16, 16]]
+          - [0x03000, 0x04000, room_0_group_3, [16, 16, 32, 16, 16]]
+          - [0x04000, 0x05000, room_0_group_4, [16, 16, 32, 16, 16]]
+          - [0x05000, 0x06000, room_0_group_5, [16, 16, 32, 16, 16]]
+          - [0x06000, 0x07000, room_1_group_0, [16, 16, 32, 16, 16]]
+          - [0x07000, 0x08000, room_1_group_1, [16, 16, 32, 16, 16]]
+          - [0x08000, 0x09000, room_1_group_2, [16, 16, 32, 16, 16]]
+          - [0x09000, 0x0A000, room_1_group_3, [16, 16, 32, 16, 16]]
+          - [0x0A000, 0x0B200, room_2_group_0, [16, 16, 32, 16, 16, 16]]
+          - [0x0B200, 0x0C400, room_2_group_1, [16, 16, 32, 16, 16, 16]]
+          - [0x0C400, 0x0D600, room_2_group_2, [16, 16, 32, 16, 16, 16]]
+          - [0x0D600, 0x0E800, room_2_group_3, [16, 16, 32, 16, 16, 16]]
+          - [0x0E800, 0x0FA00, room_2_group_4, [16, 16, 32, 16, 16, 16]]
+          - [0x0FA00, 0x10C00, room_2_group_5, [16, 16, 32, 16, 16, 16]]
+          - [0x10C00, 0x11C00, room_3_group_0, [16, 16, 32, 16, 16]]
+          - [0x11C00, 0x12C00, room_3_group_1, [16, 16, 32, 16, 16]]
+          - [0x12C00, 0x13C00, room_3_group_2, [16, 16, 32, 16, 16]]
+          - [0x13C00, 0x14C00, room_3_group_3, [16, 16, 32, 16, 16]]
+          - [0x14C00, 0x15C00, room_3_group_4, [16, 16, 32, 16, 16]]
+          - [0x15C00, 0x16C00, room_3_group_5, [16, 16, 32, 16, 16]]
+          - [0x16C00, 0x17C00, room_3_group_6, [16, 16, 32, 16, 16]]
+          - [0x17C00, 0x19400, room_4_group_0, [16, 16, 32, 16, 32, 16]]
+          - [0x19400, 0x1AC00, room_4_group_1, [16, 16, 32, 16, 32, 16]]
+          - [0x1AC00, 0x1C400, room_4_group_2, [16, 16, 32, 16, 32, 16]]
+          - [0x1C400, 0x1D000, room_5_group_0, [32, 16, 16]]
+  - [0x898450, bin, siberia_interior_models]  # data: asset
+  - name: siberia_interior_textures  # data: asset
+    type: bh_mio0_bank
+    start: 0x8D9D80
+    decoded_members:
+      - name: room_textures
+        start: 0x8D9D80
+        end: 0x8E4084
+        format: rgba16
+        # Group bounds in decoded bytes, followed by the widths of its square images.
+        ranges:
+          - [0x00000, 0x01000, room_0_group_0, [16, 16, 32, 16, 16]]
+          - [0x01000, 0x02000, room_0_group_1, [16, 16, 32, 16, 16]]
+          - [0x02000, 0x03000, room_0_group_2, [16, 16, 32, 16, 16]]
+          - [0x03000, 0x04000, room_0_group_3, [16, 16, 32, 16, 16]]
+          - [0x04000, 0x05000, room_1_group_0, [16, 16, 32, 16, 16]]
+          - [0x05000, 0x06000, room_1_group_1, [16, 16, 32, 16, 16]]
+          - [0x06000, 0x07000, room_1_group_2, [16, 16, 32, 16, 16]]
+          - [0x07000, 0x08000, room_1_group_3, [16, 16, 32, 16, 16]]
+          - [0x08000, 0x09000, room_2_group_0, [16, 16, 32, 16, 16]]
+          - [0x09000, 0x0A000, room_2_group_1, [16, 16, 32, 16, 16]]
+          - [0x0A000, 0x0B000, room_2_group_2, [16, 16, 32, 16, 16]]
+          - [0x0B000, 0x0C000, room_2_group_3, [16, 16, 32, 16, 16]]
+          - [0x0C000, 0x0D000, room_3_group_0, [16, 16, 32, 16, 16]]
+          - [0x0D000, 0x0E000, room_3_group_1, [16, 16, 32, 16, 16]]
+          - [0x0E000, 0x0F000, room_3_group_2, [16, 16, 32, 16, 16]]
+          - [0x0F000, 0x10200, room_4_group_0, [16, 16, 32, 16, 16, 16]]
+          - [0x10200, 0x11400, room_4_group_1, [16, 16, 32, 16, 16, 16]]
+          - [0x11400, 0x12600, room_4_group_2, [16, 16, 32, 16, 16, 16]]
+          - [0x12600, 0x13800, room_4_group_3, [16, 16, 32, 16, 16, 16]]
+          - [0x13800, 0x14400, room_5_group_0, [32, 16, 16]]
+  # The 12-byte Comet bank header at 0x8E4084 precedes the DMA payload.
+  - [0x8E4090, bin, comet_interior_models]  # data: asset
+  - name: comet_interior_textures  # data: asset
+    type: bh_mio0_bank
+    start: 0x8F3850
+    decoded_members:
+      - name: room_textures
+        start: 0x8F3850
+        end: 0x8F4956
+        format: rgba16
+        # Group bounds in decoded bytes, followed by the widths of its square images.
+        ranges:
+          - [0x00000, 0x01000, room_0_group_0, [16, 16, 32, 16, 16]]
+          - [0x01000, 0x02000, room_0_group_1, [16, 16, 32, 16, 16]]
+  - [0x8F4960, bin, animation_data]  # data: asset
+  # Read from the ROM by address (cutsceneCameraRecordsSegAddr), never copied to RAM at this address: 0x03000000 is its segment base.
+  - name: cutscene_camera_records
+    type: code
+    start: 0x94D3A0
+    vram: 0x03000000
+    exclusive_ram_id: cutscene_camera_records
+    subsegments:
+      - [0x94D3A0, .data, core/cutscene_camera_records] # 37 x 5 CutsceneCameraKeyframe (0x18 bytes)
+  - name: dialogue_portraits  # data: asset
+    type: group
+    start: 0x94E500
+    # Each portrait stores a 64x80 CI8 image followed by a 256-entry RGBA16 palette.
+    subsegments:
+      - [0x94E500, ci8, img/dialogue_portraits/daisy, 64, 80]
+      - [0x94F900, palette, img/dialogue_portraits/daisy]
+      - [0x94FB00, ci8, img/dialogue_portraits/black_adam, 64, 80]
+      - [0x950F00, palette, img/dialogue_portraits/black_adam]
+      - [0x951100, ci8, img/dialogue_portraits/robot_helper, 64, 80]
+      - [0x952500, palette, img/dialogue_portraits/robot_helper]
+      - [0x952700, ci8, img/dialogue_portraits/tortured_daisy, 64, 80]
+      - [0x953B00, palette, img/dialogue_portraits/tortured_daisy]
+      - [0x953D00, ci8, img/dialogue_portraits/greece_pilot, 64, 80]
+      - [0x955100, palette, img/dialogue_portraits/greece_pilot]
+      - [0x955300]
+  - [0x955300, bin, audio_bank_control]  # data: asset
+  - [0x963A70, bin, audio_samples]  # data: asset
+  - name: audio_sequences  # data: asset
+    type: group
+    subalign: 1
+    start: 0xBBB9B0
+    # The directory gives each payload length. Sequence bins retain the original alignment bytes.
+    # The trailer includes cartridge fill through the end of the ROM.
+    subsegments:
+      - [0xBBB9B0, bin, audio/sequences/directory]
+      - [0xBBBC6C, bin, audio/sequences/0x00_outside_01]
+      - [0xBBC374, bin, audio/sequences/0x01_outside_02]
+      - [0xBBCC5C, bin, audio/sequences/0x02_outside_03]
+      - [0xBBD2C8, bin, audio/sequences/0x03_outside_04]
+      - [0xBBE21C, bin, audio/sequences/0x04_outside_05]
+      - [0xBBE818, bin, audio/sequences/0x05_outside_06]
+      - [0xBBED80, bin, audio/sequences/0x06_outside_07]
+      - [0xBBF784, bin, audio/sequences/0x07_outside_08]
+      - [0xBC0004, bin, audio/sequences/0x08_outside_09]
+      - [0xBC06F0, bin, audio/sequences/0x09_outside_10]
+      - [0xBC0B1C, bin, audio/sequences/0x0A_outside_11]
+      - [0xBC1098, bin, audio/sequences/0x0B_outside_12]
+      - [0xBC1590, bin, audio/sequences/0x0C_outside_13]
+      - [0xBC1DD8, bin, audio/sequences/0x0D_outside_14]
+      - [0xBC2510, bin, audio/sequences/0x0E_outside_15]
+      - [0xBC2800, bin, audio/sequences/0x0F_alien_01]
+      - [0xBC2E30, bin, audio/sequences/0x10_alien_02]
+      - [0xBC378C, bin, audio/sequences/0x11_alien_03]
+      - [0xBC3C54, bin, audio/sequences/0x12_alien_04]
+      - [0xBC4838, bin, audio/sequences/0x13_alien_05]
+      - [0xBC4E60, bin, audio/sequences/0x14_alien_06]
+      - [0xBC5380, bin, audio/sequences/0x15_alien_07]
+      - [0xBC5C0C, bin, audio/sequences/0x16_alien_08]
+      - [0xBC64EC, bin, audio/sequences/0x17_alien_09]
+      - [0xBC6E1C, bin, audio/sequences/0x18_alien_10]
+      - [0xBC7490, bin, audio/sequences/0x19_alien_11]
+      - [0xBC7A5C, bin, audio/sequences/0x1A_alien_12]
+      - [0xBC8358, bin, audio/sequences/0x1B_alien_13]
+      - [0xBC9080, bin, audio/sequences/0x1C_alien_14]
+      - [0xBC9E08, bin, audio/sequences/0x1D_alien_15]
+      - [0xBCA4D0, bin, audio/sequences/0x1E_alien_16]
+      - [0xBCAC74, bin, audio/sequences/0x1F_house_01]
+      - [0xBCB548, bin, audio/sequences/0x20_house_02]
+      - [0xBCBAF4, bin, audio/sequences/0x21_house_03]
+      - [0xBCC280, bin, audio/sequences/0x22_house_04]
+      - [0xBCC6FC, bin, audio/sequences/0x23_level_end]
+      - [0xBCCB6C, bin, audio/sequences/0x24_game_over]
+      - [0xBCCD40, bin, audio/sequences/0x25_landing_greece]
+      - [0xBCCF6C, bin, audio/sequences/0x26_landing_java]
+      - [0xBCD194, bin, audio/sequences/0x27_landing_america]
+      - [0xBCD3B8, bin, audio/sequences/0x28_landing_siberia]
+      - [0xBCD5DC, bin, audio/sequences/0x29_landing_comet]
+      - [0xBCD844, bin, audio/sequences/0x2A_cutscene_greece_bridge_lowering]
+      - [0xBCDA90, bin, audio/sequences/0x2B_cutscene_greece_bridge_destroyed]
+      - [0xBCDEE0, bin, audio/sequences/0x2C_cutscene_greece_airplanes_destroyed]
+      - [0xBCE11C, bin, audio/sequences/0x2D_cutscene_greece_atlantis_rising]
+      - [0xBCE400, bin, audio/sequences/0x2E_cutscene_java_1]
+      - [0xBCE658, bin, audio/sequences/0x2F_cutscene_java_2]
+      - [0xBCE96C, bin, audio/sequences/0x30_cutscene_java_3]
+      - [0xBCEEF0, bin, audio/sequences/0x31_cutscene_java_4]
+      - [0xBCF680, bin, audio/sequences/0x32_cutscene_comet_1]
+      - [0xBCFC80, bin, audio/sequences/0x33_cutscene_siberia_1]
+      - [0xBD0114, bin, audio/sequences/0x34_cutscene_siberia_2]
+      - [0xBD04B0, bin, audio/sequences/0x35_cutscene_siberia_3]
+      - [0xBD0760, bin, audio/sequences/0x36_cutscene_siberia_4]
+      - [0xBD09C0, bin, audio/sequences/0x37_cutscene_siberia_5]
+      - [0xBD0DA4, bin, audio/sequences/0x38_cutscene_america_vision_quest]
+      - [0xBD168C, bin, audio/sequences/0x39_cutscene_america_school_church]
+      - [0xBD1BB4, bin, audio/sequences/0x3A_cutscene_boss_arrival]
+      - [0xBD25F0, bin, audio/sequences/0x3B_intro_a_00]
+      - [0xBD294C, bin, audio/sequences/0x3C_intro_a_01]
+      - [0xBD2CA8, bin, audio/sequences/0x3D_intro_a_02]
+      - [0xBD2E30, bin, audio/sequences/0x3E_intro_a_03]
+      - [0xBD301C, bin, audio/sequences/0x3F_intro_a_04]
+      - [0xBD32A8, bin, audio/sequences/0x40_intro_a_05]
+      - [0xBD3520, bin, audio/sequences/0x41_intro_a_06]
+      - [0xBD379C, bin, audio/sequences/0x42_intro_a_07]
+      - [0xBD3978, bin, audio/sequences/0x43_intro_a_08]
+      - [0xBD3B44, bin, audio/sequences/0x44_intro_a_09]
+      - [0xBD3D80, bin, audio/sequences/0x45_intro_a_10]
+      - [0xBD3F4C, bin, audio/sequences/0x46_intro_b_00]
+      - [0xBD4270, bin, audio/sequences/0x47_intro_b_01]
+      - [0xBD53B4, bin, audio/sequences/0x48_intro_b_02]
+      - [0xBD5B0C, bin, audio/sequences/0x49_intro_b_03]
+      - [0xBD61FC, bin, audio/sequences/0x4A_intro_b_04]
+      - [0xBD69B4, bin, audio/sequences/0x4B_intro_b_05]
+      - [0xBD6EC0, bin, audio/sequences/0x4C_intro_b_06]
+      - [0xBD7438, bin, audio/sequences/0x4D_intro_b_07]
+      - [0xBD7810, bin, audio/sequences/0x4E_title]
+      - [0xBD8630, bin, audio/sequences/0x4F_high_scores]
+      - [0xBD8A50, bin, audio/sequences/0x50_intro_crawl]
+      - [0xBD948C, bin, audio/sequences/0x51_dma_logo]
+      - [0xBD98EC, bin, audio/sequences/0x52_map]
+      - [0xBDA710, bin, audio/sequences/0x53_inventory]
+      - [0xBDAED4, bin, audio/sequences/0x54_level_transition]
+      - [0xBDB4B4, bin, audio/sequences/0x55_game_completed]
+      - [0xBDCE98, bin, audio/sequences/0x56_boss_alien]
+      - [0xBDE0B7, bin, audio/sequences/trailer]
   - [0xC00000]

@@ -137,14 +137,6 @@ def setup():
             run([CACHE / "tcc/tcc/tcc.exe", *extra, source, "-o", target])
 
 
-# Files of src.us outside core that a PAL build compiles too (shared_overlay_files.txt, which the Makefile reads as well), and the
-# directories whose GLOBAL_ASM pragmas name asm/nonmatchings/<dir>, which a PAL build reads from asm.eu/src.us/<dir>.
-SHARED_OVERLAY_FILES = tuple(
-    line.strip() for line in (ROOT / "shared_overlay_files.txt").read_text(encoding="utf-8").splitlines()
-    if line.strip() and not line.startswith("#"))
-SHARED_ASM_DIRS = ("core", *sorted({os.path.dirname(f) for f in SHARED_OVERLAY_FILES}))
-
-
 def layout(version):
     # US keeps the original directory names; every other version is suffixed so
     # extractions can coexist.  Each version also gets its own linker script,
@@ -154,7 +146,7 @@ def layout(version):
         "build": f"build{suffix}",
         "asm": f"asm{suffix}",
         "assets": f"assets{suffix}",
-        "src": f"src.{version}",
+        "src": "src",
         "undefined": f"undefined_syms.{version}.txt",
         # splat derives these names from the basename that every version shares,
         # so give each non-US version its own.  Otherwise extracting one version
@@ -259,16 +251,13 @@ def build(args):
         raise RuntimeError(f"Expected exactly -DVERSION_{args.version.upper()} in the C flags, found {version_macros}")
     cflags += ["-I" + p for p in (".", "include", "include/2.0I", "include/libc",
                                   paths["assets"], paths["src"], f'{paths["src"]}/libultra/audio')]
-    if args.version != "us":
-        # The translation units shared with the US build include headers that live beside them in src.us.
-        cflags += ["-Isrc.us", "-Isrc.us/libultra/audio"]
     libultra_sources = {}
     libultra_includes = []
     if args.version == "us":
-        sources_file = ROOT / "src.us/libultra/sources.json"
+        sources_file = ROOT / "src/libultra/sources.json"
         if sources_file.exists():
             libultra_sources = json.loads(sources_file.read_text(encoding="utf-8"))
-            libultra_includes = ["-Isrc.us/libultra/include", "-Isrc.us/libultra/include/PR", "-Isrc.us/libultra"]
+            libultra_includes = ["-Isrc/libultra/include", "-Isrc/libultra/include/PR", "-Isrc/libultra"]
     if args.non_matching:
         cflags.append("-DNON_MATCHING")
     env = compiler_env()
@@ -276,7 +265,7 @@ def build(args):
     # a different NON_MATCHING configuration on the first native build.
     marker = build_dir / ".native-config"
     tool_sources = (Path(__file__), ROOT / "tools/asm-processor/asm_processor.py",
-                    ROOT / "tools/asm-processor/prelude.inc", ROOT / "tools/image_converter.py",
+                    ROOT / "tools/asm-processor/prelude.inc", ROOT / "tools/image_converter.py", ROOT / "tools/trim_ido_data.py",
                     ROOT / "tools/rnc_propack_source/main.c")
     config = json.dumps([cflags, libultra_sources, ARCHIVES, [digest(p) for p in tool_sources]], sort_keys=True)
     force = args.rebuild or not marker.exists() or marker.read_text() != config
@@ -285,9 +274,13 @@ def build(args):
         # objects behind. Invalidate the old configuration before compiling,
         # so switching back cannot accidentally reuse those objects.
         marker.unlink(missing_ok=True)
-    header_folders = ("include", paths["src"]) if args.version == "us" else ("include", paths["src"], "src.us")
+    header_folders = ("include", paths["src"])
     headers_time = max((p.stat().st_mtime_ns for folder in header_folders for p in (ROOT / folder).rglob("*.h")), default=0)
-    asm_time = max((p.stat().st_mtime_ns for p in (ROOT / paths["asm"]).rglob("*.s")), default=0)
+    # GLOBAL_ASM can also include checked-in assembly beside the C source
+    # (such as version-specific late rodata), not just extracted files.
+    asm_folders = {paths["asm"], paths["src"]}
+    asm_time = max((p.stat().st_mtime_ns for folder in asm_folders
+                    for p in (ROOT / folder).rglob("*.s")), default=0)
 
     def binary(source, target):
         run([linker, "-r", "-b", "binary", "-o", target, source], quiet=args.quiet)
@@ -303,6 +296,8 @@ def build(args):
         original = source
         if source.suffix == ".pal":
             original = source.with_suffix(".ci4.png")
+            if not original.exists():
+                original = source.with_suffix(".ci8.png")
         elif source.suffix == ".rnc" and not source.exists():
             original = Path(str(source) + ".png")
         if not original.exists():
@@ -328,7 +323,7 @@ def build(args):
                 else:
                     run([assembler, *asflags, "-o", target, source], quiet=args.quiet)
             elif source.suffix == ".c":
-                libultra_config = libultra_sources.get(source.stem, {}) if source.parent.as_posix() == "src.us/libultra" else {}
+                libultra_config = libultra_sources.get(source.stem, {}) if source.parent.as_posix() == "src/libultra" else {}
                 optimization = libultra_config.get("optimization", "-O2")
                 source_cflags = [*libultra_includes, *cflags] if libultra_config else cflags
                 if libultra_config.get("signed_char") is False:
@@ -337,10 +332,7 @@ def build(args):
                 compiled = source
                 processor = [sys.executable, "tools/asm-processor/asm_processor.py", "--version", args.version, optimization, source]
                 if args.version == "eu":
-                    # The shared source in src.us names its GLOBAL_ASM files under asm/nonmatchings/core; splat puts the EU
-                    # extraction of those segments under asm.eu/src.us/core, so the EU build reads them from there.
-                    for shared in SHARED_ASM_DIRS:
-                        processor += ["--asm-root", f"asm/nonmatchings/{shared}=asm.eu/src.us/{shared}"]
+                    processor += ["--asm-root", "asm=asm.eu"]
                 if global_asm:
                     compiled = rel_build / source
                     with compiled.open("wb") as out:
@@ -349,6 +341,9 @@ def build(args):
                 # Under load IDO can exit 0 without writing its object (seen at 4 workers); fail here, not at link time.
                 if not target.exists() or target.stat().st_size == 0:
                     raise RuntimeError(f"IDO reported success but wrote no object: {name}")
+                if source.name.endswith(".inc.c") and source.parts[0] == paths["assets"]:
+                    # Generated asset data (gfx/vtx): drop IDO's 16-byte padding of .data.
+                    run([sys.executable, "tools/trim_ido_data.py", target], quiet=args.quiet)
                 if libultra_config.get("isa") == "-mips3":
                     # IDO's -mips3 -32 output omits EF_MIPS_ABI_O32. The
                     # reference build sets this bit before modern GNU linking.
@@ -389,7 +384,15 @@ def build(args):
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         list(pool.map(compile_object, objects))
     elf = f'{paths["build"]}/bh.{args.version}.elf'
-    ldflags = ["-T", paths["ld"], "-T", paths["undefined"], "-T", paths["undefined_auto"],
+    # Symbols that an object or undefined_syms.<version>.txt defines must not be pinned by
+    # splat's auto assignments.
+    undefined_auto = f'{paths["build"]}/{Path(paths["undefined_auto"]).name}'
+    # Definitions that the original linked as common symbols (common_symbols.txt).
+    run([sys.executable, "tools/common_symbols.py", "common_symbols.txt", paths["ld"]], quiet=args.quiet)
+    run([sys.executable, "tools/filter_undefined_syms.py", paths["undefined_auto"], paths["ld"], undefined_auto,
+         paths["undefined"]],
+        quiet=args.quiet)
+    ldflags = ["-T", paths["ld"], "-T", paths["undefined"], "-T", undefined_auto,
                "-Map", f'{paths["build"]}/bh.{args.version}.map', "--no-check-sections"]
     if args.version == "us":
         # Only bh.ld selects sections from libultra_rom.a; bh.eu.ld links libultra from extracted asm.
@@ -407,9 +410,11 @@ def build(args):
     rom = build_dir / f"bh.{args.version}.z64"
     shutil.copyfile(build_dir / f"bh.{args.version}.bin", rom)
     marker.write_text(config)
+    # The header CRC is recomputed for every build, so a build of changed code boots. For the
+    # original code it is the CRC the ROM already has.
+    run([sys.executable, "tools/n64crc.py", rom], quiet=True)
     if args.non_matching:
-        run([sys.executable, "tools/n64crc.py", rom])
-        print("Skipping SHA1 check (NON_MATCHING); CRC updated.")
+        print("Skipping SHA1 check (NON_MATCHING).")
     else:
         expected = (ROOT / f"bh.{args.version}.sha1").read_text().split()[0].lower()
         actual = hashlib.sha1(rom.read_bytes()).hexdigest()

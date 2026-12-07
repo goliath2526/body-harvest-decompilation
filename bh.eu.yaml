@@ -13,7 +13,7 @@ options:
   generated_c_preamble: |
     #include <ultra64.h>
     #include "common.h"
-  src_path: src.eu
+  src_path: src
   asm_path: asm.eu
   asset_path: assets.eu
   build_path: build.eu
@@ -28,6 +28,21 @@ options:
   asm_end_label: endlabel
   image_type_in_extension: yes
   segment_symbols_style: makerom
+# Overlays are linked where what they follow ends, so they move when it grows.
+vram_classes:
+  - {name: kernel, vram: 0x80000400}
+  - {name: gameplay_frontend, vram: 0x800702A0, follows_classes: [kernel]}
+  - {name: gameplay_outside, vram: 0x800702A0, follows_classes: [kernel]}
+  - {name: gameplay_inside, vram: 0x800702A0, follows_classes: [kernel]}
+  # Buffers shared by core and the gameplay overlays, after the largest of those.
+  - {name: gameplay_buffers, vram: 0x80160330, follows_classes: [gameplay_frontend, gameplay_outside, gameplay_inside]}
+  # Each level overlay is loaded after the shared buffers.
+  - {name: level_greece, vram: 0x802D4D10, follows_classes: [gameplay_buffers]}
+  - {name: level_java, vram: 0x802D4D10, follows_classes: [gameplay_buffers]}
+  - {name: level_america, vram: 0x802D4D10, follows_classes: [gameplay_buffers]}
+  - {name: level_siberia, vram: 0x802D4D10, follows_classes: [gameplay_buffers]}
+  - {name: level_comet, vram: 0x802D4D10, follows_classes: [gameplay_buffers]}
+
 segments:
   - name: header
     type: header
@@ -40,20 +55,23 @@ segments:
   - name: core
     type: code
     start: 0x1000
-    vram: 0x80000400
+    vram_class: kernel
+    bss_size: 0x30750
     subsegments:
-      - [0x1000, c, ../src.us/core/1050] # Boot assembly and save code share epilogue alignment.
-      - [0x53D0, c, ../src.us/core/53D0]
-      - [0x53F0, c, ../src.us/core/53F0] # Objectives
-      - [0xAD90, c, ../src.us/core/AD60] # Text rendering?
-      - [0xE860, c, ../src.us/core/E830]
-      - [0xFB30, c, ../src.us/core/FD80] # Boot and scheduler share epilogue alignment.
-      - [0x10A80, c, ../src.us/core/10A20]
-      - [0x10BF0, c, ../src.us/core/loader] # original src filename
-      - [0x12CB0, c, ../src.us/core/12C80] # Sounds, Dialogue
-      - [0x17F10, c, ../src.us/core/17EE0] # Dialogue
-      - [0x1B090, c, ../src.us/core/1B060]
-      - [0x1B130, c, ../src.us/core/1B100]
+      - [0x1000, c, core/1050] # Boot assembly and save code share epilogue alignment.
+      - [0x53D0, c, core/53D0]
+      - [0x53F0, c, core/53F0] # Objectives
+      - [0xAD90, c, core/AD60] # Text rendering?
+      - [0xD3C0, c, core/animation_channels]
+      - [0xE860, c, core/E830]
+      - [0xFB30, c, core/FD80] # Boot and scheduler share epilogue alignment.
+      - [0x10BF0, c, core/loader] # original src filename
+      - [0x12CB0, c, core/commons] # uninitialised globals (originally common symbols), BSS only
+      - [0x12CB0, c, core/commons_2]
+      - [0x12CB0, c, core/12C80] # Sounds, Dialogue
+      - [0x17F10, c, core/17EE0] # Dialogue
+      - [0x1B090, hasm, core/1B060]
+      - [0x1B130, c, core/1B100]
       - [0x1B810, asm, aisetfreq]
       - [0x1B970, c, libultra/sl]
       - [0x1BA30, asm, heapalloc]
@@ -227,20 +245,16 @@ segments:
       - [0x2EA40, databin, rsp/rspboot]    # RSP boot ucode: rspbootTextStart, 0xD0 bytes
       - [0x2EB10, databin, rsp/gfxucode]   # M_GFXTASK ucode: D_8002DEE0_2EAE0, 0x1430 bytes (game loads ucode_size 0x1000)
       - [0x2FF40, databin, rsp/audioucode] # M_AUDTASK ucode: D_8002F310_2FF10, 0x1E10 bytes
-      - [0x31D50, .data, ../src.us/core/1050]        # shared identity/scale Mtx + 5 static display lists
-      - [0x32000, .data, ../src.us/core/53F0]
-      - [0x32030, .data, ../src.us/core/32000]
-      - [0x32080, .data, ../src.us/core/32050]
-      - [0x32100, .data, ../src.us/core/320D0]
-      - [0x32280, .data, ../src.us/core/AD60]
-      - [0x326B0, .data, ../src.us/core/E830]
-      - [0x32780, .data, ../src.us/core/10A20]
-      - [0x32790, .data, ../src.us/core/FD80]
-      - [0x327C0, .data, ../src.us/core/loader]
-      - [0x328D0, .data, ../src.us/core/12C80]
-      - [0x348F0, .data, ../src.us/core/17EE0]
-      - [0x350E0, .data, ../src.us/core/1B100]
-      - [0x35A00, data, libultra/sl]
+      - [0x31D50, .data, core/1050]        # shared identity/scale Mtx + 5 static display lists
+      - [0x32000, .data, core/53F0]
+      - [0x32280, .data, core/AD60]
+      - [0x326B0, .data, core/E830]
+      - [0x32780, .data, core/FD80]
+      - [0x327C0, .data, core/loader]
+      - [0x328D0, .data, core/12C80]
+      - [0x348F0, .data, core/17EE0]
+      - [0x350E0, .data, core/1B100]
+      - [0x35A00, .data, libultra/sl]
       - [0x35A10, data, libultra/sched_data]
       - [0x35A20, data, libultra/aisetnextbuf_data]
       - [0x35A30, data, libultra/controller_data]
@@ -260,15 +274,16 @@ segments:
       - [0x37380, data, libultra/vimodepallan1]
       - [0x373D0, data, libultra/vimodempallan1]
       - [0x37420, data, libultra/vimodentsclan1]
-      - [0x37470, .rodata, ../src.us/core/1050]
-      - [0x378E0, .rodata, ../src.us/core/53F0]
-      - [0x38090, .rodata, ../src.us/core/AD60]
-      - [0x38250, .rodata, ../src.us/core/E830]
-      - [0x38280, .rodata, ../src.us/core/FD80]
-      - [0x383B0, .rodata, ../src.us/core/loader]
-      - [0x38DF0, .rodata, ../src.us/core/12C80]
-      - [0x38FE0, .rodata, ../src.us/core/17EE0]
-      - [0x39300, .rodata, ../src.us/core/1B100]
+      - [0x37470, .rodata, core/1050]
+      - [0x378E0, .rodata, core/53F0]
+      - [0x38090, .rodata, core/AD60]
+      - [0x38240, .rodata, core/animation_channels]
+      - [0x38250, .rodata, core/E830]
+      - [0x38290, .rodata, core/FD80]
+      - [0x383B0, .rodata, core/loader]
+      - [0x38DF0, .rodata, core/12C80]
+      - [0x38FE0, .rodata, core/17EE0]
+      - [0x39300, .rodata, core/1B100]
       - [0x3A470, rodata, libultra/sched_data]
       - [0x3A490, rodata, libultra/synthesizer_rodata]
       - [0x3A4A0, rodata, libultra/rotate_rodata]
@@ -291,231 +306,1206 @@ segments:
       - [0x3AC20, rodata, libultra/cents2ratio_rodata]
       - [0x3AC30, rodata, libultra/reverb_rodata]
       - [0x3AC60, rodata, libultra/seq_rodata]
-      - [0x3AC70, .rodata, ../src.us/core/alien_parts]
-      - [0x3C8F0, .rodata, ../src.us/core/alien_waves]
-      - [0x3DC30, .rodata, ../src.us/core/trig_tables]
-      - [0x3EC30, .rodata, ../src.us/core/world_tables]
-      - [0x3EEC0, .rodata, ../src.us/core/surface_properties]
-      - [0x3F090, .rodata, ../src.us/core/terrain_lookup]
-      - [0x3F450, .rodata, ../src.us/core/camera_curve]
-      - [0x3F490, .rodata, ../src.us/core/rsp_data]
+      - [0x3AC70, .rodata, core/alien_parts]
+      - [0x3C8F0, .rodata, core/alien_waves]
+      - [0x3DC30, .rodata, core/trig_tables]
+      - [0x3EC30, .rodata, core/world_tables]
+      - [0x3EEC0, .rodata, core/surface_properties]
+      - [0x3F090, .rodata, core/terrain_lookup]
+      - [0x3F450, .rodata, core/camera_curve]
+      - [0x3F490, .rodata, core/rsp_data]
 
-      - {start: 0x40750, type: .fixed_bss, name: ../src.us/core/12C80, vram: 0x8006AB40}
+      # BSS that no C file declares yet is generated as labelled storage (gap_bss), so
+      # the C files' BSS (.c_bss) follows at its original address without being pinned.
+      # 53F0 and FD80 define variables of commons.c for codegen; they are made
+      # common symbols before linking (common_symbols.txt). EU links libultra from asm, so its BSS is
+      # all in bss_8006C730.
+      - {start: 0x40750, type: .c_bss, name: core/commons, vram: 0x8003FB50}
+      - {start: 0x40750, type: .c_bss, name: core/commons_2, vram: 0x8004DC80}
+      - {start: 0x40750, type: .c_bss, name: core/12C80, vram: 0x8006AB40}
+      - {start: 0x40750, type: .c_bss, name: core/17EE0, vram: 0x8006AC40}
+      - {start: 0x40750, type: .c_bss, name: core/1B100, vram: 0x8006C5B0}
+      - {start: 0x40750, type: gap_bss, name: core/bss_8006C730, vram: 0x8006C730}
+      - {start: 0x40750, type: .c_bss, name: core/53F0, vram: 0x800702A0}
+      - {start: 0x40750, type: .c_bss, name: core/FD80, vram: 0x800702A0}
+
 
   - name: overlay_gameplay_frontend
     type: code
+    subalign: 4
+    bss_size: 0x33000
     start: 0x40750
-    vram: 0x800702A0
+    vram_class: gameplay_frontend
     exclusive_ram_id: 800702A0
     overlay: true
     subsegments:
-      - [0x40750, c, ../src.us/overlay_gameplay/frontend/40720]
-      - [0x52E50, c, ../src.us/overlay_gameplay/frontend/52690]
-      - [0x61620, bin]
-      # NTSC 0x64E00-0x64F70 is compiled from 40720.c (bh.us.yaml); PAL has the same 368 bytes at +0x7C0, apart from 12 string pointers.
-      - [0x655C0, .data, ../src.us/overlay_gameplay/frontend/40720]
-      - [0x65730, bin]
-      - [0x7DD60, rodata, overlay_gameplay/frontend/rodata_7DD60]
-      - [0x7FC50, .rodata, ../src.us/overlay_gameplay/frontend/52690]
+      - [0x40750, c, overlay_gameplay/frontend/40720]
+      - [0x4E450, c, overlay_gameplay/frontend/4DC90]
+      - [0x52E50, c, overlay_gameplay/frontend/52690]
+      - [0x61620, .data, overlay_gameplay/frontend/data_60E60]
+      - [0x62510, .data, overlay_gameplay/frontend/data_61D50]
+      - [0x62D10, .data, overlay_gameplay/frontend/data_62550]
+      - [0x62E10, .data, overlay_gameplay/frontend/data_62650]
+      - [0x63610, .data, overlay_gameplay/frontend/data_62650]
+      - [0x63710, .data, overlay_gameplay/frontend/data_62650]
+      - [0x63F10, .data, overlay_gameplay/frontend/data_62650]
+      - [0x64010, .data, overlay_gameplay/frontend/data_63850]
+      - [0x64510, .data, overlay_gameplay/frontend/data_63850]
+      - [0x64A10, .data, overlay_gameplay/frontend/data_63850]
+      - [0x64F10, .data, overlay_gameplay/frontend/data_64750]
+      - [0x65350, .data, overlay_gameplay/frontend/40720]
+      # This data is shared with NTSC at +0x7C0, with relocated level-name pointers.
+      - [0x655C0, .data, overlay_gameplay/frontend/4DC90]
+      - [0x65650, .data, overlay_gameplay/frontend/52690]
+      - [0x65730, .data, overlay_gameplay/frontend/data_64F70]
+      - [0x65880, .data, overlay_gameplay/frontend/data_650C0]
+      - [0x65B10, .data, overlay_gameplay/frontend/data_65350]
+      - [0x65CF0, .data, overlay_gameplay/frontend/data_65530]
+      - [0x65D30, .data, overlay_gameplay/frontend/data_65570]
+      - [0x66580, .data, overlay_gameplay/frontend/data_65DC0]
+      - [0x66A20, .data, overlay_gameplay/frontend/data_66260]
+      - [0x66FE0, .data, overlay_gameplay/frontend/data_66820]
+      - [0x67260, .data, overlay_gameplay/frontend/data_66AA0]
+      - [0x69760, .data, overlay_gameplay/frontend/data_68FA0]
+      - [0x79EB0, .data, overlay_gameplay/frontend/data_68FA0]
+      - [0x7A6B0, .data, overlay_gameplay/frontend/data_68FA0]
+      - [0x7AEB0, .data, overlay_gameplay/frontend/data_68FA0]
+      - [0x7B0B0, .data, overlay_gameplay/frontend/data_68FA0]
+      - [0x7B2B0, .data, overlay_gameplay/frontend/data_68FA0]
+      - [0x7CD58, .data, overlay_gameplay/frontend/data_68FA0]
+      - [0x7D560, .data, overlay_gameplay/frontend/data_68FA0]
+      - [0x7DD60, .rodata, overlay_gameplay/frontend/data_64750]
+      - [0x7E370, .rodata, overlay_gameplay/frontend/40720]
+      - [0x7F8F0, .rodata, overlay_gameplay/frontend/4DC90]
+      - [0x7FA90, .rodata, overlay_gameplay/frontend/52690]
+      # No frontend C file declares BSS yet: it is all generated as labelled storage.
+      - {start: 0x7FD80, type: gap_bss, name: overlay_gameplay/frontend/bss_800AF8D0, vram: 0x800AF8D0}
 
   - name: overlay_gameplay_outside
     type: code
     start: 0x7FD80
-    vram: 0x800702A0
+    vram_class: gameplay_outside
+    bss_size: 0x16F80
     exclusive_ram_id: 800702A0
     overlay: true
     subsegments:
-      - [0x7FD80, c, ../src.us/overlay_gameplay/outside/7F220]
-      - [0x82CC0, c, ../src.us/overlay_gameplay/outside/cheats]
-      - [0x838D0, c, ../src.us/overlay_gameplay/outside/missions]
-      - [0x86340, c, ../src.us/overlay_gameplay/outside/857E0]
-      - [0x89020, c, ../src.us/overlay_gameplay/outside/884C0]
-      - [0x9CB50, c, ../src.us/overlay_gameplay/outside/9BFF0]
-      - [0xA4C10, c, ../src.us/overlay_gameplay/outside/A40B0]
-      - [0xA5500, c, ../src.us/overlay_gameplay/outside/A49A0]
-      - [0xAB5D0, c, ../src.us/overlay_gameplay/outside/AAA70]
-      - [0xB3810, c, ../src.us/overlay_gameplay/outside/B2CB0]
-      - [0xB5520, c, ../src.us/overlay_gameplay/outside/B49C0]
-      - [0xB8DF0, c, ../src.us/overlay_gameplay/outside/B8290]
-      - [0xBDDD0, c, ../src.us/overlay_gameplay/outside/trigger]
-      - [0xC0520, c, ../src.us/overlay_gameplay/outside/BF9C0]
-      - [0xD0990, c, ../src.us/overlay_gameplay/outside/CFE30]
-      - [0xF75B0, c, ../src.us/overlay_gameplay/outside/F6A50]
-      - [0xF83D0, c, ../src.us/overlay_gameplay/outside/F7870_empty]
-      - [0xF83D0, c, ../src.us/overlay_gameplay/outside/F7870]
-      - [0xF9D90, c, ../src.us/overlay_gameplay/outside/F9230]
-      - [0xFF7D0, c, ../src.us/overlay_gameplay/outside/FEC70]
-      - [0x1023A0, c, ../src.us/overlay_gameplay/outside/101840]
-      - [0x125A30, c, ../src.us/overlay_gameplay/outside/buildings]
-      - [0x131E30, c, ../src.us/overlay_gameplay/outside/1312D0]
-      - [0x13E5D0, c, ../src.us/overlay_gameplay/outside/13DA70]
-      - [0x142240, c, ../src.us/overlay_gameplay/outside/1416E0]
-      - [0x1468D0, c, ../src.us/overlay_gameplay/outside/145D70]
-      - [0x148B60, c, ../src.us/overlay_gameplay/outside/148000]
-      - [0x14B400, .data, ../src.us/overlay_gameplay/outside/F6A50]
-      - [0x14B450, .data, ../src.us/overlay_gameplay/outside/cheats]
-      - [0x14B5A0, .data, ../src.us/overlay_gameplay/outside/missions]
-      - [0x14B620, .data, ../src.us/overlay_gameplay/outside/857E0]
-      - [0x14B680, .data, ../src.us/overlay_gameplay/outside/884C0]
-      - [0x14C120, .data, ../src.us/overlay_gameplay/outside/9BFF0]
-      - [0x14C680, .data, ../src.us/overlay_gameplay/outside/A40B0]
-      - [0x14CCC0, .data, ../src.us/overlay_gameplay/outside/A49A0]
-      - [0x14D050, .data, ../src.us/overlay_gameplay/outside/AAA70]
-      - [0x14D290, .data, ../src.us/overlay_gameplay/outside/B2CB0]
-      - [0x14D3A0, .data, ../src.us/overlay_gameplay/outside/B49C0]
-      - [0x14D3D0, .data, ../src.us/overlay_gameplay/outside/B8290]
-      - [0x14D450, .data, ../src.us/overlay_gameplay/outside/BF9C0]
-      - [0x14D620, .data, ../src.us/overlay_gameplay/outside/CFE30]
-      - [0x14DF20, .data, ../src.us/overlay_gameplay/outside/1416E0]
-      - [0x14DF40, .data, ../src.us/overlay_gameplay/outside/F7870_empty]
-      - [0x14DF60, .data, ../src.us/overlay_gameplay/outside/F9230]
-      - [0x14F7D0, .data, ../src.us/overlay_gameplay/outside/FEC70]
-      - [0x14F7E0, .data, ../src.us/overlay_gameplay/outside/101840]
-      - [0x150510, .data, ../src.us/overlay_gameplay/outside/buildings]
-      - [0x1505C0, .data, ../src.us/overlay_gameplay/outside/1312D0]
-      - [0x1506B0, .data, ../src.us/overlay_gameplay/outside/13DA70]
-      - [0x150800, .data, ../src.us/overlay_gameplay/outside/mutableData]
-      - [0x150810, .data, ../src.us/overlay_gameplay/outside/145D70]
-      - [0x150850, .data, ../src.us/overlay_gameplay/outside/148000]
-      - [0x1508A0, .rodata, ../src.us/overlay_gameplay/outside/7F220]
-      - [0x150D00, .rodata, ../src.us/overlay_gameplay/outside/missions]
-      - [0x1511B0, .rodata, ../src.us/overlay_gameplay/outside/857E0]
-      - [0x1512C0, .rodata, ../src.us/overlay_gameplay/outside/884C0]
-      - [0x151990, .rodata, ../src.us/overlay_gameplay/outside/9BFF0]
-      - [0x151A40, .rodata, ../src.us/overlay_gameplay/outside/A40B0]
-      - [0x151EC0, .rodata, ../src.us/overlay_gameplay/outside/A49A0]
-      - [0x152020, .rodata, ../src.us/overlay_gameplay/outside/AAA70]
-      - [0x152250, .rodata, ../src.us/overlay_gameplay/outside/B2CB0]
-      - [0x1522A0, .rodata, ../src.us/overlay_gameplay/outside/B49C0]
-      - [0x152410, .rodata, ../src.us/overlay_gameplay/outside/B8290]
-      - [0x1525C0, .rodata, ../src.us/overlay_gameplay/outside/trigger]
-      - [0x152820, .rodata, ../src.us/overlay_gameplay/outside/BF9C0]
-      - [0x1529B0, .rodata, ../src.us/overlay_gameplay/outside/CFE30]
-      - [0x153D00, .rodata, ../src.us/overlay_gameplay/outside/F6A50]
-      - [0x153D70, .rodata, ../src.us/overlay_gameplay/outside/F7870]
-      - [0x153DF0, .rodata, ../src.us/overlay_gameplay/outside/F9230]
-      - [0x154000, .rodata, ../src.us/overlay_gameplay/outside/FEC70]
-      - [0x1541B0, .rodata, ../src.us/overlay_gameplay/outside/101840]
-      - [0x1546B0, .rodata, ../src.us/overlay_gameplay/outside/101840_rodata]
-      - [0x1548D0, .rodata, ../src.us/overlay_gameplay/outside/buildings]
-      - [0x154B30, .rodata, ../src.us/overlay_gameplay/outside/1312D0]
-      - [0x154EC0, .rodata, ../src.us/overlay_gameplay/outside/1312D0_rodata]
-      - [0x154ED0, .rodata, ../src.us/overlay_gameplay/outside/13DA70]
-      - [0x155160, .rodata, ../src.us/overlay_gameplay/outside/1416E0]
-      - [0x155220, .rodata, ../src.us/overlay_gameplay/outside/145D70]
-      - [0x155540, .rodata, ../src.us/overlay_gameplay/outside/148000]
-      - [0x1556F0, .rodata, ../src.us/overlay_gameplay/outside/constData]
-      - [0x157A50, .rodata, ../src.us/overlay_gameplay/outside/constData2]
-      - {start: 0x158E90, type: .fixed_bss, name: ../src.us/overlay_gameplay/outside/F7870, vram: 0x801575D0}
-      - {start: 0x158E90, type: .fixed_bss, name: ../src.us/overlay_gameplay/outside/101840, vram: 0x80159D40}
+      - [0x7FD80, c, overlay_gameplay/outside/7F220]
+      - [0x82CC0, c, overlay_gameplay/outside/cheats]
+      - [0x838D0, c, overlay_gameplay/outside/missions]
+      - [0x86340, c, overlay_gameplay/outside/857E0]
+      - [0x89020, c, overlay_gameplay/outside/884C0]
+      - [0x9CB50, c, overlay_gameplay/outside/9BFF0]
+      - [0xA4C10, c, overlay_gameplay/outside/A40B0]
+      - [0xA5500, c, overlay_gameplay/outside/bss_80149380]
+      - [0xA5500, c, overlay_gameplay/outside/A49A0]
+      - [0xAB5D0, c, overlay_gameplay/outside/bss_8014ED40]
+      - [0xAB5D0, c, overlay_gameplay/outside/AAA70]
+      - [0xB3810, c, overlay_gameplay/outside/B2CB0]
+      - [0xB5520, c, overlay_gameplay/outside/bss_8014F6D0]
+      - [0xB5520, c, overlay_gameplay/outside/B49C0]
+      - [0xB8DF0, c, overlay_gameplay/outside/B8290]
+      - [0xBAD60, c, overlay_gameplay/outside/B8290_tail]
+      - [0xBDDD0, c, overlay_gameplay/outside/trigger]
+      - [0xC0520, c, overlay_gameplay/outside/BF9C0]
+      - [0xD0990, c, overlay_gameplay/outside/CFE30]
+      - [0xF75B0, c, overlay_gameplay/outside/F6A50]
+      - [0xF83D0, c, overlay_gameplay/outside/F7870_empty]
+      - [0xF83D0, c, overlay_gameplay/outside/bss_8014F820]
+      - [0xF83D0, c, overlay_gameplay/outside/F7870]
+      - [0xF9D90, c, overlay_gameplay/outside/F9230]
+      - [0xFF7D0, c, overlay_gameplay/outside/bss_801575D0]
+      - [0xFF7D0, c, overlay_gameplay/outside/FEC70]
+      - [0x1023A0, c, overlay_gameplay/outside/101840]
+      - [0x109750, c, overlay_gameplay/outside/bss_80158B80]
+      - [0x109750, c, overlay_gameplay/outside/108BF0]
+      - [0x125A30, c, overlay_gameplay/outside/buildings]
+      - [0x131E30, c, overlay_gameplay/outside/1312D0]
+      - [0x13E5D0, c, overlay_gameplay/outside/13DA70]
+      - [0x142240, c, overlay_gameplay/outside/1416E0]
+      - [0x1468D0, c, overlay_gameplay/outside/145D70]
+      - [0x148B60, c, overlay_gameplay/outside/148000]
+      - [0x14B400, .data, overlay_gameplay/outside/F6A50]
+      - [0x14B450, .data, overlay_gameplay/outside/cheats]
+      - [0x14B5A0, .data, overlay_gameplay/outside/missions]
+      - [0x14B620, .data, overlay_gameplay/outside/857E0]
+      - [0x14B680, .data, overlay_gameplay/outside/884C0]
+      - [0x14C120, .data, overlay_gameplay/outside/9BFF0]
+      - [0x14C680, .data, overlay_gameplay/outside/A40B0]
+      - [0x14CCC0, .data, overlay_gameplay/outside/A49A0]
+      - [0x14D050, .data, overlay_gameplay/outside/AAA70]
+      - [0x14D290, .data, overlay_gameplay/outside/B2CB0]
+      - [0x14D3A0, .data, overlay_gameplay/outside/B49C0]
+      - [0x14D3D0, .data, overlay_gameplay/outside/B8290]
+      - [0x14D450, .data, overlay_gameplay/outside/BF9C0]
+      - [0x14D620, .data, overlay_gameplay/outside/CFE30]
+      - [0x14DF20, .data, overlay_gameplay/outside/1416E0]
+      - [0x14DF40, .data, overlay_gameplay/outside/F7870_empty]
+      - [0x14DF60, .data, overlay_gameplay/outside/F9230]
+      - [0x14F7D0, .data, overlay_gameplay/outside/FEC70]
+      - [0x14F7E0, .data, overlay_gameplay/outside/101840]
+      - [0x150500, .data, overlay_gameplay/outside/108BF0]
+      - [0x150510, .data, overlay_gameplay/outside/buildings]
+      - [0x1505C0, .data, overlay_gameplay/outside/1312D0]
+      - [0x1506B0, .data, overlay_gameplay/outside/13DA70]
+      - [0x150800, .data, overlay_gameplay/outside/mutableData]
+      - [0x150810, .data, overlay_gameplay/outside/145D70]
+      - [0x150850, .data, overlay_gameplay/outside/148000]
+      - [0x1508A0, .rodata, overlay_gameplay/outside/7F220]
+      - [0x150D00, .rodata, overlay_gameplay/outside/missions]
+      - [0x1511B0, .rodata, overlay_gameplay/outside/857E0]
+      - [0x1512C0, .rodata, overlay_gameplay/outside/884C0]
+      - [0x151990, .rodata, overlay_gameplay/outside/9BFF0]
+      - [0x151A40, .rodata, overlay_gameplay/outside/A40B0]
+      - [0x151EC0, .rodata, overlay_gameplay/outside/A49A0]
+      - [0x152020, .rodata, overlay_gameplay/outside/AAA70]
+      - [0x152250, .rodata, overlay_gameplay/outside/B2CB0]
+      - [0x1522A0, .rodata, overlay_gameplay/outside/B49C0]
+      - [0x152410, .rodata, overlay_gameplay/outside/B8290]
+      - [0x152420, .rodata, overlay_gameplay/outside/B8290_tail]
+      - [0x1525C0, .rodata, overlay_gameplay/outside/trigger]
+      - [0x152820, .rodata, overlay_gameplay/outside/BF9C0]
+      - [0x1529B0, .rodata, overlay_gameplay/outside/CFE30]
+      - [0x153D00, .rodata, overlay_gameplay/outside/F6A50]
+      - [0x153D70, .rodata, overlay_gameplay/outside/F7870]
+      - [0x153DF0, .rodata, overlay_gameplay/outside/F9230]
+      - [0x154000, .rodata, overlay_gameplay/outside/FEC70]
+      - [0x1541B0, .rodata, overlay_gameplay/outside/101840]
+      - [0x154550, .rodata, overlay_gameplay/outside/108BF0]
+      - [0x1548D0, .rodata, overlay_gameplay/outside/buildings]
+      - [0x154B30, .rodata, overlay_gameplay/outside/1312D0]
+      - [0x154EC0, .rodata, overlay_gameplay/outside/1312D0_rodata]
+      - [0x154ED0, .rodata, overlay_gameplay/outside/13DA70]
+      - [0x155160, .rodata, overlay_gameplay/outside/1416E0]
+      - [0x155220, .rodata, overlay_gameplay/outside/145D70]
+      - [0x155540, .rodata, overlay_gameplay/outside/148000]
+      # weaponData and buildingPropertyData hold tables that IDO emits as .data; the ROM has them in .rodata.
+      - {start: 0x1556F0, type: .data, name: overlay_gameplay/outside/weaponData, linker_section_order: .rodata}
+      - [0x156B90, .rodata, overlay_gameplay/outside/constData]
+      - [0x157A50, .rodata, overlay_gameplay/outside/constData2]
+      - {start: 0x157EA0, type: .data, name: overlay_gameplay/outside/buildingPropertyData, linker_section_order: .rodata}
+      - [0x158400, .rodata, overlay_gameplay/outside/weaponData]
+      # BSS that no C file declares yet is generated as labelled storage (gap_bss), so the
+      # C files' BSS (.c_bss) follows at its original address without being pinned.
+      # CFE30 defines D_80153BB8 of bss_8014F820.c for codegen; it is made a common
+      # symbol before linking (common_symbols.txt).
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/bss_80149380, vram: 0x801493B0}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/A49A0, vram: 0x8014ED40}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/bss_8014ED40, vram: 0x8014ED70}
+      # Shadow state includes the private StripModelToBones pointers and count, then the menu's pendingSelection.
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/AAA70, vram: 0x8014F6D0}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/bss_8014F6D0, vram: 0x8014F700}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/B49C0, vram: 0x8014F830}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/bss_8014F820, vram: 0x8014F850}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/F7870, vram: 0x801575D0}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/F9230, vram: 0x801575F0}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/bss_801575D0, vram: 0x80157600}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/FEC70, vram: 0x80157FF0}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/101840, vram: 0x80158020}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/bss_80158B80, vram: 0x80158BB0}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/108BF0, vram: 0x80159D40}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/buildings, vram: 0x80159DF0}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/1312D0, vram: 0x8015EBC0}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/13DA70, vram: 0x8015FFB0}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/1416E0, vram: 0x801600B0}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/148000, vram: 0x801601E0}
+      - {start: 0x158E90, type: .c_bss, name: overlay_gameplay/outside/CFE30, vram: 0x80160330}
+
 
   - name: overlay_gameplay_inside
     type: code
     start: 0x158E90
-    vram: 0x800702A0
+    vram_class: gameplay_inside
+    bss_size: 0x5782C
     exclusive_ram_id: 800702A0
     overlay: true
     subsegments:
-      - [0x158E90, c, ../src.us/overlay_gameplay/inside/158330]
-      - [0x165400, c, ../src.us/overlay_gameplay/inside/1648A0]
-      - [0x1687F0, c, ../src.us/overlay_gameplay/inside/167C90]
-      - [0x16BA90, c, ../src.us/overlay_gameplay/inside/16AF30]
-      - [0x1746C0, c, ../src.us/overlay_gameplay/inside/173B60]
-      - [0x176A10, .data, ../src.us/overlay_gameplay/inside/167C90]
-      - [0x176A20, .data, ../src.us/overlay_gameplay/inside/158330]
-      - [0x185A80, .data, ../src.us/overlay_gameplay/inside/1648A0]
-      - [0x18B240, .data, ../src.us/overlay_gameplay/inside/16AF30]
-      - [0x18B2D0, .data, ../src.us/overlay_gameplay/inside/173B60]
-      - [0x18CFA0, .rodata, ../src.us/overlay_gameplay/inside/158330]
-      - [0x18D7D0, .rodata, ../src.us/overlay_gameplay/inside/1648A0]
-      - [0x18D9E0, .rodata, ../src.us/overlay_gameplay/inside/167C90]
-      - [0x18DB90, .rodata, ../src.us/overlay_gameplay/inside/16AF30]
-      - [0x18E100, .rodata, ../src.us/overlay_gameplay/inside/173B60]
+      - [0x158E90, c, overlay_gameplay/inside/158330]
+      - [0x165400, c, overlay_gameplay/inside/1648A0]
+      - [0x1687F0, c, overlay_gameplay/inside/167C90]
+      - [0x16BA90, c, overlay_gameplay/inside/16AF30]
+      - [0x1746C0, c, overlay_gameplay/inside/bss_800A5860]
+      - [0x1746C0, c, overlay_gameplay/inside/173B60]
+      - [0x176A10, .data, overlay_gameplay/inside/167C90]
+      - [0x176A20, .data, overlay_gameplay/inside/158330]
+      - [0x185A80, .data, overlay_gameplay/inside/1648A0]
+      - [0x18B240, .data, overlay_gameplay/inside/16AF30]
+      - [0x18B2D0, .data, overlay_gameplay/inside/173B60]
+      - [0x18CFA0, .rodata, overlay_gameplay/inside/158330]
+      - [0x18D7D0, .rodata, overlay_gameplay/inside/1648A0]
+      - [0x18D9E0, .rodata, overlay_gameplay/inside/167C90]
+      - [0x18DB90, .rodata, overlay_gameplay/inside/16AF30]
+      - [0x18E100, .rodata, overlay_gameplay/inside/173B60]
+      # BSS that no C file declares yet is generated as labelled storage (gap_bss).
+      # 158330 defines D_800E6468 of bss_800A5860.c for codegen; it is made a common
+      # symbol before linking (common_symbols.txt). 173B60.c's BSS ends with the pause menu's
+      # pendingSelection, the last word of the inside BSS.
+      - {start: 0x18E340, type: .c_bss, name: overlay_gameplay/inside/bss_800A5860, vram: 0x800A5750}
+      - {start: 0x18E340, type: .c_bss, name: overlay_gameplay/inside/173B60, vram: 0x800FCF50}
+      - {start: 0x18E340, type: .c_bss, name: overlay_gameplay/inside/158330, vram: 0x800FCF80}
+
+
+  # Fixed-size buffers (frame buffers, level tables, ...) that code reaches by symbol. Nothing in the
+  # ROM: they are generated as labelled storage, linked after the gameplay overlays.
+  - name: gameplay_buffers
+    type: code
+    start: 0x18E340
+    vram_class: gameplay_buffers
+    exclusive_ram_id: gameplay_buffers
+    bss_size: 0x1749E0
+    subsegments:
+      - {start: 0x18E340, type: shared_bss, name: gameplay_buffers/bss_80160330, vram: 0x80160330}
 
   - name: overlay_level_greece
     type: code
     start: 0x18E340
-    vram: 0x802D4D10
+    vram_class: level_greece
     exclusive_ram_id: 802D4D10
     overlay: true
     subsegments:
-      - [0x18E340, c, ../src.us/overlay_level/greece/18D7E0]
-      - [0x1967E0, .data, ../src.us/overlay_level/greece/18D7E0]
-      - [0x197940, .rodata, ../src.us/overlay_level/greece/18D7E0]
+      - [0x18E340, c, overlay_level/greece/18D7E0]
+      - [0x1967E0, .data, overlay_level/greece/18D7E0]
+      - [0x197940, .rodata, overlay_level/greece/18D7E0]
 
   - name: overlay_level_greece_data
-    type: bin
+    type: bh_mio0_bank
     start: 0x197AD0
+    decoded_members:
+      - name: terrain_textures
+        start: 0x1B4BD0
+        end: 0x1DEAEA
+        count: 192
+        stride: 0x400
+        format: ci8
+        width: 32
+        height: 32
+        palette_rom: 0x1DEAEC # preview with palette 0; terrain chooses its palette at runtime
+      - name: terrain_palettes
+        start: 0x1DEAEC
+        end: 0x1DFDEA
+        count: 12
+        stride: 0x200
+        format: pal256
+      - name: sky_texture
+        start: 0x1DFDF0
+        end: 0x1E4C03
+        count: 1
+        stride: 0xA000
+        format: ci8
+        width: 320
+        height: 128
+        tile_size: [32, 32]
+        palette_rom: 0x1E4C04
     subsegments:
       - [0x197AD0, bin]
+
+  # The same table as NTSC's overlay_level_greece_doors (shared C), copied to doors when the level loads.
+  # The same table as NTSC's overlay_level_greece_vehicle_types (shared C), copied to vehicleTypes when the level loads.
+  # The same table as NTSC's overlay_level_greece_alien_types (shared C): only the pointers to code differ, and the linker supplies PAL's.
+  - name: overlay_level_greece_alien_types
+    type: code
+    start: 0x1E4E40
+    vram: 0x802566B0
+    vram_symbol: alienTypes
+    exclusive_ram_id: level_alien_types
+    overlay: true
+    subsegments:
+      - [0x1E4E40, .data, overlay_level/greece/alien_types] # 48 * 104 bytes
+
+  - name: overlay_level_greece_vehicle_types
+    type: code
+    start: 0x1E61C0
+    vram: 0x80257A30
+    vram_symbol: vehicleTypes
+    exclusive_ram_id: level_vehicle_types
+    overlay: true
+    subsegments:
+      - [0x1E61C0, .data, overlay_level/greece/vehicle_types]
+
+  - name: overlay_level_greece_signposts
+    type: code
+    start: 0x1E6AF0
+    vram: 0x80258360
+    vram_symbol: signposts
+    exclusive_ram_id: level_signposts
+    overlay: true
+    subsegments:
+      - [0x1E6AF0, .data, overlay_level/greece/signposts]
+
+  - name: overlay_level_greece_strings
+    type: code
+    start: 0x1E6B50
+    vram: 0x802583C0
+    vram_symbol: signStrings
+    exclusive_ram_id: level_strings
+    overlay: true
+    subsegments:
+      - [0x1E6B50, .data, overlay_level/greece/sign_strings]
+      - [0x1E9250, .data, overlay_level/greece/comms_strings]
+
+  - name: overlay_level_greece_data_tail
+    type: bin
+    start: 0x1EDD50
+    subsegments:
+      - [0x1EDD50, bin]
+
+  - name: overlay_level_greece_doors
+    type: code
+    start: 0x1EDD90
+    vram: 0x800522F0
+    vram_symbol: doors
+    exclusive_ram_id: level_doors
+    overlay: true
+    subsegments:
+      - [0x1EDD90, .data, overlay_level/greece/doors]
+
+  - name: overlay_level_greece_bc_points
+    type: code
+    start: 0x1EE010
+    vram: 0x80052590
+    vram_symbol: bcPoints
+    exclusive_ram_id: level_bc_points
+    overlay: true
+    subsegments:
+      - [0x1EE010, .data, overlay_level/greece/bc_points]
 
   - name: overlay_level_java
     type: code
     start: 0x1EE540
-    vram: 0x802D4D10
+    vram_class: level_java
     exclusive_ram_id: 802D4D10
     overlay: true
     subsegments:
-      - [0x1EE540, c, ../src.us/overlay_level/java/1ED9E0]
-      - [0x1F9D10, .data, ../src.us/overlay_level/java/1ED9E0]
-      - [0x1FA5C0, .rodata, ../src.us/overlay_level/java/1ED9E0]
+      - [0x1EE540, c, overlay_level/java/1ED9E0]
+      - [0x1F9D10, .data, overlay_level/java/1ED9E0]
+      - [0x1FA5C0, .rodata, overlay_level/java/1ED9E0]
 
   - name: overlay_level_java_data
-    type: bin
+    type: bh_mio0_bank
     start: 0x1FA820
+    decoded_members:
+      - name: terrain_textures
+        start: 0x2193F0
+        end: 0x2451DF
+        count: 192
+        stride: 0x400
+        format: ci8
+        width: 32
+        height: 32
+        palette_rom: 0x2451E0 # preview with palette 0; terrain chooses its palette at runtime
+      - name: terrain_palettes
+        start: 0x2451E0
+        end: 0x246592
+        count: 12
+        stride: 0x200
+        format: pal256
+      - name: sky_texture
+        start: 0x2465A0
+        end: 0x24B796
+        count: 1
+        stride: 0xA000
+        format: ci8
+        width: 320
+        height: 128
+        tile_size: [32, 32]
+        palette_rom: 0x24B798
     subsegments:
       - [0x1FA820, bin]
+
+  - name: overlay_level_java_alien_types
+    type: code
+    start: 0x24B870
+    vram: 0x802566B0
+    vram_symbol: alienTypes
+    exclusive_ram_id: level_alien_types
+    overlay: true
+    subsegments:
+      - [0x24B870, .data, overlay_level/java/alien_types] # 48 * 104 bytes
+
+  - name: overlay_level_java_vehicle_types
+    type: code
+    start: 0x24CBF0
+    vram: 0x80257A30
+    vram_symbol: vehicleTypes
+    exclusive_ram_id: level_vehicle_types
+    overlay: true
+    subsegments:
+      - [0x24CBF0, .data, overlay_level/java/vehicle_types]
+
+  - name: overlay_level_java_signposts
+    type: code
+    start: 0x24D520
+    vram: 0x80258360
+    vram_symbol: signposts
+    exclusive_ram_id: level_signposts
+    overlay: true
+    subsegments:
+      - [0x24D520, .data, overlay_level/java/signposts]
+
+  - name: overlay_level_java_strings
+    type: code
+    start: 0x24D580
+    vram: 0x802583C0
+    vram_symbol: signStrings
+    exclusive_ram_id: level_strings
+    overlay: true
+    subsegments:
+      - [0x24D580, .data, overlay_level/java/sign_strings]
+      - [0x24FC80, .data, overlay_level/java/comms_strings]
+
+  - name: overlay_level_java_data_tail
+    type: bin
+    start: 0x254780
+    subsegments:
+      - [0x254780, bin]
+
+  - name: overlay_level_java_doors
+    type: code
+    start: 0x2547C0
+    vram: 0x800522F0
+    vram_symbol: doors
+    exclusive_ram_id: level_doors
+    overlay: true
+    subsegments:
+      - [0x2547C0, .data, overlay_level/java/doors]
+
+  - name: overlay_level_java_bc_points
+    type: code
+    start: 0x254A40
+    vram: 0x80052590
+    vram_symbol: bcPoints
+    exclusive_ram_id: level_bc_points
+    overlay: true
+    subsegments:
+      - [0x254A40, .data, overlay_level/java/bc_points]
 
   - name: overlay_level_america
     type: code
     start: 0x254F70
-    vram: 0x802D4D10
+    vram_class: level_america
+    bss_size: 0x20
     exclusive_ram_id: 802D4D10
     overlay: true
     subsegments:
-      - [0x254F70, c, ../src.us/overlay_level/america/254410]
-      - [0x25F5F0, .data, ../src.us/overlay_level/america/254410]
-      - [0x260F90, .rodata, ../src.us/overlay_level/america/254410]
-      - [0x261050, .rodata, ../src.us/overlay_level/america/254410_rodata]
+      - [0x254F70, c, overlay_level/america/254410]
+      - [0x25F5F0, .data, overlay_level/america/254410]
+      - [0x260F90, .rodata, overlay_level/america/254410]
+      - {start: 0x2610D0, type: .c_bss, name: overlay_level/america/254410, vram: 0x802E0E70}
 
   - name: overlay_level_america_data
-    type: bin
+    type: bh_mio0_bank
     start: 0x2610D0
+    decoded_members:
+      - name: terrain_textures
+        start: 0x27E790
+        end: 0x2AA543
+        count: 192
+        stride: 0x400
+        format: ci8
+        width: 32
+        height: 32
+        palette_rom: 0x2AA544 # preview with palette 0; terrain chooses its palette at runtime
+      - name: terrain_palettes
+        start: 0x2AA544
+        end: 0x2AB7F4
+        count: 12
+        stride: 0x200
+        format: pal256
+      - name: sky_texture
+        start: 0x2AB800
+        end: 0x2AE3F2
+        count: 1
+        stride: 0xA000
+        format: ci8
+        width: 320
+        height: 128
+        tile_size: [32, 32]
+        palette_rom: 0x2AE3F4
+
+  - name: overlay_level_america_alien_types
+    type: code
+    start: 0x2AE560
+    vram: 0x802566B0
+    vram_symbol: alienTypes
+    exclusive_ram_id: level_alien_types
+    overlay: true
+    subsegments:
+      - [0x2AE560, .data, overlay_level/america/alien_types] # 48 * 104 bytes
+
+  - name: overlay_level_america_vehicle_types
+    type: code
+    start: 0x2AF8E0
+    vram: 0x80257A30
+    vram_symbol: vehicleTypes
+    exclusive_ram_id: level_vehicle_types
+    overlay: true
+    subsegments:
+      - [0x2AF8E0, .data, overlay_level/america/vehicle_types]
+
+  - name: overlay_level_america_signposts
+    type: code
+    start: 0x2B0210
+    vram: 0x80258360
+    vram_symbol: signposts
+    exclusive_ram_id: level_signposts
+    overlay: true
+    subsegments:
+      - [0x2B0210, .data, overlay_level/america/signposts]
+
+  - name: overlay_level_america_strings
+    type: code
+    start: 0x2B0270
+    vram: 0x802583C0
+    vram_symbol: signStrings
+    exclusive_ram_id: level_strings
+    overlay: true
+    subsegments:
+      - [0x2B0270, .data, overlay_level/america/sign_strings]
+      - [0x2B2970, .data, overlay_level/america/comms_strings]
+
+  - name: overlay_level_america_data_tail
+    type: bin
+    start: 0x2B7470
+    subsegments:
+      - [0x2B7470, bin]
+
+  - name: overlay_level_america_doors
+    type: code
+    start: 0x2B74B0
+    vram: 0x800522F0
+    vram_symbol: doors
+    exclusive_ram_id: level_doors
+    overlay: true
+    subsegments:
+      - [0x2B74B0, .data, overlay_level/america/doors]
+
+  - name: overlay_level_america_bc_points
+    type: code
+    start: 0x2B7730
+    vram: 0x80052590
+    vram_symbol: bcPoints
+    exclusive_ram_id: level_bc_points
+    overlay: true
+    subsegments:
+      - [0x2B7730, .data, overlay_level/america/bc_points]
 
   - name: overlay_level_siberia
     type: code
     start: 0x2B7C60
-    vram: 0x802D4D10
+    vram_class: level_siberia
+    bss_size: 0x70
     exclusive_ram_id: 802D4D10
     overlay: true
     subsegments:
-      - [0x2B7C60, c, ../src.us/overlay_level/siberia/2B7100]
-      - [0x2C3D80, .data, ../src.us/overlay_level/siberia/2B7100]
-      - [0x2C5E20, .rodata, ../src.us/overlay_level/siberia/2B7100]
+      - [0x2B7C60, c, overlay_level/siberia/2B7100]
+      - [0x2C3D80, .data, overlay_level/siberia/2B7100]
+      - [0x2C5E20, .rodata, overlay_level/siberia/2B7100]
+      - {start: 0x2C6020, type: .c_bss, name: overlay_level/siberia/2B7100, vram: 0x802E30D0}
 
   - name: overlay_level_siberia_data
-    type: bin
+    type: bh_mio0_bank
     start: 0x2C6020
+    decoded_members:
+      - name: terrain_textures
+        start: 0x2DE7A0
+        end: 0x30B197
+        count: 192
+        stride: 0x400
+        format: ci8
+        width: 32
+        height: 32
+        palette_rom: 0x30B198 # preview with palette 0; terrain chooses its palette at runtime
+      - name: terrain_palettes
+        start: 0x30B198
+        end: 0x30C3DB
+        count: 12
+        stride: 0x200
+        format: pal256
+      - name: sky_texture
+        start: 0x30C3E0
+        end: 0x3101D5
+        count: 1
+        stride: 0xA000
+        format: ci8
+        width: 320
+        height: 128
+        tile_size: [32, 32]
+        palette_rom: 0x3101D8
+
+  - name: overlay_level_siberia_alien_types
+    type: code
+    start: 0x310280
+    vram: 0x802566B0
+    vram_symbol: alienTypes
+    exclusive_ram_id: level_alien_types
+    overlay: true
+    subsegments:
+      - [0x310280, .data, overlay_level/siberia/alien_types] # 48 * 104 bytes
+
+  - name: overlay_level_siberia_vehicle_types
+    type: code
+    start: 0x311600
+    vram: 0x80257A30
+    vram_symbol: vehicleTypes
+    exclusive_ram_id: level_vehicle_types
+    overlay: true
+    subsegments:
+      - [0x311600, .data, overlay_level/siberia/vehicle_types]
+
+  - name: overlay_level_siberia_signposts
+    type: code
+    start: 0x311F30
+    vram: 0x80258360
+    vram_symbol: signposts
+    exclusive_ram_id: level_signposts
+    overlay: true
+    subsegments:
+      - [0x311F30, .data, overlay_level/siberia/signposts]
+
+  - name: overlay_level_siberia_strings
+    type: code
+    start: 0x311F90
+    vram: 0x802583C0
+    vram_symbol: signStrings
+    exclusive_ram_id: level_strings
+    overlay: true
+    subsegments:
+      - [0x311F90, .data, overlay_level/siberia/sign_strings]
+      - [0x314690, .data, overlay_level/siberia/comms_strings]
+
+  - name: overlay_level_siberia_data_tail
+    type: bin
+    start: 0x319190
+    subsegments:
+      - [0x319190, bin]
+
+  - name: overlay_level_siberia_doors
+    type: code
+    start: 0x3191D0
+    vram: 0x800522F0
+    vram_symbol: doors
+    exclusive_ram_id: level_doors
+    overlay: true
+    subsegments:
+      - [0x3191D0, .data, overlay_level/siberia/doors]
+
+  - name: overlay_level_siberia_bc_points
+    type: code
+    start: 0x319450
+    vram: 0x80052590
+    vram_symbol: bcPoints
+    exclusive_ram_id: level_bc_points
+    overlay: true
+    subsegments:
+      - [0x319450, .data, overlay_level/siberia/bc_points]
 
   - name: overlay_level_comet
     type: code
     start: 0x319980
-    vram: 0x802D4D10
+    vram_class: level_comet
     exclusive_ram_id: 802D4D10
     overlay: true
     subsegments:
-      - [0x319980, c, ../src.us/overlay_level/comet/318E20]
-      - [0x329B30, .data, ../src.us/overlay_level/comet/318E20]
-      - [0x32C6E0, .rodata, ../src.us/overlay_level/comet/318E20]
+      - [0x319980, c, overlay_level/comet/318E20]
+      - [0x329B30, .data, overlay_level/comet/318E20]
+      - [0x32C6E0, .rodata, overlay_level/comet/318E20]
 
   - name: overlay_level_comet_data
-    type: bin
+    type: bh_mio0_bank
     start: 0x32C8E0
+    decoded_members:
+      - name: terrain_textures
+        start: 0x343BB0
+        end: 0x36901C
+        count: 192
+        stride: 0x400
+        format: ci8
+        width: 32
+        height: 32
+        palette_rom: 0x36901C # preview with palette 0; terrain chooses its palette at runtime
+      - name: terrain_palettes
+        start: 0x36901C
+        end: 0x36A26C
+        count: 12
+        stride: 0x200
+        format: pal256
+      - name: sky_texture
+        start: 0x36A270
+        end: 0x36DB60
+        count: 1
+        stride: 0xA000
+        format: ci8
+        width: 320
+        height: 128
+        tile_size: [32, 32]
+        palette_rom: 0x36DB60
 
-  - name: unknown
-    type: bin
-    start: 0x32C8E0
+  - name: overlay_level_comet_alien_types
+    type: code
+    start: 0x36DC20
+    vram: 0x802566B0
+    vram_symbol: alienTypes
+    exclusive_ram_id: level_alien_types
+    overlay: true
     subsegments:
-      - [0x32C8E0, bin]
+      - [0x36DC20, .data, overlay_level/comet/alien_types] # 48 * 104 bytes
 
+  - name: overlay_level_comet_vehicle_types
+    type: code
+    start: 0x36EFA0
+    vram: 0x80257A30
+    vram_symbol: vehicleTypes
+    exclusive_ram_id: level_vehicle_types
+    overlay: true
+    subsegments:
+      - [0x36EFA0, .data, overlay_level/comet/vehicle_types]
+
+  - name: overlay_level_comet_signposts
+    type: code
+    start: 0x36F8D0
+    vram: 0x80258360
+    vram_symbol: signposts
+    exclusive_ram_id: level_signposts
+    overlay: true
+    subsegments:
+      - [0x36F8D0, .data, overlay_level/comet/signposts]
+
+  - name: overlay_level_comet_strings
+    type: code
+    start: 0x36F930
+    vram: 0x802583C0
+    vram_symbol: signStrings
+    exclusive_ram_id: level_strings
+    overlay: true
+    subsegments:
+      - [0x36F930, .data, overlay_level/comet/sign_strings]
+      - [0x372030, .data, overlay_level/comet/comms_strings]
+
+  - name: overlay_level_comet_data_tail
+    type: bin
+    start: 0x376B30
+    subsegments:
+      - [0x376B30, bin]
+
+  - name: overlay_level_comet_doors
+    type: code
+    start: 0x376B70
+    vram: 0x800522F0
+    vram_symbol: doors
+    exclusive_ram_id: level_doors
+    overlay: true
+    subsegments:
+      - [0x376B70, .data, overlay_level/comet/doors]
+
+  - name: overlay_level_comet_bc_points
+    type: code
+    start: 0x376DF0
+    vram: 0x80052590
+    vram_symbol: bcPoints
+    exclusive_ram_id: level_bc_points
+    overlay: true
+    subsegments:
+      - [0x376DF0, .data, overlay_level/comet/bc_points]
+
+  - name: hud_icons  # data: asset
+    type: bh_mio0_bank
+    start: 0x377320
+    decoded_members:
+      - name: hud_atlas
+        start: 0x377320
+        end: 0x37A0B3
+        count: 25
+        stride: 0x240
+        format: ci8
+        width: 24
+        height: 24
+        palette_rom: 0x37A0B4
+      - name: font_atlas
+        start: 0x37A1F0
+        end: 0x37F6EC
+        count: 432
+        stride: 0x80
+        format: ci4
+        width: 16
+        height: 16
+        palette_rom: 0x37F6EC
+      - name: message_icon_atlas
+        start: 0x37F730
+        end: 0x380142
+        count: 6
+        stride: 0x240
+        format: ci8
+        width: 24
+        height: 24
+        palette_rom: 0x380144
+  - [0x3803A0, bin, greece_inside_layouts]  # data: asset
+  - name: intro_models  # data: asset
+    type: group
+    start: 0x43AEA0
+    subsegments:
+      - [0x43AEA0, bin, intro_models]
+      - [0x447240, ia8, models/intro_models/hexagonal_insignia_a, 64, 64]
+      - [0x448240, ia8, models/intro_models/hexagonal_insignia_b, 64, 64]
+      - [0x449240, bin]
+      - [0x4555F0, rgba16, models/intro_models/blue_control_panel, 32, 32]
+      - [0x455DF0, rgba16, models/intro_models/blue_framed_surface, 32, 32]
+      - [0x4565F0, rgba16, models/intro_models/panel_composite, 32, 32]
+      - [0x456DF0, bin]
+      - [0x45B400, rgba16, models/intro_models/orange_gradient, 32, 32]
+      - [0x45BC00, bin]
+      - [0x45FE00, rgba16, models/intro_models/upright_door_marked_2, 32, 32]
+      - [0x460600, bin]
+      - [0x462E00, rgba16, models/intro_models/face_on_monitor, 32, 32]
+      - [0x463600, bin]
+      - [0x463E00, rgba16, models/intro_models/wall_panel_marked_2, 32, 32]
+      - [0x464600, bin]
+      - [0x48CBF0, rgba16, models/intro_models/solid_orange_material, 32, 32]
+      - [0x48D3F0, bin]
+      - [0x4A6B90, rgba16, models/intro_models/upright_door_1, 32, 32]
+      - [0x4A7390, rgba16, models/intro_models/wall_panel_1, 32, 32]
+      - [0x4A7B90, rgba16, models/intro_models/upright_door_2, 32, 32]
+      - [0x4A8390, rgba16, models/intro_models/wall_panel_2, 32, 32]
+      - [0x4A8B90, rgba16, models/intro_models/red_silhouette, 32, 32]
+      - [0x4A9390, rgba16, models/intro_models/orange_surface, 32, 32]
+      - [0x4A9B90, rgba16, models/intro_models/face_on_monitor_2, 32, 32]
+      - [0x4AA390, rgba16, models/intro_models/static_a, 32, 32]
+      - [0x4AAB90, rgba16, models/intro_models/static_b, 32, 32]
+      - [0x4AB390, rgba16, models/intro_models/static_c, 32, 32]
+      - [0x4ABB90, rgba16, models/intro_models/static_d, 32, 32]
+      - [0x4AC390, bin]
+      - [0x4AE830, i4, models/intro_models/irregular_gradient_0, 32, 32]
+      - [0x4AEA30, i4, models/intro_models/irregular_gradient_1, 32, 32]
+      - [0x4AEC30, i4, models/intro_models/irregular_gradient_2, 32, 32]
+      - [0x4AEE30, i4, models/intro_models/irregular_gradient_3, 32, 32]
+      - [0x4AF030, i4, models/intro_models/irregular_gradient_4, 32, 32]
+      - [0x4AF230, i4, models/intro_models/irregular_gradient_5, 32, 32]
+      - [0x4AF430, i4, models/intro_models/irregular_gradient_6, 32, 32]
+      - [0x4AF630, i4, models/intro_models/irregular_gradient_7, 32, 32]
+      - [0x4AF830, bin]
+      - [0x4B9E40, rgba16, models/intro_models/brown_panel, 32, 32]
+      - [0x4BA640, rgba16, models/intro_models/brown_panel_composite, 32, 32]
+      - [0x4BAE40, rgba16, models/intro_models/dark_control_panel, 32, 32]
+      - [0x4BB640, rgba16, models/intro_models/blue_framed_surface_2, 32, 32]
+      - [0x4BBE40, rgba16, models/intro_models/blue_panel_composite, 32, 32]
+      - [0x4BC640, rgba16, models/intro_models/blue_control_panel_2, 32, 32]
+      - [0x4BCE40, bin]
+      - [0x4D9990, bin, intro_models_bordered_rectangle] # 64x64 indexed bytes, five index values
+      - [0x4DA990, bin]
+  - name: detailed_adam_model  # data: asset
+    type: group
+    start: 0x4E8EE0
+    subsegments:
+      - [0x4E8EE0, bin, detailed_adam_model]
+      - [0x4EC250, ci4, models/detailed_adam_model/blue_globe, 32, 32]
+      - [0x4EC450, palette, models/detailed_adam_model/blue_globe]
+      - [0x4EC470, ia8, models/detailed_adam_model/bright_vertical_effect, 32, 32]
+      - [0x4EC870, bin]
+      - [0x4EF3D0, rgba16, models/detailed_adam_model/shaded_sphere_quadrant_a, 16, 16]
+      - [0x4EF5D0, rgba16, models/detailed_adam_model/shaded_sphere_quadrant_b, 16, 16]
+      - [0x4EF7D0, rgba16, models/detailed_adam_model/shaded_sphere_quadrant_c, 16, 16]
+      - [0x4EF9D0, rgba16, models/detailed_adam_model/shaded_sphere_quadrant_d, 16, 16]
+      - [0x4EFBD0, ia8, models/detailed_adam_model/fuel_can_icon, 24, 24]
+      - [0x4EFE10, ia8, models/detailed_adam_model/heart_icon, 24, 24]
+      - [0x4F0050, ia8, models/detailed_adam_model/skull_icon, 24, 24]
+      - [0x4F0290, ia8, models/detailed_adam_model/creature_icon, 24, 24]
+      - [0x4F04D0, ia8, models/detailed_adam_model/vehicle_icon, 24, 24]
+      - [0x4F0710, ia8, models/detailed_adam_model/building_icon, 24, 24]
+      - [0x4F0950, bin]
+      - [0x4FC360, rgba16, models/detailed_adam_model/curved_metallic_highlight, 16, 16]
+      - [0x4FC560, rgba16, models/detailed_adam_model/mechanical_control_panel, 32, 32]
+      - [0x4FCD60, bin]
+  - name: general_gameplay_models  # data: asset
+    type: group
+    start: 0x4FD960
+    subalign: 8
+    subsegments:
+      - [0x4FD960, bin, general_gameplay_models]
+      - [0x535EE0, ci4, models/general_gameplay_models/wooden_panel, 32, 32]
+      - [0x5360E0, palette, models/general_gameplay_models/wooden_panel]
+      - [0x536100, bin]
+      - [0x536FF0, ci4, models/general_gameplay_models/blue_tapered_effect, 64, 32]
+      - [0x5373F0, palette, models/general_gameplay_models/blue_tapered_effect]
+      - [0x537410, bin]
+      - [0x53B6C0, ia16, models/general_gameplay_models/eighth_speckled_effect_tile, 16, 16]
+      - [0x53B8C0, bin]
+      - [0x5443C8, rgba16, models/general_gameplay_models/blue_circular_surface, 32, 32]
+      - [0x544BC8, bin]
+      - [0x544BD0, i4, models/general_gameplay_models/striped_texture, 32, 32]
+      - [0x544DD0, bin]
+  - [0x558000, bin, item_models]  # data: asset
+  - [0x576CB0, bin, greece_models]  # data: asset
+  - [0x5D9B10, bin, java_models]  # data: asset
+  - [0x64BD50, bin, america_models]  # data: asset
+  - [0x6BCB10, bin, siberia_models]  # data: asset
+  - name: comet_models  # data: asset
+    type: group
+    start: 0x72CD00
+    subsegments:
+      - [0x72CD00, bin, comet_models]
+      - [0x76D7D0, ia8, models/comet_models/vertical_symmetric_silhouette, 32, 32]
+  - [0x76DBD0, bin, boss_models]  # data: asset
+  - [0x78EB80, bin, misc_interior_models]  # data: asset
+  - [0x7A1360, bin, greece_interior_models]  # data: asset
+  - name: greece_interior_textures  # data: asset
+    type: bh_mio0_bank
+    start: 0x7E3DB0
+    decoded_members:
+      - name: room_textures
+        start: 0x7E3DB0
+        end: 0x7F6490
+        format: rgba16
+        # Group bounds in decoded bytes, followed by the widths of its square images.
+        ranges:
+          - [0x00000, 0x01800, room_0_group_0, [32, 16, 16, 16, 16, 32]]
+          - [0x01800, 0x03000, room_0_group_1, [32, 16, 16, 16, 16, 32]]
+          - [0x03000, 0x04800, room_0_group_2, [32, 16, 16, 16, 16, 32]]
+          - [0x04800, 0x06000, room_0_group_3, [32, 16, 16, 16, 16, 32]]
+          - [0x06000, 0x07800, room_0_group_4, [32, 16, 16, 16, 16, 32]]
+          - [0x07800, 0x09000, room_0_group_5, [32, 16, 16, 16, 16, 32]]
+          - [0x09000, 0x0A000, room_1_group_0, [32, 16, 16, 16, 16]]
+          - [0x0A000, 0x0B000, room_1_group_1, [32, 16, 16, 16, 16]]
+          - [0x0B000, 0x0C000, room_1_group_2, [32, 16, 16, 16, 16]]
+          - [0x0C000, 0x0D000, room_1_group_3, [32, 16, 16, 16, 16]]
+          - [0x0D000, 0x0E000, room_1_group_4, [32, 16, 16, 16, 16]]
+          - [0x0E000, 0x0F000, room_1_group_5, [32, 16, 16, 16, 16]]
+          - [0x0F000, 0x10000, room_2_group_0, [16, 16, 32, 16, 16]]
+          - [0x10000, 0x11000, room_2_group_1, [16, 16, 32, 16, 16]]
+          - [0x11000, 0x12000, room_2_group_2, [16, 16, 32, 16, 16]]
+          - [0x12000, 0x13000, room_2_group_3, [16, 16, 32, 16, 16]]
+          - [0x13000, 0x14000, room_2_group_4, [16, 16, 32, 16, 16]]
+          - [0x14000, 0x15000, room_2_group_5, [16, 16, 32, 16, 16]]
+          - [0x15000, 0x16000, room_3_group_0, [32, 16, 16, 16, 16]]
+          - [0x16000, 0x17000, room_3_group_1, [32, 16, 16, 16, 16]]
+          - [0x17000, 0x18000, room_3_group_2, [32, 16, 16, 16, 16]]
+          - [0x18000, 0x19000, room_3_group_3, [32, 16, 16, 16, 16]]
+          - [0x19000, 0x1A000, room_3_group_4, [32, 16, 16, 16, 16]]
+          - [0x1A000, 0x1B000, room_3_group_5, [32, 16, 16, 16, 16]]
+          - [0x1B000, 0x1C600, room_4_group_0, [32, 16, 16, 16, 32]]
+          - [0x1C600, 0x1DC00, room_4_group_1, [32, 16, 16, 16, 32]]
+          - [0x1DC00, 0x1F200, room_4_group_2, [32, 16, 16, 16, 32]]
+          - [0x1F200, 0x20800, room_4_group_3, [32, 16, 16, 16, 32]]
+          - [0x20800, 0x21E00, room_4_group_4, [32, 16, 16, 16, 32]]
+          - [0x21E00, 0x23400, room_4_group_5, [32, 16, 16, 16, 32]]
+          - [0x23400, 0x24000, room_5_group_0, [32, 16, 16]]
+  - [0x7F6490, bin, java_interior_models]  # data: asset
+  - name: java_interior_textures  # data: asset
+    type: bh_mio0_bank
+    start: 0x838910
+    decoded_members:
+      - name: room_textures
+        start: 0x838910
+        end: 0x84332F
+        format: rgba16
+        # Group bounds in decoded bytes, followed by the widths of its square images.
+        ranges:
+          - [0x00000, 0x01000, room_0_group_0, [16, 16, 32, 16, 16]]
+          - [0x01000, 0x02000, room_0_group_1, [16, 16, 32, 16, 16]]
+          - [0x02000, 0x03000, room_0_group_2, [16, 16, 32, 16, 16]]
+          - [0x03000, 0x04000, room_1_group_0, [16, 16, 32, 16, 16]]
+          - [0x04000, 0x05000, room_1_group_1, [16, 16, 32, 16, 16]]
+          - [0x05000, 0x06000, room_1_group_2, [16, 16, 32, 16, 16]]
+          - [0x06000, 0x07000, room_1_group_3, [16, 16, 32, 16, 16]]
+          - [0x07000, 0x08000, room_1_group_4, [16, 16, 32, 16, 16]]
+          - [0x08000, 0x09000, room_1_group_5, [16, 16, 32, 16, 16]]
+          - [0x09000, 0x0A200, room_2_group_0, [16, 16, 32, 16, 16, 16]]
+          - [0x0A200, 0x0B400, room_2_group_1, [16, 16, 32, 16, 16, 16]]
+          - [0x0B400, 0x0C600, room_2_group_2, [16, 16, 32, 16, 16, 16]]
+          - [0x0C600, 0x0D800, room_2_group_3, [16, 16, 32, 16, 16, 16]]
+          - [0x0D800, 0x0EA00, room_2_group_4, [16, 16, 32, 16, 16, 16]]
+          - [0x0EA00, 0x0FC00, room_2_group_5, [16, 16, 32, 16, 16, 16]]
+          - [0x0FC00, 0x10C00, room_3_group_0, [16, 16, 32, 16, 16]]
+          - [0x10C00, 0x11C00, room_3_group_1, [16, 16, 32, 16, 16]]
+          - [0x11C00, 0x12C00, room_3_group_2, [16, 16, 32, 16, 16]]
+          - [0x12C00, 0x13C00, room_3_group_3, [16, 16, 32, 16, 16]]
+          - [0x13C00, 0x14C00, room_3_group_4, [16, 16, 32, 16, 16]]
+          - [0x14C00, 0x15800, room_5_group_0, [32, 16, 16]]
+  - [0x843330, bin, america_interior_models]  # data: asset
+  - name: america_interior_textures  # data: asset
+    type: bh_mio0_bank
+    start: 0x888D80
+    decoded_members:
+      - name: room_textures
+        start: 0x888D80
+        end: 0x8953B0
+        format: rgba16
+        # Group bounds in decoded bytes, followed by the widths of its square images.
+        # The last 16x16 in set 2 matches Siberia set 4 at group offset 0x1000.
+        ranges:
+          - [0x00000, 0x01000, room_0_group_0, [16, 16, 32, 16, 16]]
+          - [0x01000, 0x02000, room_0_group_1, [16, 16, 32, 16, 16]]
+          - [0x02000, 0x03000, room_0_group_2, [16, 16, 32, 16, 16]]
+          - [0x03000, 0x04000, room_0_group_3, [16, 16, 32, 16, 16]]
+          - [0x04000, 0x05000, room_0_group_4, [16, 16, 32, 16, 16]]
+          - [0x05000, 0x06000, room_0_group_5, [16, 16, 32, 16, 16]]
+          - [0x06000, 0x07000, room_1_group_0, [16, 16, 32, 16, 16]]
+          - [0x07000, 0x08000, room_1_group_1, [16, 16, 32, 16, 16]]
+          - [0x08000, 0x09000, room_1_group_2, [16, 16, 32, 16, 16]]
+          - [0x09000, 0x0A000, room_1_group_3, [16, 16, 32, 16, 16]]
+          - [0x0A000, 0x0B200, room_2_group_0, [16, 16, 32, 16, 16, 16]]
+          - [0x0B200, 0x0C400, room_2_group_1, [16, 16, 32, 16, 16, 16]]
+          - [0x0C400, 0x0D600, room_2_group_2, [16, 16, 32, 16, 16, 16]]
+          - [0x0D600, 0x0E800, room_2_group_3, [16, 16, 32, 16, 16, 16]]
+          - [0x0E800, 0x0FA00, room_2_group_4, [16, 16, 32, 16, 16, 16]]
+          - [0x0FA00, 0x10C00, room_2_group_5, [16, 16, 32, 16, 16, 16]]
+          - [0x10C00, 0x11C00, room_3_group_0, [16, 16, 32, 16, 16]]
+          - [0x11C00, 0x12C00, room_3_group_1, [16, 16, 32, 16, 16]]
+          - [0x12C00, 0x13C00, room_3_group_2, [16, 16, 32, 16, 16]]
+          - [0x13C00, 0x14C00, room_3_group_3, [16, 16, 32, 16, 16]]
+          - [0x14C00, 0x15C00, room_3_group_4, [16, 16, 32, 16, 16]]
+          - [0x15C00, 0x16C00, room_3_group_5, [16, 16, 32, 16, 16]]
+          - [0x16C00, 0x17C00, room_3_group_6, [16, 16, 32, 16, 16]]
+          - [0x17C00, 0x19400, room_4_group_0, [16, 16, 32, 16, 32, 16]]
+          - [0x19400, 0x1AC00, room_4_group_1, [16, 16, 32, 16, 32, 16]]
+          - [0x1AC00, 0x1C400, room_4_group_2, [16, 16, 32, 16, 32, 16]]
+          - [0x1C400, 0x1D000, room_5_group_0, [32, 16, 16]]
+  - [0x8953B0, bin, siberia_interior_models]  # data: asset
+  - name: siberia_interior_textures  # data: asset
+    type: bh_mio0_bank
+    start: 0x8D6CE0
+    decoded_members:
+      - name: room_textures
+        start: 0x8D6CE0
+        end: 0x8E0FE4
+        format: rgba16
+        # Group bounds in decoded bytes, followed by the widths of its square images.
+        ranges:
+          - [0x00000, 0x01000, room_0_group_0, [16, 16, 32, 16, 16]]
+          - [0x01000, 0x02000, room_0_group_1, [16, 16, 32, 16, 16]]
+          - [0x02000, 0x03000, room_0_group_2, [16, 16, 32, 16, 16]]
+          - [0x03000, 0x04000, room_0_group_3, [16, 16, 32, 16, 16]]
+          - [0x04000, 0x05000, room_1_group_0, [16, 16, 32, 16, 16]]
+          - [0x05000, 0x06000, room_1_group_1, [16, 16, 32, 16, 16]]
+          - [0x06000, 0x07000, room_1_group_2, [16, 16, 32, 16, 16]]
+          - [0x07000, 0x08000, room_1_group_3, [16, 16, 32, 16, 16]]
+          - [0x08000, 0x09000, room_2_group_0, [16, 16, 32, 16, 16]]
+          - [0x09000, 0x0A000, room_2_group_1, [16, 16, 32, 16, 16]]
+          - [0x0A000, 0x0B000, room_2_group_2, [16, 16, 32, 16, 16]]
+          - [0x0B000, 0x0C000, room_2_group_3, [16, 16, 32, 16, 16]]
+          - [0x0C000, 0x0D000, room_3_group_0, [16, 16, 32, 16, 16]]
+          - [0x0D000, 0x0E000, room_3_group_1, [16, 16, 32, 16, 16]]
+          - [0x0E000, 0x0F000, room_3_group_2, [16, 16, 32, 16, 16]]
+          - [0x0F000, 0x10200, room_4_group_0, [16, 16, 32, 16, 16, 16]]
+          - [0x10200, 0x11400, room_4_group_1, [16, 16, 32, 16, 16, 16]]
+          - [0x11400, 0x12600, room_4_group_2, [16, 16, 32, 16, 16, 16]]
+          - [0x12600, 0x13800, room_4_group_3, [16, 16, 32, 16, 16, 16]]
+          - [0x13800, 0x14400, room_5_group_0, [32, 16, 16]]
+  - [0x8E0FF0, bin, comet_interior_models]  # data: asset
+  - name: comet_interior_textures  # data: asset
+    type: bh_mio0_bank
+    start: 0x8F07B0
+    decoded_members:
+      - name: room_textures
+        start: 0x8F07B0
+        end: 0x8F18B6
+        format: rgba16
+        # Group bounds in decoded bytes, followed by the widths of its square images.
+        ranges:
+          - [0x00000, 0x01000, room_0_group_0, [16, 16, 32, 16, 16]]
+          - [0x01000, 0x02000, room_0_group_1, [16, 16, 32, 16, 16]]
+  - [0x8F18C0, bin, animation_data]  # data: asset
+  # Read from the ROM by address (cutsceneCameraRecordsSegAddr), never copied to RAM at this address: 0x03000000 is its segment base.
+  - name: cutscene_camera_records
+    type: code
+    start: 0x94A300
+    vram: 0x03000000
+    exclusive_ram_id: cutscene_camera_records
+    subsegments:
+      - [0x94A300, .data, core/cutscene_camera_records]
+  - name: dialogue_portraits  # data: asset
+    type: group
+    start: 0x94B460
+    # Each portrait stores a 64x80 CI8 image followed by a 256-entry RGBA16 palette.
+    subsegments:
+      - [0x94B460, ci8, img/dialogue_portraits/daisy, 64, 80]
+      - [0x94C860, palette, img/dialogue_portraits/daisy]
+      - [0x94CA60, ci8, img/dialogue_portraits/black_adam, 64, 80]
+      - [0x94DE60, palette, img/dialogue_portraits/black_adam]
+      - [0x94E060, ci8, img/dialogue_portraits/robot_helper, 64, 80]
+      - [0x94F460, palette, img/dialogue_portraits/robot_helper]
+      - [0x94F660, ci8, img/dialogue_portraits/tortured_daisy, 64, 80]
+      - [0x950A60, palette, img/dialogue_portraits/tortured_daisy]
+      - [0x950C60, ci8, img/dialogue_portraits/greece_pilot, 64, 80]
+      - [0x952060, palette, img/dialogue_portraits/greece_pilot]
+      - [0x952260]
+  - [0x952260, bin, audio_bank_control]  # data: asset
+  - [0x9609D0, bin, audio_samples]  # data: asset
+  - name: audio_sequences  # data: asset
+    type: group
+    subalign: 1
+    start: 0xBB8910
+    # The directory gives each payload length. Sequence bins retain the original alignment bytes.
+    # The trailer includes cartridge fill through the end of the ROM.
+    subsegments:
+      - [0xBB8910, bin, audio/sequences/directory]
+      - [0xBB8B4C, bin, audio/sequences/0x00_outside_01]
+      - [0xBB9254, bin, audio/sequences/0x01_outside_02]
+      - [0xBB9B3C, bin, audio/sequences/0x02_outside_03]
+      - [0xBBA1A8, bin, audio/sequences/0x03_outside_04]
+      - [0xBBB0FC, bin, audio/sequences/0x04_outside_05]
+      - [0xBBB6F8, bin, audio/sequences/0x05_outside_06]
+      - [0xBBBC60, bin, audio/sequences/0x06_outside_07]
+      - [0xBBC664, bin, audio/sequences/0x07_outside_08]
+      - [0xBBCEE4, bin, audio/sequences/0x08_outside_09]
+      - [0xBBD5D0, bin, audio/sequences/0x09_outside_10]
+      - [0xBBD9FC, bin, audio/sequences/0x0A_outside_11]
+      - [0xBBDF78, bin, audio/sequences/0x0B_outside_12]
+      - [0xBBE470, bin, audio/sequences/0x0C_outside_13]
+      - [0xBBECB8, bin, audio/sequences/0x0D_outside_14]
+      - [0xBBF3F0, bin, audio/sequences/0x0E_outside_15]
+      - [0xBBF6E0, bin, audio/sequences/0x0F_alien_01]
+      - [0xBBFD10, bin, audio/sequences/0x10_alien_02]
+      - [0xBC066C, bin, audio/sequences/0x11_alien_03]
+      - [0xBC0B34, bin, audio/sequences/0x12_alien_04]
+      - [0xBC1718, bin, audio/sequences/0x13_alien_05]
+      - [0xBC1D40, bin, audio/sequences/0x14_alien_06]
+      - [0xBC2260, bin, audio/sequences/0x15_alien_07]
+      - [0xBC2AEC, bin, audio/sequences/0x16_alien_08]
+      - [0xBC33CC, bin, audio/sequences/0x17_alien_09]
+      - [0xBC3CFC, bin, audio/sequences/0x18_alien_10]
+      - [0xBC4370, bin, audio/sequences/0x19_alien_11]
+      - [0xBC493C, bin, audio/sequences/0x1A_alien_12]
+      - [0xBC5238, bin, audio/sequences/0x1B_alien_13]
+      - [0xBC5F60, bin, audio/sequences/0x1C_alien_14]
+      - [0xBC6CE8, bin, audio/sequences/0x1D_alien_15]
+      - [0xBC73B0, bin, audio/sequences/0x1E_alien_16]
+      - [0xBC7B54, bin, audio/sequences/0x1F_house_01]
+      - [0xBC8428, bin, audio/sequences/0x20_house_02]
+      - [0xBC89D4, bin, audio/sequences/0x21_house_03]
+      - [0xBC9160, bin, audio/sequences/0x22_house_04]
+      - [0xBC95DC, bin, audio/sequences/0x23_level_end]
+      - [0xBC9A4C, bin, audio/sequences/0x24_game_over]
+      - [0xBC9C20, bin, audio/sequences/0x25_landing_greece]
+      - [0xBC9E48, bin, audio/sequences/0x26_landing_java]
+      - [0xBCA070, bin, audio/sequences/0x27_landing_america]
+      - [0xBCA294, bin, audio/sequences/0x28_landing_siberia]
+      - [0xBCA4B8, bin, audio/sequences/0x29_landing_comet]
+      - [0xBCA708, bin, audio/sequences/0x2A_cutscene_greece_bridge_lowering]
+      - [0xBCA954, bin, audio/sequences/0x2B_cutscene_greece_bridge_destroyed]
+      - [0xBCADA4, bin, audio/sequences/0x2C_cutscene_greece_airplanes_destroyed]
+      - [0xBCAFE0, bin, audio/sequences/0x2D_cutscene_greece_atlantis_rising]
+      - [0xBCB2A4, bin, audio/sequences/0x2E_cutscene_java_1]
+      - [0xBCB52C, bin, audio/sequences/0x2F_cutscene_java_2]
+      - [0xBCB870, bin, audio/sequences/0x30_cutscene_java_3]
+      - [0xBCBDEC, bin, audio/sequences/0x31_cutscene_java_4]
+      - [0xBCC5F0, bin, audio/sequences/0x32_cutscene_comet_1]
+      - [0xBCCBEC, bin, audio/sequences/0x33_cutscene_siberia_1]
+      - [0xBCD080, bin, audio/sequences/0x34_cutscene_siberia_2]
+      - [0xBCD418, bin, audio/sequences/0x35_cutscene_siberia_3]
+      - [0xBCD6C8, bin, audio/sequences/0x36_cutscene_siberia_4]
+      - [0xBCD91C, bin, audio/sequences/0x37_cutscene_siberia_5]
+      - [0xBCDD00, bin, audio/sequences/0x38_cutscene_america_vision_quest]
+      - [0xBCE5E8, bin, audio/sequences/0x39_cutscene_america_school_church]
+      - [0xBCEB10, bin, audio/sequences/0x3A_cutscene_boss_arrival]
+      - [0xBCF54C, bin, audio/sequences/0x3B_intro_a]
+      - [0xBD0938, bin, audio/sequences/0x3C_intro_b_00]
+      - [0xBD245C, bin, audio/sequences/0x3D_intro_b_03]
+      - [0xBD4144, bin, audio/sequences/0x3E_title]
+      - [0xBD4F64, bin, audio/sequences/0x3F_high_scores]
+      - [0xBD5384, bin, audio/sequences/0x40_intro_crawl]
+      - [0xBD5E60, bin, audio/sequences/0x41_dma_logo]
+      - [0xBD62C0, bin, audio/sequences/0x42_map]
+      - [0xBD70E4, bin, audio/sequences/0x43_inventory]
+      - [0xBD78A8, bin, audio/sequences/0x44_level_transition]
+      - [0xBD7E88, bin, audio/sequences/0x45_game_completed]
+      - [0xBD9888, bin, audio/sequences/0x46_boss_alien]
+      - [0xBDAAA7, bin, audio/sequences/trailer]
   - [0xC00000]

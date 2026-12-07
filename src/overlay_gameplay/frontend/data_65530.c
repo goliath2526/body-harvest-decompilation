@@ -1,0 +1,11 @@
+#include <ultra64.h>
+#include "common.h"
+#include "overlay_gameplay/frontend/data_65530.h"
+
+// Frontend camera state
+s32 D_80095080_65530[16] = {
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    0x00000000, 0x00000000, 0x00000000, 0x3F800000,
+    0x00000000, 0x00000028, 0x012C0000, 0x00000000,
+};

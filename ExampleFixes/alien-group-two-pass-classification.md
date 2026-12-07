@@ -1,0 +1,5 @@
+incorrect ASM (`func_8007AF8C_89F3C`): the pointer-based two-pass implementation saves five registers in a 0x18-byte frame; the second-pass else-if chain retains the D_8014D50A address and 0xFF loop bound in saved registers and emits a branch-likely increment at the final bounds check.
+
+-> code changed: Traverse both passes with `for (idx = 0; idx < 0xFF; idx++)` and read `alienInstances[idx]` directly. Build each cumulative boundary from the preceding global byte, including `D_8014D508 = D_8014D507 + countTypeB`. In the second pass, use independent if statements and `continue` after each of the first three group stores, with postfix decrements in the output subscripts, such as `D_8014D408[D_8014D507 - countTypeA--] = idx`.
+
+-> correct ASM: IDO derives the target first-pass pointer/end comparison and second-pass index/pointer induction. It rematerializes D_8014D50A with `lui t8; lbu t8` in the final group and 0xFF with `addiu at,zero,0xFF` at the loop tail. The final bounds branch is `beqz at` with the address LUI in its delay slot. Only s0-s2 are saved, the frame is 0x10 bytes, the function diff score is zero, and the native US and EU ROM checksums are OK.

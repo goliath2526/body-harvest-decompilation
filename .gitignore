@@ -13,6 +13,8 @@ reference/
 tools/windows/
 .vscode/
 .decomp-workbench-tool/
+.cache
+music-midi
 
 # symlinks
 
@@ -39,3 +41,13 @@ asm_pattern_index.json
 pah.conf
 .tmp_us_probe/
 function-inventory.json
+include/ld_symbols.*.h
+docs/naming.json
+docs/naming.eu.json
+docs/data.json
+docs/data.eu.json
+symbol_sizes.*.json
+sizes/
+
+# agent build watcher
+.agent/
