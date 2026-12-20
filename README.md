@@ -1,3 +1,1 @@
-A repo copy of jaytheham's Body Harvest decompilation for my own use and contributions.
-
-Master: https://github.com/jaytheham/body-harvest-decompilation
+This is a working repo copy of: https://github.com/jaytheham/body-harvest-decompilation
